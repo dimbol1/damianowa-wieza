@@ -57,7 +57,7 @@ export class GameScene extends BaseScene {
   private readonly flash = new FlashGuard();
   private scenery!: Scenery;
   private track!: Track;
-  private labels: { floor: number; text: Glyphs }[] = [];
+  private labels: { floor: number; text: Glyphs; shade: Phaser.GameObjects.Image }[] = [];
   private news!: Announcer;
   private gate!: ZoneGate;
   private path!: PlatformLights;
@@ -83,7 +83,7 @@ export class GameScene extends BaseScene {
     this.look.reset(this.player.topFloor);
     this.drop = this.dropV = 0;
     super.create();
-    this.app.describeView = () => `zone ${ZONE_SPECS[this.look.zone]!.id}/${this.look.beat}  layers ${this.look.active}  lights ${this.countLights()}`;
+    this.app.describeView = () => `${ZONE_SPECS[this.look.zone]!.id}/${this.look.beat}  layers ${this.look.active}  lights ${this.countLights()}`;
   }
 
   private get player(): PlayerState { return this.sim.players[0]!; }
@@ -118,7 +118,8 @@ export class GameScene extends BaseScene {
     this.track.buildPlatforms(this);
     this.track.reset(this.player.y);
     this.labels = [];
-    for (let i = 0; i < LABELS; i++) this.labels.push({ floor: -1, text: new Glyphs(this, small, 5) });
+    const shades = Array.from({ length: LABELS }, () => this.add.image(0, 0, 'base', 'shade').setVisible(false));
+    for (const shade of shades) this.labels.push({ floor: -1, text: new Glyphs(this, small, 5), shade });
     this.fx = new ComboFx(this, l, height, calm, this.flash, particles);
 
     this.overdrive.buildAura(this);
@@ -139,7 +140,6 @@ export class GameScene extends BaseScene {
 
     this.controls = new ControlsOverlay(this, this.app);
     this.numbers = new Numbers(this, this.app.view);
-    this.app.ui.numbers.reset();
     this.draw();
   }
 
@@ -184,7 +184,6 @@ export class GameScene extends BaseScene {
     this.hero.reset(this.player, true);
     this.fx.reset();
     this.numbers.reset();
-    this.app.ui.numbers.reset();
     this.track.reset(this.player.y);
     for (const s of this.labels) s.floor = -1;
     this.news.reset();
@@ -196,7 +195,7 @@ export class GameScene extends BaseScene {
 
   /** Returns false when the run is over. */
   private stepOnce(): boolean {
-    const { audio, input, runs, ui, frameLog } = this.app;
+    const { audio, input, runs, frameLog } = this.app;
     const p = this.player;
     this.remember();
     const { floor, vx, vy, wallTicks, comboFloors, bonus, kicked, crackFloor, crackTicks, lastFloor } = p;
@@ -235,7 +234,6 @@ export class GameScene extends BaseScene {
     }
     if (p.bonus > bonus) {
       if (oldTier) this.news.points(p.bonus - bonus, oldTier);
-      else if (this.app.pageNumbers) ui.numbers.showBonus(p.bonus - bonus);
       else this.numbers.showBonus(p.bonus - bonus);
       audio.points();
     }
@@ -296,6 +294,7 @@ export class GameScene extends BaseScene {
     const k = this.app.session.alpha;
     this.cameraY = old.cameraY + (p.cameraY - old.cameraY) * k;
 
+    this.track.tone(this.look.night, this.look.main, this.look.accent);
     const first = Math.max(0, Math.floor(this.cameraY / TOWER.floorGap));
     for (let floor = first; floor < first + SLOTS; floor++) this.placePlatform(floor);
     // Before the climb starts, the lowest slots may still show floors from the previous run.
@@ -313,6 +312,7 @@ export class GameScene extends BaseScene {
       }
       const x = tower.x + ((plat.left + plat.right) / 2 + moved) * unit, y = this.toY(floorY(floor) - (moves(plat) ? LABEL_UNDER_RAIL : LABEL_UNDER));
       slot.text.place(x, y, 1, gate ? 0 : 1);
+      slot.shade.setVisible(!gate).setPosition(x, y).setDisplaySize(3 * unit, 1.5 * unit).setTint(this.look.night).setAlpha(0.55);
     }
 
     const tier = comboTier(p.comboFloors);
@@ -327,8 +327,7 @@ export class GameScene extends BaseScene {
     this.overdrive.draw(p, old.x + (p.x - old.x) * k, old.y + (p.y - old.y) * k, this.toX, this.toY);
     this.news.draw();
     this.gate.draw(this.cameraY, this.toX, this.toY);
-    if (this.app.pageNumbers) { this.numbers.hide(); this.app.ui.numbers.draw(p, tier); }
-    else if (this.app.session.phase === 'running') this.numbers.draw(p, tier);
+    if (this.app.session.phase === 'running') this.numbers.draw(p, tier);
     else this.numbers.hide();
     this.hero.draw(p, tier, old.x + (p.x - old.x) * k, old.y + (p.y - old.y) * k - this.drop, k, this.toX, this.toY);
     this.controls.draw(p.buttons);

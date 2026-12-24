@@ -1,5 +1,5 @@
 import type { Rng } from '../../core/rng';
-import { glow, gradient, line, TAU, wrapped, type Ctx } from './paint';
+import { glow, gradient, TAU, wrapped, type Ctx } from './paint';
 import { tube } from './tube';
 
 const PINK = '255,95,216', ORANGE = '255,176,94';
@@ -82,15 +82,19 @@ export function drawJelly(c: Ctx, w: number, _h: number, u: number): void {
 /** The comet: a white heart and a tail longer than the screen. Flies right. */
 export function drawComet(c: Ctx, w: number, h: number, u: number, rng: Rng): void {
   const x = w - 2.4 * u, y = h / 2;
-  for (const [color, spread, alpha] of [[PINK, 2.5, 0.4], [ORANGE, 1.5, 0.55], ['255,236,214', 0.6, 0.85]] as const) {
-    c.fillStyle = gradient(c, 0, 0, x, 0, [[0, `rgba(${color},0)`], [1, `rgba(${color},${alpha})`]]);
-    c.beginPath(); c.moveTo(x, y - 0.55 * u); c.quadraticCurveTo(w * 0.5, y - spread * 0.55 * u, 0, y - spread * u); c.lineTo(0, y + spread * 0.7 * u); c.quadraticCurveTo(w * 0.5, y + spread * 0.5 * u, x, y + 0.55 * u); c.fill();
+  // The tail is many thin veils, one inside the other, so it has no edge anywhere.
+  const veils = 14;
+  for (const [color, spread, alpha] of [[PINK, 2.7, 0.05], [ORANGE, 1.7, 0.035], ['255,236,214', 0.7, 0.045]] as const) {
+    c.fillStyle = gradient(c, 0, 0, x, 0, [[0, `rgba(${color},0)`], [0.35, `rgba(${color},${alpha * 0.25})`], [0.8, `rgba(${color},${alpha * 0.8})`], [1, `rgba(${color},${alpha})`]]);
+    for (let n = 1; n <= veils; n++) {
+      const k = n / veils, s = spread * k * u, head = 0.5 * k * u;
+      c.beginPath(); c.moveTo(x, y - head); c.quadraticCurveTo(w * 0.55, y - s * 0.5 - head * 0.5, 0, y - s); c.lineTo(0, y + s * 0.8); c.quadraticCurveTo(w * 0.55, y + s * 0.45 + head * 0.5, x, y + head); c.fill();
+    }
   }
   for (let i = 0; i < 46; i++) {
     const k = rng.float() ** 0.7, s = (0.03 + rng.float() * 0.07) * u, dy = (rng.float() - 0.5) * 4 * (1 - k) * u;
     c.fillStyle = `rgba(255,232,206,${0.25 + 0.6 * k})`; c.beginPath(); c.arc(k * x, y + dy, s, 0, TAU); c.fill();
   }
-  line(c, 0.05 * u, 'rgba(255,240,230,.5)', w * 0.2, y - 0.3 * u, x, y);
   glow(c, x, y, 2.4 * u, PINK, 0.8);
   glow(c, x, y, 1.3 * u, '255,236,214', 1);
   c.fillStyle = '#fff6ea'; c.beginPath(); c.arc(x, y, 0.42 * u, 0, TAU); c.fill();

@@ -29,7 +29,7 @@ const PILLARS: readonly Pillar[] = [
     neon: (c, u, a, b) => { tube(c, u, a, 0.055, (p) => { p.moveTo(0.12, 0); for (let i = 0; i < 4; i++) { p.lineTo(W - 0.1, i + 0.5); p.lineTo(0.12, i + 1); } }); bulb(c, W / 2, 2, 0.12, b); },
   },
   { // Clouds: soft columns of puffs.
-    solid: (c, light) => { c.fillStyle = light; for (let i = 0; i <= 4; i++) { c.globalAlpha = 0.5; c.beginPath(); c.arc(W / 2 - 0.1, i, 0.48, 0, TAU); c.fill(); } c.globalAlpha = 1; },
+    solid: (c, light) => { c.fillStyle = light; for (let i = 0; i <= 4; i++) { c.globalAlpha = 0.3; c.beginPath(); c.arc(W / 2 - 0.1, i, 0.48, 0, TAU); c.fill(); } },
     neon: (c, u, a, b) => { tube(c, u, a, 0.07, (p) => { p.moveTo(W - 0.1, 0); for (let i = 0; i < 4; i++) p.quadraticCurveTo(-0.45, i + 0.5, W - 0.1, i + 1); }); for (const y of [1, 3]) bulb(c, W - 0.22, y - 0.5, 0.06, b); },
   },
   { // Storm: coils with a bolt between them.
@@ -62,9 +62,10 @@ export function pillarDrawings(u: number): Drawing[] {
     const { light, deep } = TRACKS[i]!;
     c.scale(u, u);
     c.fillStyle = gradient(c, 0, 0, W, 0, [[0, 'rgba(8,4,20,.25)'], [1, deep]]);
-    c.globalAlpha = 0.8;
+    // Above the city the view goes on behind the pillars.
+    c.globalAlpha = i < 2 ? 0.7 : 0.34;
     c.fillRect(0, 0, W, H);
-    c.globalAlpha = 1;
+    c.globalAlpha = i < 2 ? 1 : 0.62;
     p.solid(c, light, deep);
   } }));
 }
@@ -77,24 +78,16 @@ export function pillarNeon(u: number): Drawing[] {
   } }));
 }
 
-/** Glass of the track: dark enough for every background, with a quiet pattern of the zone. */
+/**
+ * Glass of the track. The view behind it is the reward for climbing, so it is nearly clear: a little darker above the busy city,
+ * with a quiet pattern there, and only a glow at the walls higher up. Platforms bring their own shade (`shade` in the atlas).
+ */
 export function drawGlass(c: Ctx, w: number, h: number, u: number, zone: number): void {
-  const { a, b } = TRACKS[zone]!, cx = w / 2;
-  // Above the city the view is the reward, and those skies are never as bright as an edge.
-  c.fillStyle = `rgba(12,6,28,${zone < 2 ? 0.34 : 0.2})`;
+  const { a } = TRACKS[zone]!, city = zone < 2, side = 1.7 * u;
+  c.fillStyle = `rgba(12,6,28,${city ? 0.2 : 0.05})`;
   c.fillRect(0, 0, w, h);
-  // The track glows a little at its walls and is darkest in the middle, where the eyes are.
-  for (const [x0, x1] of [[0, 2.6 * u], [w, w - 2.6 * u]] as const) { c.fillStyle = gradient(c, x0, 0, x1, 0, [[0, `rgba(${rgb(a)},.16)`], [1, `rgba(${rgb(a)},0)`]]); c.fillRect(Math.min(x0, x1), 0, 2.6 * u, h); }
-  const soft = (color: string, alpha: number) => `rgba(${rgb(color)},${alpha})`, one = soft(a, 0.13), two = soft(b, 0.12), t = 0.07 * u;
-  const draw: readonly (() => void)[] = [
-    () => { for (let r = 0; r < 4; r++) { c.fillStyle = one; c.fillRect(0, r * u, w, t * 0.7); for (let x = (r % 2) * u; x < w; x += 2 * u) c.fillRect(x, r * u, t * 0.7, u); } },
-    () => { for (let i = 0; i < 2; i++) { line(c, t, one, (i * w) / 2, 0, ((i + 1) * w) / 2, h); line(c, t, one, ((i + 1) * w) / 2, 0, (i * w) / 2, h); } },
-    () => { c.strokeStyle = one; c.lineWidth = t; for (let y = -1; y < 5; y += 1) for (let x = 0; x < 10; x += 2) { c.beginPath(); c.arc((x + (((y + 2) % 2) ? 1 : 0) + 0.5) * u, (y + 1) * u, u, Math.PI, 0); c.stroke(); } },
-    () => { for (const x of [1.6, 5, 8.4]) line(c, t, x === 5 ? two : one, x * u, 0, (x - 0.5) * u, 1.4 * u, (x + 0.3) * u, 1.5 * u, (x - 0.4) * u, 2.9 * u, (x + 0.2) * u, 2.8 * u, x * u, h); },
-    () => { for (let x = 0; x < 10; x += 0.25) { const v = 0.5 + 0.5 * Math.sin((x / 10) * TAU * 3); c.fillStyle = v > 0.5 ? soft(a, 0.17 * v) : soft(b, 0.13 * (1 - v)); c.fillRect(x * u, 0, 0.25 * u, h); } },
-    () => { c.strokeStyle = one; c.lineWidth = t; for (const x of [0, 2.5, 5, 7.5, 10]) line(c, t, one, x * u, 0, x * u, h); for (const x of [1.25, 3.75, 6.25, 8.75]) { c.beginPath(); c.arc(x * u, 2 * u, 0.7 * u, 0, TAU); c.stroke(); } },
-    () => { for (let i = 0; i < 46; i++) { c.fillStyle = i % 3 ? soft(a, 0.4) : soft(b, 0.45); const s = (0.04 + (i % 4) * 0.02) * u; c.fillRect(((i * 0.618) % 1) * w, ((i * 0.377) % 1) * h, s, s); } c.strokeStyle = one; c.lineWidth = t; c.beginPath(); c.ellipse(cx, h / 2, 4 * u, 1.3 * u, -0.25, 0, TAU); c.stroke(); },
-    () => { for (let i = 0; i < 5; i++) for (const r of [1, 0.6]) line(c, t, r === 1 ? one : two, (i * 2 + 1) * u, (2 - 2 * r) * u, (i * 2 + 1 + r) * u, 2 * u, (i * 2 + 1) * u, (2 + 2 * r) * u, (i * 2 + 1 - r) * u, 2 * u, (i * 2 + 1) * u, (2 - 2 * r) * u); },
-  ];
-  draw[zone]!();
+  for (const [x0, x1] of [[0, side], [w, w - side]] as const) { c.fillStyle = gradient(c, x0, 0, x1, 0, [[0, `rgba(${rgb(a)},.13)`], [1, `rgba(${rgb(a)},0)`]]); c.fillRect(Math.min(x0, x1), 0, side, h); }
+  const quiet = `rgba(${rgb(a)},.06)`, t = 0.07 * u;
+  if (zone === 0) for (let r = 0; r < 4; r++) { c.fillStyle = quiet; c.fillRect(0, r * u, w, t * 0.7); for (let x = (r % 2) * u; x < w; x += 2 * u) c.fillRect(x, r * u, t * 0.7, u); }
+  if (zone === 1) for (let i = 0; i < 2; i++) { line(c, t, quiet, (i * w) / 2, 0, ((i + 1) * w) / 2, h); line(c, t, quiet, ((i + 1) * w) / 2, 0, (i * w) / 2, h); }
 }

@@ -23,7 +23,7 @@ import { Stock } from './scenery/stock';
 import { Session, type Phase } from './session';
 import { Ui } from './ui';
 
-const VERSION = 'v0.4.0 · Etap 4';
+const VERSION = 'v0.4.1 · Etap 4';
 const KEEP_RUN_MS = 5000;
 /** Longer than this, a frame is visibly late. */
 const LATE_MS = 25;
@@ -58,8 +58,6 @@ export class App {
   stock!: Stock;
   /** The zone shown in the gallery, -1: a hidden one, null: no gallery. */
   showcase: number | null = null;
-  /** Only for a measurement: the numbers of the running game in the page, as before v0.4.0. */
-  pageNumbers = false;
   private readonly host: HTMLElement;
   private readonly root: HTMLElement;
   private save: SaveData;
@@ -80,6 +78,9 @@ export class App {
   private ownMs = 0;
   private lateOwn = 0;
   private worstNote = '';
+  /** The settings the run was really played with, and whether the frame before belonged to it. */
+  private played = '';
+  private wasRunning = false;
   private graphicsLost = false;
   private resizeTimer = 0;
   private beeped = 0;
@@ -127,8 +128,7 @@ export class App {
     if (this.session.phase !== 'over' || this.session.blocked || performance.now() - this.endedAt < END_GUARD_MS) return;
     this.audio.unlock();
     this.runs.again();
-    this.late = this.worst = this.lateOwn = this.frames = 0;
-    this.frameLog.reset();
+    this.clearMeasures();
     this.session.again();
   }
   private play(startFloor: number): void {
@@ -137,10 +137,19 @@ export class App {
     this.input.release();
     this.showcase = null;
     this.runs.begin(startFloor);
-    this.late = this.worst = this.lateOwn = this.frames = 0;
-    this.frameLog.reset();
+    this.clearMeasures();
     this.game.scene.stop('start').start('game');
     this.session.begin();
+  }
+  private clearMeasures(): void {
+    this.late = this.worst = this.lateOwn = this.frames = 0;
+    this.played = '';
+    this.frameLog.reset();
+  }
+  /** Remembers the settings whenever the game starts to run. Changed in a pause, they are listed one after another. */
+  private noteSettings(): void {
+    const { width, height, dpr } = this.view, now = `${this.level}${this.save.settings.quality === 'auto' ? ' (auto)' : ''} ${width}×${height} @${dpr}, controls ${this.save.controls === 'slide' ? 'A' : 'B'}, rhythm ${this.frameTime.pairs ? 'even' : 'raw'}`;
+    if (!this.played.endsWith(now)) this.played += `${this.played && '\n > '}${now}`;
   }
   /** Leaving a paused run ends it, so its records are not lost. */
   private leaveRun(): void {
@@ -179,14 +188,17 @@ export class App {
 
   private wire(): void {
     const { ui, session, game } = this;
-    const diag = new Diagnostics(game, ui.diag, () =>
-      `${this.view.width}×${this.view.height} @${this.view.dpr}\naudio ${this.audio.state}\nquality ${this.level}${this.save.settings.quality === 'auto' ? ' (auto)' : ''}\n${this.describeRun()}${VERSION}`);
+    // While somebody plays, two lines are enough. The rest is for the menu and the end screen.
+    const diag = new Diagnostics(game, ui.diag, () => (session.phase === 'running' ? this.describeView() : `${VERSION}  audio ${this.audio.state}\n${this.describeRun()}`));
 
     // The time comes from the screen, not from the moment the code happens to run.
     game.events.on('prestep', (now: number) => {
       this.frameStart = performance.now();
       const measured = this.lastFrame ? Math.max(0, now - this.lastFrame) : 0;
-      if (session.phase === 'running') {
+      // The first frame still measures the end of the countdown.
+      const counts = this.wasRunning && session.phase === 'running';
+      this.wasRunning = session.phase === 'running';
+      if (counts) {
         this.frames++;
         this.tuner.add(measured);
         if (measured > 0) this.frameLog.add(measured);
@@ -206,7 +218,6 @@ export class App {
       if (session.phase === 'running' && now - this.keptAt > KEEP_RUN_MS) { this.keptAt = now; this.runs.keep(Date.now()); this.frameLog.mark('save'); }
     });
     game.events.on('postrender', () => { this.ownMs = performance.now() - this.frameStart; });
-    this.ui.numbers.onChange = () => this.frameLog.mark('page');
     this.input.onTouch = () => this.frameLog.mark('touch');
     session.onChange = () => this.refresh();
 
@@ -230,7 +241,7 @@ export class App {
     ui.gallery.addEventListener('click', () => ui.galleryPanel.open(this.highestZone));
     ui.galleryPanel.onShow = (zone) => { this.showcase = zone; this.onLayout(); this.refresh(); };
     ui.galleryPanel.back.addEventListener('click', () => { ui.galleryPanel.veil.hidden = true; this.showcase = null; this.onLayout(); this.refresh(); });
-    ui.devNumbers.addEventListener('click', () => { this.pageNumbers = !this.pageNumbers; this.showNumbersSwitch(); ui.devNumbers.blur(); });
+    ui.devRhythm.addEventListener('click', () => { this.frameTime.pairs = !this.frameTime.pairs; this.showRhythmSwitch(); ui.devRhythm.blur(); });
     const switchControls = (e: Event) => {
       this.save.controls = this.save.controls === 'slide' ? 'buttons' : 'slide';
       this.applyControls();
@@ -241,7 +252,7 @@ export class App {
       this.save.leftHanded = !this.save.leftHanded;
       this.applyControls();
     });
-    const toggleDiag = () => { diag.toggle(); ui.devStart.hidden = ui.devNumbers.hidden = ui.diag.hidden; };
+    const toggleDiag = () => { diag.toggle(); ui.devStart.hidden = ui.devRhythm.hidden = ui.diag.hidden; };
     let taps = 0, lastTap = 0;
     ui.version.addEventListener('click', () => {
       const now = performance.now();
@@ -366,12 +377,12 @@ export class App {
   private applyLanguage(): void {
     document.documentElement.lang = this.save.lang;
     this.ui.setTexts(this.texts, VERSION);
-    this.showNumbersSwitch();
+    this.showRhythmSwitch();
     this.applySettings();
     this.showControls();
   }
   get highestZone(): number { return zoneIndex(this.save.records.floor); }
-  private showNumbersSwitch(): void { this.ui.devNumbers.textContent = this.pageNumbers ? this.texts.numbersPage : this.texts.numbersCanvas; }
+  private showRhythmSwitch(): void { this.ui.devRhythm.textContent = this.frameTime.pairs ? this.texts.rhythmEven : this.texts.rhythmRaw; }
   private applyControls(): void {
     writeSave(store, this.save);
     this.input.release();
@@ -390,7 +401,8 @@ export class App {
   }
   private describeRun(): string {
     const { sim, lastCheck } = this.runs, p = sim?.players[0];
-    return p ? `seed ${sim!.seed}\nfloor ${p.topFloor}  v ${Math.abs(p.vx).toFixed(1)}  cam ${p.scrollV.toFixed(2)}\n${this.describeView()}\nrun: >25ms ${this.late} (own ${this.lateOwn}) of ${this.frames}\n${this.frameLog.report()}\ncontrols ${this.save.controls === 'slide' ? 'A' : 'B'}, numbers ${this.pageNumbers ? 'page' : 'game'}, pictures ${this.stock.pictures.count}\nlate/1000: ${LEVELS.map((v) => `${v[0]!.toUpperCase()} ${this.lateShare[v] ?? '-'}`).join('  ')}\nworst ${this.worst.toFixed(0)} ms, ${this.worstNote}\nreplay ${lastCheck}\n` : '';
+    if (!p || !this.played) return '';
+    return `RUN floor ${p.topFloor}  seed ${sim!.seed}  replay ${lastCheck}\n${this.played}\n>25ms ${this.late} (own ${this.lateOwn}) of ${this.frames}  worst ${this.worst.toFixed(0)}, ${this.worstNote}\n${this.frameLog.report()}\n>25/1000: ${LEVELS.map((v) => `${v[0]!.toUpperCase()} ${this.lateShare[v] ?? '-'}`).join('  ')}  pictures ${this.stock.pictures.count}`;
   }
 
   private measure(): void {
@@ -432,8 +444,9 @@ export class App {
     const { ui, session } = this;
     session.blocked = this.graphicsLost || !ui.rotateVeil.hidden;
     // A jump pressed during 3-2-1 must not fire by itself at zero.
-    if (session.phase === 'running' && this.shownPhase !== 'running') this.input.settle();
+    if (session.phase === 'running' && this.shownPhase !== 'running') { this.input.settle(); this.noteSettings(); }
     this.shownPhase = session.phase;
+    ui.diag.dataset.phase = session.phase;
     const beep = session.phase === 'countdown' ? session.count : 0;
     if (beep && beep !== this.beeped) this.audio.tone(beep === 1 ? 880 : 440, 0.12, 'sine');
     this.beeped = beep;

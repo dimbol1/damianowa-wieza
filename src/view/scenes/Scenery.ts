@@ -12,6 +12,7 @@ import { MAX_LAYERS, type Director } from '../scenery/director';
 import { SIGN_FLICKER, type FlashGuard } from '../scenery/flash';
 import type { PictureStore } from '../scenery/store';
 import type { LayerSpec } from '../scenery/zones';
+import { Stars } from './Stars';
 import { RISE_MOST, SkyState, type SkyPainter } from '../sky/SkyPainter';
 
 type Image = Phaser.GameObjects.Image;
@@ -51,6 +52,7 @@ export class Scenery {
   private readonly fireworks: Image[] = [];
   private readonly meteors: Image[] = [];
   private readonly sky = new SkyState();
+  private readonly stars: Stars;
   private nextBolt = 120;
   /** Strength of the lightning that struck in this step, otherwise 0. */
   struck = 0;
@@ -79,8 +81,10 @@ export class Scenery {
       const images: Image[] = [];
       for (let n = 0; n < Math.ceil(height / (12 * u)) + 1; n++) images.push(scene.add.image(0, 0, 'light', 'spark').setOrigin(0, 1).setVisible(false));
       this.slots.push({ images, shown: null, fallen: 0, grown: 1 });
+      if (i === 0) this.stars = new Stars(scene, quality.stars, width, height, u);
       if (i === 1) this.sign = scene.add.image(width / 2, 0, 'game-sign').setVisible(false);
     }
+    this.stars ??= new Stars(scene, 0, width, height, u);
     this.sign ??= scene.add.image(width / 2, 0, 'game-sign');
     for (let i = 0; i < 2; i++) this.beams.push(scene.add.image(0, 0, 'light', 'beam').setOrigin(0.5, 0.97).setBlendMode(ADD).setVisible(false));
     for (const color of FIRE_COLORS) this.fireworks.push(scene.add.image(0, 0, 'light', 'firework').setBlendMode(ADD).setTint(color).setVisible(false));
@@ -142,13 +146,14 @@ export class Scenery {
     }
   }
 
-  /** `k`: share of the next step already passed. */
-  draw(cameraY: number, tier: number, k: number, toY: (y: number) => number): void {
+  /** `k`: share of the next step already passed. `lane`: lowest and highest middle of what passes by, tower units above the lower edge. */
+  draw(cameraY: number, tier: number, k: number, toY: (y: number) => number, lane?: readonly [number, number]): void {
     const { look, layout: l } = this, u = l.unit, base = l.play.y + l.play.height;
     const shift = this.thump > 0.02 ? Math.sin(this.age * 0.9) * this.thump * 0.35 * u : 0;
     const start = Math.max(0, cameraY + CAMERA.rest - floorY(ZONES[look.zone]!));
     let beams: LayerSpec | null = null, drones: LayerSpec | null = null, beamFade = 0, droneFade = 0, fireFade = 0, starFade = 0;
 
+    let starry = false;
     look.slots.forEach(({ layer, fade }, i) => {
       const slot = this.slots[i]!;
       if (slot.shown !== layer) this.dress(slot, layer);
@@ -159,7 +164,11 @@ export class Scenery {
       if (layer?.mode === 'meteors') starFade = fade * layer.alpha;
       const art = layer && SCENERY_ARTS[layer.art], on = !!art && fade > 0 && slot.shown === layer;
       for (const image of slot.images) image.setVisible(false);
-      if (layer?.mode === 'sky' && fade > 0) this.drawSky(slot.images[0]!, layer.art, start, fade, shift);
+      if (layer?.mode === 'sky' && fade > 0) {
+        starry = true;
+        this.drawSky(slot.images[0]!, layer.art, start, fade, shift);
+        this.stars.draw(layer.art, this.sky, start, fade, this.calm ? 0 : this.age, look.accent);
+      }
       if (!on) return;
       const tall = art.height * u, alpha = fade * layer.alpha * slot.grown, turn = (layer.tilt ?? 0) + (this.calm ? 0 : (layer.spin ?? 0) * this.age);
       if (layer.mode === 'hang') {
@@ -175,7 +184,8 @@ export class Scenery {
       if (layer.mode === 'cross') {
         const wide = art.width ?? 0, way = this.width / u + wide + 3, room = VIEW_HEIGHT + tall / u + 1;
         const x = this.calm ? (this.width / u - wide) / 2 : (slot.fallen % way) - wide;
-        const up = (((VIEW_HEIGHT * 0.62 - cameraY * layer.depth) % room) + room) % room - tall / u;
+        let up = (((VIEW_HEIGHT * 0.62 - cameraY * layer.depth) % room) + room) % room - tall / u;
+        if (lane) up = Math.max(lane[0], Math.min(lane[1], up + art.height / 2)) - art.height / 2;
         const sway = this.calm || (layer.speed ?? 0) > 5 ? 0 : Math.sin(this.age * 0.035);
         // What is tilted also rises on its way.
         const rise = layer.tilt ? (x + wide / 2 - this.width / u / 2) * Math.tan(-layer.tilt) : 0;
@@ -196,6 +206,7 @@ export class Scenery {
         y += tall;
       }
     });
+    if (!starry) this.stars.hide();
     this.drawFireworks(fireFade);
     this.drawMeteors(starFade);
     this.drawBeams(beams, beamFade);

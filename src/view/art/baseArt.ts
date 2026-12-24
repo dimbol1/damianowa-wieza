@@ -20,6 +20,13 @@ export function bakeBase(scene: Phaser.Scene, u: number, padSize: number, fonts:
   for (const icon of PADS) list.push({ name: `pad-${icon}`, width: padSize, height: padSize, draw: (c) => drawPad(c, padSize, icon) });
   list.push({ name: 'solid', width: 8, height: 8, inset: 2, draw: (c) => { c.fillStyle = `rgb(${DARK})`; c.fillRect(0, 0, 8, 8); } });
   list.push({ name: 'fog', width: 8, height: 64, inset: 1, draw: (c) => { c.fillStyle = gradient(c, 0, 0, 0, 64, [[0, `rgba(${DARK},1)`], [1, `rgba(${DARK},0)`]]); c.fillRect(0, 0, 8, 64); } });
+  // Soft darkness behind a platform, white because it takes the colour of the night of the zone.
+  list.push({ name: 'shade', width: 96, height: 96, draw: (c) => {
+    const g = c.createRadialGradient(48, 48, 0, 48, 48, 48);
+    for (const [at, a] of [[0, 1], [0.45, 0.72], [0.75, 0.24], [1, 0]] as const) g.addColorStop(at, `rgba(255,255,255,${a})`);
+    c.fillStyle = g;
+    c.fillRect(0, 0, 96, 96);
+  } });
   list.push({ name: 'drone', width: 1.5 * u, height: 0.8 * u, draw: (c) => {
     c.scale(u, u);
     c.fillStyle = '#3c2470';

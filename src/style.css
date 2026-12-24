@@ -34,24 +34,18 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
 .veil p { margin: 0; max-width: 32ch; }
 .veil button { min-width: 220px; }
 .count { position: absolute; inset: 0; display: grid; place-items: center; font: 400 128px/1 'Tilt Neon', sans-serif; color: var(--amber); }
-.diag { position: absolute; left: calc(env(safe-area-inset-left, 0px) + 8px); top: calc(env(safe-area-inset-top, 0px) + 84px); margin: 0; padding: 8px 10px;
-  background: rgb(0 0 0 / .78); border-radius: 6px; font: 12px/1.45 ui-monospace, Menlo, monospace; white-space: pre; }
+/* Over the sign in the menu, below the buttons everywhere else, two short lines at the top during a climb. */
+.diag { position: absolute; left: calc(env(safe-area-inset-left, 0px) + 8px); bottom: calc(env(safe-area-inset-bottom, 0px) + 6px); margin: 0; padding: 5px 8px;
+  max-width: calc(100% - 16px); overflow: hidden; background: rgb(0 0 0 / .78); border-radius: 6px; font: 9.5px/1.28 ui-monospace, Menlo, monospace; white-space: pre; }
+.diag[data-phase='menu'] { bottom: auto; top: calc(env(safe-area-inset-top, 0px) + 184px); }
+.diag[data-phase='running'] { bottom: auto; top: calc(env(safe-area-inset-top, 0px) + 74px); background: rgb(0 0 0 / .5); }
 
 .records { position: absolute; top: 12px; left: 14px; }
-.dev { position: absolute; left: 50%; top: 45%; transform: translateX(-50%); }
+.dev { position: absolute; right: 14px; top: 68px; white-space: nowrap; }
 .hud { text-shadow: 0 0 6px var(--night), 0 1px 3px var(--night); }
-.numbers { position: absolute; left: 16px; top: 8px; }
-.score { font: 400 34px/1.05 'Tilt Neon', sans-serif; font-variant-numeric: tabular-nums; }
-.floor { font-size: 17px; opacity: .85; }
-.bonus { color: var(--amber); font-size: 22px; opacity: 0; }
-.combo { position: absolute; left: 50%; top: 12px; width: 132px; margin-left: -66px; text-align: center; font-size: 21px; line-height: 1.2; color: var(--amber); }
-.combo[data-tier='0'] { color: var(--ink); }
-.bar { height: 8px; margin-top: 4px; border-radius: 4px; background: rgb(11 10 31 / .8); box-shadow: 0 0 0 1.5px rgb(244 236 255 / .45); overflow: hidden; }
-.bar i { display: block; height: 100%; background: currentColor; transform-origin: 0 50%; will-change: transform; }
-.show-a { animation: flash-a 1.3s ease-out; }
-.show-b { animation: flash-b 1.3s ease-out; }
-@keyframes flash-a { 0% { opacity: 0; transform: scale(.7); } 12% { opacity: 1; transform: scale(1.06); } 20%, 65% { opacity: 1; transform: none; } 100% { opacity: 0; } }
-@keyframes flash-b { 0% { opacity: 0; transform: scale(.7); } 12% { opacity: 1; transform: scale(1.06); } 20%, 65% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+/* The end of a climb is a view too: the zone stays visible around the numbers. */
+.end { background: radial-gradient(ellipse 88% 52% at 50% 50%, rgb(11 10 31 / .8) 45%, rgb(11 10 31 / .38)); text-shadow: 0 0 8px var(--night), 0 1px 3px var(--night); }
+#ui .again { text-shadow: none; }
 .end { animation: appear .2s ease-out; gap: 12px; }
 @keyframes appear { from { opacity: 0; } }
 .end .label { font-size: 20px; opacity: .85; margin-bottom: -14px; }
@@ -77,11 +71,7 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
 .message { min-height: 23px; color: var(--amber); }
 @media (prefers-reduced-motion: reduce) {
   .end { animation: none; }
-  @keyframes flash-a { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
-  @keyframes flash-b { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
 }
-.calm .end, .calm .show-a, .calm .show-b { animation-name: soft; }
-@keyframes soft { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
 .calm .end { animation: none; }
 .veil strong { display: block; font: 400 24px/1.2 'Tilt Neon', sans-serif; color: var(--amber); }
 /* Safari with its bars, and short Android phones. */
@@ -100,24 +90,9 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
   .records-panel li:nth-child(n + 4) { display: none; }
 }
 
-.combo, .numbers { contain: layout style; }
-.worth { margin-top: 3px; font-size: 18px; }
-.pop-a { animation: pop-a .22s ease-out; }
-.pop-b { animation: pop-b .22s ease-out; }
-@keyframes pop-a { 0% { transform: scale(1.35); } 100% { transform: none; } }
-@keyframes pop-b { 0% { transform: scale(1.35); } 100% { transform: none; } }
-@media (prefers-reduced-motion: reduce) { .pop-a, .pop-b { animation: none; } }
-.combo[data-tier='1'] { color: #ff9d86; }
-.combo[data-tier='2'] { color: #ff8095; }
-.combo[data-tier='3'] { color: #ff8cc8; }
-.combo[data-tier='4'] { color: #d99bff; }
-.combo[data-tier='5'] { color: #ffc46b; }
-.combo[data-tier='6'] { color: #ffffff; }
-.combo[data-tier='7'] { color: #a4ff4a; }
-.combo[data-tier='8'] { color: #ffe27a; }
 
 .zones { position: absolute; top: 68px; left: 14px; }
-.dev.second { top: calc(45% + 58px); white-space: nowrap; }
+.dev.second { top: 124px; }
 /* The picture of the zone is behind it, so only the edges are darkened. */
 .gallery { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; align-items: center; pointer-events: auto; text-align: center;
   padding: calc(env(safe-area-inset-top, 0px) + 18px) 18px calc(env(safe-area-inset-bottom, 0px) + 22px);

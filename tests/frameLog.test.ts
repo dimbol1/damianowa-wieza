@@ -11,8 +11,13 @@ it('groups the frames and finds what happens before the late ones', () => {
   expect([...log.groups]).toEqual([20, 960, 20, 0, 0]);
   expect(log.late).toBe(20);
   // One of the three frames after a landing is late, none after a touch.
-  expect(log.report()).toContain('all 20');
-  expect(log.report()).toContain('land 333  touch 0');
+  expect(log.report()).toContain('all 20: land 333 touch 0');
+  expect(log.report()).toContain('pairs 25+8: 20 of 20  8+25: 0');
   log.reset();
   expect(log.report()).toContain('all -');
+});
+it('counts a pair only when the two frames are neighbours, and every frame once', () => {
+  const log = new FrameLog();
+  for (const ms of [25, 16.7, 8.3, 16.7, 25, 8.3, 25, 8.3, 16.7, 8.3, 25, 33, 8.3]) log.add(ms);
+  expect([log.pairs, log.turned]).toEqual([2, 1]);
 });

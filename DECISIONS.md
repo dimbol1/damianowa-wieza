@@ -175,3 +175,21 @@
 
 **Muzyka:** pad i bas mają 16 kHz, arpeggio i melodia 24 kHz, bo wyżej nic w nich nie ma. Utwór zajmuje 7 MB zamiast 10.
 **Galeria:** otwiera się na najwyższej strefie. O odkryciu decyduje rekord piętra, więc trening niczego nie odsłania.
+
+## Poprawki po Etapie 4 (v0.4.1, zasady bez zmian: 8)
+**Tło i pierwszy plan** (uwaga Damiana: ładne widoki są zasłonięte jako rozmyte tło)
+- Powody: ciemna szyba ze wzorem na całej szerokości wieży, prawie pełne filary i niebo w 42% rozdzielczości. Zamiast przyciemniać wszystko, ciemno jest tylko tuż za platformą (`shade`, w barwie nocy strefy), bo tylko tam potrzebny jest kontrast.
+- Wzór szkła został tylko na Ulicy i Dachach, dwa razy słabszy. Wyżej rywalizował z widokiem.
+- Rurki, filary i światło pod platformą mieszają swój kolor z kolorem sceny (38-40%), więc tor zmienia się razem z niebem. Krawędź do lądowania nie zmienia koloru nigdy.
+- Skoro szkło nie przyciemnia, niebo ma najwyżej 80% jasności (było 86%), a świecące postacie w tle 80% siły, wieloryb 65% i jeleń 52%.
+- Pojedyncze obiekty (księżyc, okręt, planeta) są w 95% rozdzielczości, a warstwy na cały ekran zostały mniejsze, bo zajęłyby za dużo pamięci.
+
+**Gwiazdy** nie należą już do shaderów: w małym obrazie nieba jedna gwiazda to jeden rozciągnięty punkt. Teraz to obrazki z atlasu świateł, w jednym draw callu. `sky/stars.ts` powtarza kształt chmur, planety i czarnej dziury, żeby nic przez nie nie świeciło.
+
+**Rytm klatek**
+- Klatka 25 ms dostaje 16,7 ms, a brakujące 8,3 ms to dług, który oddaje następna klatka 8 ms. Bez niej dług spłaca się po najwyżej 0,4 ms. Działa też w odwrotnej kolejności. Obraz spóźnia się najwyżej o jedno odświeżenie.
+- Tylko wtedy, gdy ostatnie klatki naprawdę szły w 60 Hz. Gra w stałych 40 lub 120 Hz zachowuje swoje czasy.
+- Domyślnie włączone, bo to hipoteza lepiej pasująca do pomiarów. O tym, co zostanie, zdecyduje oko Damiana.
+- Pierwsza klatka gry nie wchodzi już do pomiaru: mierzyła też koniec odliczania (najpewniej stąd „own 46 @0”).
+
+**Panel** zapamiętuje ustawienia w chwili ruszenia gry. Zmiana w pauzie dopisuje drugi wiersz.

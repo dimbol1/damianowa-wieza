@@ -171,6 +171,9 @@ export function neonDrawings(u: number): Drawing[] {
   } })));
 }
 
+/** The view is clear everywhere except right behind a platform: there the landing edge needs darkness. */
+const SHADE = 0.62;
+
 const cut = (name: string, width: number, shallow = false): string => `${name}-${width}${shallow ? '-gate' : ''}`;
 
 /** Cuts the halves of all widths out of the drawings: they share the same pixels. */
@@ -193,7 +196,7 @@ type Image = Phaser.GameObjects.Image;
 export const PUSH_STEPS = 16;
 
 /** Pictures of one platform: two mirrored halves of everything, and what only moving ones need. */
-export interface PlatformParts { solid: Image[]; marks: Image[]; neon: Image[]; under: Image; wheels: Image[]; rail: Image; stops: Image[] }
+export interface PlatformParts { shade: Image; solid: Image[]; marks: Image[]; neon: Image[]; under: Image; wheels: Image[]; rail: Image; stops: Image[] }
 
 /** One platform on the screen. */
 export class PlatformView {
@@ -206,13 +209,13 @@ export class PlatformView {
   private readonly all: Image[];
 
   constructor(private readonly parts: PlatformParts, private readonly u: number) {
-    this.all = [...parts.solid, ...parts.marks, ...parts.neon, parts.under, ...parts.wheels, parts.rail, ...parts.stops];
+    this.all = [parts.shade, ...parts.solid, ...parts.marks, ...parts.neon, parts.under, ...parts.wheels, parts.rail, ...parts.stops];
   }
 
   hide(): void { for (const i of this.all) i.setVisible(false); }
 
   dress(floor: number, p: Platform, zone: number, gate: boolean): void {
-    const { solid, marks, neon, under, wheels, rail, stops } = this.parts, { u } = this, width = p.right - p.left;
+    const { solid, marks, neon, wheels, rail, stops } = this.parts, { u } = this, width = p.right - p.left;
     this.hide();
     this.floor = floor;
     this.zone = zone;
@@ -225,12 +228,18 @@ export class PlatformView {
     for (const i of solid) size(i, `platform-${zone}`);
     for (const i of neon) size(i, `neon-${zone}-${swap}`);
     if (p.kind) for (const i of marks) size(i, `mark-${p.kind}`);
-    const { a, b } = TRACKS[zone]!;
-    under.setTint(parseInt((swap ? b : a).slice(1), 16));
     if (!this.moving) return;
     rail.setDisplaySize((width + p.hi - p.lo) * u, 0.12 * u).setAlpha(0.5);
     for (const s of stops) s.setAlpha(0.7);
     for (const w of wheels) w.setDisplaySize(WHEEL * u, WHEEL * u);
+  }
+
+  /** Takes the light of the scenery. `night`: its dark colour, `tubes`: a pale one for the glass, `light`: what falls below. */
+  tone(night: number, tubes: number, light: number): void {
+    const { shade, neon, under } = this.parts;
+    shade.setTint(night);
+    for (const n of neon) n.setTint(tubes);
+    under.setTint(light);
   }
 
   /**
@@ -238,12 +247,13 @@ export class PlatformView {
    * `push`: steps since a spring threw somebody.
    */
   place(left: number, middle: number, y: number, lit: number, push = PUSH_STEPS): void {
-    const { u } = this, { solid, marks, neon, under } = this.parts, top = y - GLOW * u, special = this.kind !== Kind.Plain;
+    const { u } = this, { shade, solid, marks, neon, under } = this.parts, top = y - GLOW * u, special = this.kind !== Kind.Plain;
     const pair = (images: Image[], on: boolean): void => {
       images[0]!.setVisible(on).setPosition(left - GLOW * u, top);
       images[1]!.setVisible(on).setPosition(middle, top);
     };
     pair(solid, true);
+    shade.setVisible(true).setPosition(middle, y + 0.3 * u).setDisplaySize((this.wide + 2.2) * u, 2.5 * u).setAlpha(SHADE);
     pair(marks, special);
     if (this.kind === Kind.Spring) {
       // The coils jump down and swing back. The edge itself stays where it is.
@@ -272,8 +282,9 @@ export class PlatformView {
   }
   /** It is gone: `k` is how far the halves have fallen, `back` how near it is to coming back. Only a faint trace stays. */
   broken(k: number, back: number): void {
-    const { solid, marks, under } = this.parts, { u } = this;
+    const { shade, solid, marks, under } = this.parts, { u } = this;
     under.setVisible(false);
+    shade.setVisible(false);
     for (const [i, side] of [[0, -1], [1, 1]] as const) {
       const falling = k < 1;
       solid[i]!.setVisible(falling).setAlpha(1 - k).setPosition(solid[i]!.x + side * k * 0.7 * u, solid[i]!.y + k * k * 5 * u).setRotation(side * k * 0.55);

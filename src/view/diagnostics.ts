@@ -37,7 +37,7 @@ export class Diagnostics {
     this.work.sort((a, b) => a - b);
     const p95 = this.work[Math.floor(this.work.length * 0.95)] ?? 0;
     this.out.textContent =
-      `FPS ${Math.round((this.frames * 1000) / (now - this.since))}\n95% ${p95.toFixed(1)} ms  >25ms: ${this.missed}\ndraw calls ${this.lastDraws}\n${this.extra()}`;
+      `FPS ${Math.round((this.frames * 1000) / (now - this.since))}  95% ${p95.toFixed(1)} ms  >25ms: ${this.missed}  draws ${this.lastDraws}\n${this.extra()}`;
     this.reset();
   }
   private reset(): void {

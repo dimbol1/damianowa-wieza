@@ -25,6 +25,19 @@ export function bakeLights(scene: Phaser.Scene, u: number, track: boolean): void
   const add = (name: string, width: number, height: number, draw: (c: Ctx) => void, inset = 0) => list.push({ name, width, height, draw, inset });
   const spark = 0.5 * u, ring = RING * u * 0.5, rays = RAYS * u * SOFT, soft = GLOW_SIZE * u * SOFT;
   add('spark', spark, spark, (c) => radial(c, spark, [[0, 1], [0.3, 0.7], [1, 0]]));
+  // A star: a small hard heart, a faint halo and two thin rays that only the big ones show.
+  add('star', 0.8 * u, 0.8 * u, (c) => {
+    const m = 0.4 * u;
+    radial(c, 0.8 * u, [[0, 1], [0.13, 1], [0.24, 0.32], [0.6, 0.06], [1, 0]]);
+    for (const turn of [0, 1]) {
+      c.save();
+      c.translate(m, m);
+      c.rotate((turn * Math.PI) / 2);
+      c.fillStyle = gradient(c, -m, 0, m, 0, [[0, 'rgba(255,255,255,0)'], [0.5, 'rgba(255,255,255,.75)'], [1, 'rgba(255,255,255,0)']]);
+      c.fillRect(-m, -0.012 * u, 2 * m, 0.024 * u);
+      c.restore();
+    }
+  });
   add('cold-spark', spark, spark, (c) => drawSpark(c, spark));
   add('glow', soft, soft, (c) => radial(c, soft, [[0, 0.9], [0.25, 0.45], [0.6, 0.12], [1, 0]]));
   add('ring', ring, ring, (c) => {

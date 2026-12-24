@@ -1,7 +1,6 @@
 import type { Texts } from '../locales/pl';
 import { el } from './dom';
 import { GalleryPanel } from './galleryPanel';
-import { Hud } from './hud';
 import { EndPanel, RecordsPanel } from './panels';
 import { SettingsPanel } from './settingsPanel';
 
@@ -15,11 +14,10 @@ export class Ui {
   readonly records: HTMLButtonElement;
   /** Visible only together with the diagnostics. */
   readonly devStart: HTMLButtonElement;
-  /** For one measurement on the phone, Stage 4: where the numbers are drawn. */
-  readonly devNumbers: HTMLButtonElement;
+  /** For one comparison on the phone, Stage 4: shifted frames evened out or as they come. */
+  readonly devRhythm: HTMLButtonElement;
   readonly gallery: HTMLButtonElement;
   readonly galleryPanel: GalleryPanel;
-  readonly numbers: Hud;
   readonly end: EndPanel;
   readonly recordsPanel: RecordsPanel;
   readonly settingsPanel: SettingsPanel;
@@ -50,11 +48,10 @@ export class Ui {
     this.records = el('button', 'records', this.menu);
     this.gallery = el('button', 'zones', this.menu);
     this.devStart = el('button', 'dev', this.menu);
-    this.devNumbers = el('button', 'dev second', this.menu);
+    this.devRhythm = el('button', 'dev second', this.menu);
     this.addOptions(this.menu, false);
     this.version = el('button', 'version', this.menu);
     this.hud = el('div', 'hud', root);
-    this.numbers = new Hud(this.hud);
     this.pause = el('button', 'pause', this.hud);
     this.count = el('div', 'count', root);
     this.count.setAttribute('role', 'status');
@@ -65,6 +62,8 @@ export class Ui {
     this.addOptions(this.pauseVeil, true);
     this.toMenu = el('button', '', this.pauseVeil);
     this.end = new EndPanel(root);
+    // Panels opened from the menu cover it.
+    this.diag = el('pre', 'diag', root);
     this.recordsPanel = new RecordsPanel(root);
     this.settingsPanel = new SettingsPanel(root);
     this.galleryPanel = new GalleryPanel(root);
@@ -76,8 +75,7 @@ export class Ui {
     this.rotateVeil = el('div', 'veil', root);
     this.rotateTitle = el('h2', '', this.rotateVeil);
     this.rotateBody = el('p', '', this.rotateVeil);
-    this.diag = el('pre', 'diag', root);
-    for (const n of [this.devStart, this.devNumbers, this.hud, this.count, this.pauseVeil, this.errorVeil, this.rotateVeil, this.diag]) n.hidden = true;
+    for (const n of [this.devStart, this.devRhythm, this.hud, this.count, this.pauseVeil, this.errorVeil, this.rotateVeil, this.diag]) n.hidden = true;
     this.reload.addEventListener('click', () => location.reload());
   }
 
@@ -90,7 +88,6 @@ export class Ui {
     this.gallery.textContent = t.gallery;
     this.galleryPanel.setTexts(t);
     for (const b of this.settings) b.textContent = t.settings;
-    this.numbers.setTexts(t);
     this.end.setTexts(t);
     this.recordsPanel.setTexts(t);
     this.pause.setAttribute('aria-label', t.pause);

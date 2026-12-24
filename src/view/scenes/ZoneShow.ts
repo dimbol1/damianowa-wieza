@@ -6,6 +6,7 @@ import { floorY } from '../../core/tower';
 import type { App } from '../app';
 import type { PlatformView } from '../art/platformArt';
 import { Hero } from '../hero/Hero';
+import { mixed } from '../palette';
 import { Director } from '../scenery/director';
 import { FlashGuard } from '../scenery/flash';
 import { ZONE_SPECS } from '../scenery/zones';
@@ -20,6 +21,8 @@ const FIRST = 12;
 /** The zone without an end starts again after so many floors. */
 const LAST = 500;
 const WIDE = 5;
+/** Whatever passes by keeps between the buttons at the top and those at the bottom, even with a long slanting tail. */
+const LANE = [10, 12.5] as const;
 
 /** A living picture of one high zone, for the start screen and the gallery. */
 export class ZoneShow {
@@ -60,9 +63,10 @@ export class ZoneShow {
     this.guard.step();
     scenery.step(RISE);
     const base = l.play.y + l.play.height;
-    scenery.draw(cameraY, 0, 0, (at) => base - (at - cameraY) * u);
+    scenery.draw(cameraY, 0, 0, (at) => base - (at - cameraY) * u, LANE);
     if (!this.platform || !this.hero) return;
     const p = this.idle.players[0]!, ground = base - 7.2 * u, left = width / 2 - (WIDE / 2) * u;
+    this.platform.tone(look.night, mixed(0xffffff, look.main, 0.38), mixed(look.main, look.accent, 0.4));
     this.platform.place(left, width / 2, ground, 1);
     this.hero.step(p, 0, 0);
     this.hero.draw(p, 0, p.x, p.y, 1, (x) => width / 2 - u + (x - p.x) * u, (at) => ground - (at - p.y) * u);

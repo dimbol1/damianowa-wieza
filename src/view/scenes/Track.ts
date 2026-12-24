@@ -7,6 +7,7 @@ import { PlatformView, PUSH_STEPS } from '../art/platformArt';
 import { drawGlass, PIECE, PILLAR, PILLAR_GLOW } from '../art/trackArt';
 import { TRACKS } from '../art/trackColours';
 import type { Layout } from '../layout';
+import { mixed } from '../palette';
 
 type Image = Phaser.GameObjects.Image;
 
@@ -26,10 +27,10 @@ export function makePlatforms(scene: Phaser.Scene, count: number, unit: number):
   const part = (frame: string): Image => scene.add.image(0, 0, 'base', frame).setVisible(false);
   const pair = (make: () => Image): Image[] => [make().setOrigin(0), make().setOrigin(0).setFlipX(true)];
   const row = <T>(make: () => T): T[] => Array.from({ length: count }, make);
-  const under = row(() => light('lit')), solid = row(() => pair(() => part('solid')));
+  const shade = row(() => part('shade')), under = row(() => light('lit')), solid = row(() => pair(() => part('solid')));
   const rails = row(() => ({ rail: part('rail'), stops: [part('stop'), part('stop')], wheels: [part('wheel'), part('wheel').setFlipX(true)] }));
   const marks = row(() => pair(() => part('solid'))), neon = row(() => pair(() => light('spark')));
-  return under.map((u, i) => new PlatformView({ under: u, solid: solid[i]!, marks: marks[i]!, neon: neon[i]!, ...rails[i]! }, unit));
+  return under.map((u, i) => new PlatformView({ shade: shade[i]!, under: u, solid: solid[i]!, marks: marks[i]!, neon: neon[i]!, ...rails[i]! }, unit));
 }
 
 /**
@@ -58,6 +59,10 @@ export class Track {
   private push = PUSH_STEPS;
   /** The platform drawn as broken last time. */
   private cracked = -1;
+  /** Colours of the scenery right now: night, glass of the tubes, and what falls below a platform. */
+  private night = 0;
+  private tubeTint = 0xffffff;
+  private light = 0xffffff;
 
   constructor(scene: Phaser.Scene, private readonly layout: Layout, private readonly height: number, private readonly slots: number,
     private readonly calm: boolean, particles: number) {
@@ -153,10 +158,18 @@ export class Track {
     return breath + (this.calm ? 0 : 0.75 * Math.max(0, 1 - behind / 9));
   }
 
+  /** The track stands in the light of the scenery, so it changes together with it. */
+  tone(night: number, main: number, accent: number): void {
+    this.night = night;
+    this.tubeTint = mixed(0xffffff, main, 0.38);
+    this.light = mixed(main, accent, 0.4);
+  }
+
   /** `moved`: where a moving platform is now, `way`: where it is going. `crackFloor`, `crackTicks`: the one breaking under the player. */
   drawPlatform(view: PlatformView, floor: number, p: Platform, moved: number, way: number, crackFloor: number, crackTicks: number, toX: (x: number) => number, toY: (y: number) => number): void {
     const y = toY(floorY(floor)), i = floor % this.slots, left = p.left + moved, right = p.right + moved;
     if (view.floor !== floor) view.dress(floor, p, zoneIndex(floor), floor > 0 && ZONES.includes(floor as never));
+    view.tone(this.night, this.tubeTint, this.light);
     const flare = this.touchedFloor[i] === floor ? 1 - this.touched[i]! / FLARE_STEPS : 0;
     if (this.cracked === floor && crackFloor !== floor) { view.whole(); this.cracked = -1; }
     view.place(toX(left), toX((left + right) / 2), y, this.lightAt(floorY(floor), view.zone) + flare * 0.7, floor === this.pushed ? this.push : PUSH_STEPS);
@@ -179,7 +192,7 @@ export class Track {
       const light = Math.min(1, this.lightAt(bottom + PIECE / 2, zone) * (0.62 + 0.38 * energy));
       for (const side of [0, 1]) {
         this.pillars[n * 2 + side]!.setFrame(`pillar-${zone}`).setDisplaySize(PILLAR * u, PIECE * u + 0.5).setPosition(side ? toX(TOWER.width) : toX(-PILLAR), y);
-        this.tubes[n * 2 + side]!.setFrame(`pillar-neon-${zone}`).setPosition(side ? toX(TOWER.width - PILLAR_GLOW) : toX(-PILLAR - PILLAR_GLOW), y).setAlpha(light);
+        this.tubes[n * 2 + side]!.setFrame(`pillar-neon-${zone}`).setPosition(side ? toX(TOWER.width - PILLAR_GLOW) : toX(-PILLAR - PILLAR_GLOW), y).setAlpha(light).setTint(this.tubeTint);
       }
     });
     this.bits.forEach((b, i) => {

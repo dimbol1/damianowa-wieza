@@ -3,7 +3,9 @@ import type { Beat, LayerMode, LayerSpec, Mix, Palette, Sky, Slots, ZoneSpec } f
 /** The six zones above the clouds. The back layer is a computed sky, in front of it at most three painted layers. */
 const layer = (art: string, mode: LayerMode, depth: number, alpha: number, more: Partial<LayerSpec> = {}): LayerSpec => ({ art, mode, depth, alpha, ...more });
 const sky = (name: string): LayerSpec => layer(`sky-${name}`, 'sky', 0, 1);
-const cross = (art: string, speed: number, more: Partial<LayerSpec> = {}): LayerSpec => layer(art, 'cross', 0.1, 1, { speed, ...more });
+/** Things made of light add up with the sky behind them. Weaker, they stay below the edges to land on. */
+const SHINE = 0.8;
+const cross = (art: string, speed: number, more: Partial<LayerSpec> = {}): LayerSpec => layer(art, 'cross', 0.1, more.glow ? SHINE : 1, { speed, ...more });
 const GLOW = { glow: true } as const;
 
 const L = {
@@ -23,8 +25,8 @@ const L = {
   aurora: sky('aurora'),
   peaks: layer('aurora-peaks', 'still', 0.13, 1),
   ice: layer('aurora-ice', 'tile', 0.3, 1),
-  whale: cross('aurora-whale', 1.3, GLOW),
-  stag: cross('aurora-stag', 3.2, GLOW),
+  whale: cross('aurora-whale', 1.3, { ...GLOW, alpha: 0.65 }),
+  stag: cross('aurora-stag', 3.2, { ...GLOW, alpha: 0.52 }),
   meteors: layer('streak', 'meteors', 0, 0.9, GLOW),
   orbit: sky('orbit'),
   smallMoon: layer('orbit-moon', 'hang', 0.03, 1, { at: [-3, 3.8] }),

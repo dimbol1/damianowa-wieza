@@ -17,7 +17,7 @@ float n2(vec2 p) { return texture2D(uNoise, p).g; }
 float n3(vec2 p) { return texture2D(uNoise, p).b; }
 float fbm(vec2 p) { return n1(p) * .62 + n2(p * 2.3 + .37) * .26 + n3(p * 2.9 + .11) * .12; }
 float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
-/* Few round stars on a grid, each breathing at its own pace. */
+/* Lights of cities. Real stars are drawn in front of the sky, see stars.ts. */
 float stars(vec2 p, float cells, float share) {
   vec2 g = p * cells, id = floor(g), f = fract(g) - .5;
   float h = hash(id);
@@ -30,7 +30,7 @@ float stars(vec2 p, float cells, float share) {
 vec2 place() { return (outTexCoord - .5) * vec2(1., uSize.y / uSize.x); }
 void done(vec3 c) {
   c = c / (1. + max(0., max(c.r, max(c.g, c.b)) - .55) * .9);
-  gl_FragColor = vec4(min(c, vec3(.86)) + (hash(gl_FragCoord.xy) - .5) / 160., 1.);
+  gl_FragColor = vec4(min(c * .94, vec3(.8)) + (hash(gl_FragCoord.xy) - .5) / 160., 1.);
 }
 `;
 
@@ -41,7 +41,6 @@ void main() {
   float t = uTime * (.6 + uP.w), sea = .05 - uP.x * .32 - uRise * .02;
   float up = clamp((p.y - sea) * 1.05, 0., 1.);
   vec3 col = mix(mix(uB * .85, uA * .5, smoothstep(0., .34, up)), uN * 1.1, smoothstep(.2, .95, up));
-  col += vec3(1., .9, .95) * (stars(p, 22., .16) + stars(p + 4., 37., .1) * .7) * smoothstep(.12, .6, up);
   /* thin high clouds drawn out by the wind */
   float veil = fbm(vec2(p.x * .35 + t * .004, p.y * 1.5 + .2));
   col += uB * smoothstep(.5, .85, veil) * .34 * smoothstep(0., .2, up) * (1. - .6 * up);
@@ -113,7 +112,6 @@ void main() {
   vec2 p = place();
   float up = p.y + .9;
   vec3 col = mix(uN * 1.25 + uA * .07, uN * .55, smoothstep(0., 1.5, up));
-  col += vec3(.95, .98, 1.) * (stars(p, 20., .22) + .8 * stars(p + 9., 34., .2) + .5 * stars(p + 3., 55., .16));
   float river = fbm(vec2(p.x * .5 + p.y * .32, p.y * .2 - p.x * .4) + .3);
   col += mix(uA, uB, .7) * smoothstep(.52, .86, river) * .16;
   vec3 light = vec3(0.);
@@ -149,7 +147,7 @@ void main() {
   vec2 p = place();
   float turn = uP.w * .5, ca = cos(turn), sa = sin(turn);
   vec2 q = mat2(ca, -sa, sa, ca) * p;
-  vec3 col = uN * .5 + vec3(1., .96, .92) * (stars(q, 21., .24) + .7 * stars(q + 5., 36., .22) + .45 * stars(q + 2., 60., .2));
+  vec3 col = uN * .5;
   float band = fbm(q * vec2(.35, .8) + .4);
   col += mix(uB, uA, .5) * smoothstep(.5, .9, band) * .1;
   float R = 1.15, top = -.42 + uP.y * .5 - uRise * .006;
@@ -199,7 +197,6 @@ void main() {
   col += c * body * (.4 + 1.7 * fine * fine);
   /* pillars of dust stand in front of the light */
   col *= 1. - .78 * smoothstep(.52, .78, dust) * smoothstep(.1, .5, body);
-  col += vec3(1., .92, .97) * (stars(p, 19., .25) + .75 * stars(p + 8., 33., .25) + .5 * stars(p + 1., 57., .2)) * (1. - .6 * body);
   /* a young star lights the gas around it */
   vec2 d = p - vec2(-.16, .3 - uRise * .006);
   float r = length(d);
@@ -244,7 +241,6 @@ void main() {
   /* rings of time run outwards */
   float ring = fract(log(r + .02) * 1.5 - uTime * .11);
   col += mix(uB, uA, hue) * smoothstep(.07, 0., abs(ring - .5)) * .16 * smoothstep(R, R + .3, r);
-  col += vec3(1., .95, .9) * (stars(bent, 20., .2) + .6 * stars(bent + 6., 35., .2));
   /* the hole, the light bent around it, and the ring of fire seen almost from the side */
   float dark = smoothstep(R * 1.02, R * .94, r);
   col *= 1. - smoothstep(R * 2.1, R * .9, r) * .75;

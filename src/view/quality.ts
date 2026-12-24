@@ -11,13 +11,15 @@ export interface Quality {
   readonly particles: number;
   /** Size of the computed skies as a share of the picture. */
   readonly sky: number;
+  /** Stars, each a small picture in the full resolution. */
+  readonly stars: number;
   /** The computed sky moves. Otherwise it stands still and is hardly ever redrawn. */
   readonly live: boolean;
 }
 export const QUALITY: Readonly<Record<Level, Quality>> = {
-  low: { dpr: 1.1, layers: 2, particles: 0.35, sky: 0.34, live: false },
-  medium: { dpr: 1.5, layers: 3, particles: 0.5, sky: 0.36, live: true },
-  high: { dpr: 2, layers: 4, particles: 1, sky: 0.42, live: true },
+  low: { dpr: 1.1, layers: 2, particles: 0.35, sky: 0.5, stars: 34, live: false },
+  medium: { dpr: 1.5, layers: 3, particles: 0.5, sky: 0.4, stars: 52, live: true },
+  high: { dpr: 2, layers: 4, particles: 1, sky: 0.66, stars: 76, live: true },
 };
 
 /** Frames needed for a verdict. */
