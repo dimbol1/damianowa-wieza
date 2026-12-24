@@ -1,6 +1,6 @@
 # Stan prac
 
-**Etapy 0, 1 i 2** zatwierdzone. **Etap 3: Wzorzec wizualny** poprawiony w v0.3.2, **czeka na ocenę Damiana na iPhonie**. Etapu 4 nie zaczynać bez jego zgody.
+**Etapy 0, 1, 2 i 3** zatwierdzone przez Damiana (v0.3.2, 24.12.2026). Następny: **Etap 4: Wielka wspinaczka**, zaczyna się w nowej rozmowie z plikiem `PROMPT_Etap_4.md`.
 
 Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` na `main`). Rekordy Damiana: 654 piętra, combo 632.
 
@@ -22,10 +22,10 @@ Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` n
 - Krawędź platformy ma stałą jasność 0,87. Jaśniejsze bywają tylko: postać z jej śladem i iskrami oraz litery bramy w chwili przebicia.
 - 102 testy przechodzą, w tym powtórki i 1000 wież.
 
-- iPhone 16 Pro, v0.3.0, jakość wysoka: 60 FPS, praca 2 ms, 54 spóźnione klatki na 3554 (15,2/1000), wszystkie `own 0`, najgorsza 29 ms, `replay ok`.
+- iPhone 16 Pro, jakość wysoka: v0.3.0 15,2 spóźnionych klatek na 1000. v0.3.2: wysoka 30,6 (443 piętra), średnia 36,3 (608), niska 35,5 (188). Wszędzie 60 FPS, praca 2 ms, `own 0`, najgorsza 29-30 ms, `replay ok`. **Niższa rozdzielczość nie pomaga**, więc przyczyną nie jest liczba pikseli.
 
 ## Niesprawdzone
-Poziomy średni i niski na iPhonie, wygląd v0.3.2, dźwięk. Nikt nie słuchał muzyki (sprawdzone tylko poziomy i brak trzasku na złączeniu). Android i starszy iPhone nadal bez testu.
+Przyczyna spóźnionych klatek na iPhonie. Damian nie ocenił jeszcze dźwięku. Android i starszy iPhone bez testu.
 
 ## Znane ograniczenia
 - Tekstury obu stref powstają przed grą (ok. 0,4 s na komputerze). Przy 8 strefach trzeba je przygotowywać w tle i zwalniać minione (Etap 4).
@@ -36,7 +36,7 @@ Poziomy średni i niski na iPhonie, wygląd v0.3.2, dźwięk. Nikt nie słuchał
 Wysłać Damianowi plik `PROMPT_Etap_N.md` dla następnego etapu (nowa część A + aktualna część B) i krótki prompt do nowego okna.
 
 ## Następny krok
-Uwagi Damiana do Etapu 3, potem Etap 4. Przed ruchomymi platformami zapytać go, od którego piętra mają się zacząć.
+Etap 4. Ruchome platformy od **120. piętra** (ustalone z Damianem). Najpierw spóźnione klatki, bo wzrosły dwukrotnie między v0.3.0 a v0.3.2.
 - Zmiana zasad lub kształtu stanu: zwiększyć `RULES_VERSION` i sumę wzorcową w `tests/core.test.ts`.
 
 ## Mapa

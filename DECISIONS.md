@@ -142,3 +142,8 @@
 - **Każde lądowanie** rozjaśnia platformę i wyrzuca drobinki, które w każdej strefie poruszają się inaczej: spadają, unoszą się albo płyną.
 - Kolory rurek omijają zimny błękit, pilnuje tego test.
 - Sceneria w tle od 120. piętra nadal czeka na Etap 4.
+
+## Ustalenia przed Etapem 4
+- Ruchome platformy zaczynają się od 120. piętra, a nie od Dachów (50+), jak mówiła specyfikacja. Decyzja Damiana.
+- Pomiar na iPhonie: obniżenie rozdzielczości z 2× do 1,1× nie zmniejsza liczby spóźnionych klatek. Poziomy jakości zostają dla słabszych telefonów, ale na iPhonie nie rozwiązują problemu.
+- Próg automatu (40 spóźnionych na 1000) jest blisko wyników iPhone'a (31-36), więc trzeba go sprawdzić w Etapie 4, żeby nie obniżał jakości bez powodu.
