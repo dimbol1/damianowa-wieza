@@ -23,15 +23,8 @@ Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` n
 - Wspinaczka bota przez wszystkie strefy (60 122 klatki): draw calls najwyżej 24 (limit 50), tekstury 87 MB na wysokiej i 25 MB na niskiej (limit 100), najwyżej 4 warstwy, powtórka zgodna. Praca JS: mediana 0,5 ms, 95% poniżej 0,9 ms (v0.4.0: 0,4 i 0,8). Build 1,9 MB. 132 testy.
 - Sama sceneria bez toru: prawie wszędzie najwyżej 0,5% punktów powyżej jasności 200 (krawędź ma 239). Wyjątek to Zorza ok. 440. piętra: 2,3% (v0.4.0: 1,6%).
 
-## Pomiary z iPhone'a 16 Pro (v0.4.0, sterowanie A)
-| Jakość, liczniki | Klatki | Powyżej 25 ms na 1000 | Późne na 1000 | Po lądowaniu / dotyku | Najgorsza |
-|---|---|---|---|---|---|
-| niska, w grze | 4018 | 33,1 | 39 | 42 / 50 | 39 ms, own 1 |
-| niska, na stronie | 2749 | 49,8 | 55 | 36 / 68 | 34 ms, own 1 |
-| wysoka, w grze | 8897 | 33,8 | 40 | **102** / 54 | 52 ms, own 46, piętro 0 |
-| wysoka, na stronie | 3567 | 40,9 | 51 | 71 / 64 | 29 ms, own 2 |
-
-v0.4.1, wysoka jakość (auto):
+## Pomiary z iPhone'a 16 Pro (sterowanie A)
+- v0.4.0, późne na 1000 (w nawiasie po lądowaniu): niska 39 (42) i 55 (36), wysoka 40 (102) i 51 (71). Niżej v0.4.1, wysoka (auto).
 
 | Rytm, piętro | Klatki | Późne na 1000 | Po lądowaniu / dotyku | Pary 25+8 | 33 ms | Najgorsza |
 |---|---|---|---|---|---|---|
