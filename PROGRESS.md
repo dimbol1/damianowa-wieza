@@ -25,6 +25,9 @@ FPS rozgrywki na telefonie (Damian nie podał odczytu). Starszy iPhone, jakikolw
 - Dźwięki generowane kodem, ikona: patrz `ASSETS.md`.
 - Eksport/import zapisu i ranking lokalny: Etap 2.
 
+## Po każdym etapie
+Wysłać Damianowi plik `PROMPT_Etap_N.md` dla następnego etapu (nowa część A + aktualna część B) i krótki prompt do nowego okna.
+
 ## Następny krok
 Etap 2: generator, trudność, combo, punkty, koniec gry, rekordy, powtórki.
 Uwagi:
