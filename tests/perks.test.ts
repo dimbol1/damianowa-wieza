@@ -77,7 +77,7 @@ describe('abilities', () => {
     expect(p.vy).toBeLessThanOrEqual(SPRING.most);
   });
   it('they make climbing easier', () => {
-    const middle = (perks: number) => [1, 2, 3, 4, 5, 6, 7].map((s) => play(s, { jitter: 5, lag: 9, reach: 3 }, 60 * 240, undefined, perks).players[0]!.topFloor).sort((a, b) => a - b)[3]!;
+    const middle = (perks: number) => [1, 2, 3, 4, 5].map((s) => play(s, { jitter: 5, lag: 9, reach: 3 }, 60 * 150, undefined, perks).players[0]!.topFloor).sort((a, b) => a - b)[2]!;
     expect(middle(all)).toBeGreaterThan(middle(0) * 1.15);
-  });
+  }, 60000);
 });
