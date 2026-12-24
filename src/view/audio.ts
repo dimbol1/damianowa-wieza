@@ -1,3 +1,6 @@
+/** Steps of a pentatonic scale: any number of them sounds right together. */
+const BELLS = [1, 9 / 8, 5 / 4, 3 / 2, 5 / 3] as const;
+
 /** Simple generated sounds. TEMPORARY until the real audio of stage 3. */
 export class Synth {
   private ctx: AudioContext | null = null;
@@ -19,10 +22,14 @@ export class Synth {
     return this.ctx?.state ?? 'off';
   }
 
-  /** Entering a zone: two low, slow notes, nothing like the quick run of a combo. */
-  gate(): void {
-    this.tone(98, 0.9, 'sine', 147);
-    this.tone(147, 0.9, 'triangle', 196, 0.18);
+  /** Breaking through a gate: a deep hit, one cold bell for every letter, then a long open chord. */
+  gate(letters: number): void {
+    this.tone(150, 0.7, 'sine', 38);
+    for (let i = 0; i < letters; i++) {
+      const f = 523.25 * BELLS[i % BELLS.length]! * (1 + Math.floor(i / BELLS.length));
+      this.tone(f, 0.45, 'sine', f, 0.05 + i * 0.045);
+    }
+    for (const f of [130.8, 196, 293.7]) this.tone(f, 1.6, 'triangle', f, 0.3);
   }
 
   /** A rising run of notes, one more for every combo threshold. */

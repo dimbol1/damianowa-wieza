@@ -3,129 +3,210 @@ import { TOWER, VIEW_HEIGHT, ZONES } from '../../core/config';
 import { floorY, zoneIndex } from '../../core/tower';
 import type { Texts } from '../../locales/pl';
 import { bake } from '../art/bake';
-import { drawBeam, drawCurtain, drawZoneName, ZONE_NAME } from '../art/zoneArt';
+import { drawBeam, drawCurtain, drawSpark, drawZoneName, drawZoneTower, ZONE_NAME, ZONE_TOWER, type LetterBox } from '../art/zoneArt';
 import type { Layout } from '../layout';
 
-/** Steps: the whole show, letters lighting up from the middle, the glint passing over them, the light rising. */
-const SHOW = 170;
-const LIGHT_UP = 26;
-const GLINT_FROM = 34;
-const GLINT = 44;
-const RISE = 90;
-const FADE = 24;
-const ECHOES = 3;
+/** Steps: the whole show, one letter jumping into place, the giant name, the light on the walls. */
+const SHOW = 190;
+const SLAM = 13;
+const GIANT_FROM = 14;
+const GIANT_RISE = 42;
+/** The giant name is soft light, so a smaller picture is enough. */
+const GIANT_DETAIL = 0.7;
+const RISE = 80;
+/** Steps the wave of light needs for one tower unit. */
+const WAVE = 2.6;
 /** Middle of the name below the edge of its floor, in tower units. */
 const UNDER = 1.21;
-/** When the gate scrolls away too early, the name waits here above the lower edge until its show is over. */
-const LOWEST = 4.6;
 const UNLIT = 0.2;
 const LIT = 0.5;
+const SPARKS = 70;
+const SPARK_LIFE = 55;
+
+type Image = Phaser.GameObjects.Image;
 
 /**
- * The name of a zone fills the whole floor under its first platform. Dark from afar, it lights up when the player
- * flies past. Everything here is behind the platforms and in cold light, which combos never use.
+ * The gate of a zone: its name fills the whole floor under the first platform. The player breaks through it, and a wave
+ * from that very place lights the letters one by one and sends the name up the tower as a giant neon.
+ * Everything here is behind the platforms and in cold light, which combos never use.
  */
 export class ZoneGate {
-  private readonly name: Phaser.GameObjects.Image;
-  private readonly glint: Phaser.GameObjects.Image;
-  private readonly curtain: Phaser.GameObjects.Image;
-  private readonly beams: Phaser.GameObjects.Image[] = [];
-  private readonly echoes: Phaser.GameObjects.Image[] = [];
+  private readonly letters: Image[] = [];
+  private readonly flashes: Image[] = [];
+  private readonly giant: Image;
+  private readonly curtain: Image;
+  private readonly beams: Image[] = [];
+  private readonly pillars: Image[] = [];
+  private readonly sparks: Image[] = [];
+  /** x, y, vx, vy, steps left: tower units, from a fixed pool. */
+  private readonly data = new Float64Array(SPARKS * 5);
+  private readonly boxes: LetterBox[][] = [[]];
   /** The highest zone whose name is already lit. */
   private lit = 0;
   private shown = 0;
+  private giantZone = 1;
   private t = SHOW;
-  /** The last show ended away from the gate, so the name must not jump back to it. */
-  private waited = false;
+  private age = 0;
+  /** Where the player broke through. */
+  private hitX = TOWER.width / 2;
+  /** Goes down softly while a combo title needs the middle of the screen. */
+  private room = 1;
 
   constructor(scene: Phaser.Scene, private readonly layout: Layout, texts: Texts, private readonly calm: boolean) {
     const { unit: u, tower } = layout, x = tower.x + tower.width / 2;
-    for (let i = 1; i < ZONES.length; i++)
-      bake(scene, `zone-${i}`, ZONE_NAME.width * u, ZONE_NAME.height * u, (c) => drawZoneName(c, u, texts.zones[i]!));
+    for (let zone = 1; zone < ZONES.length; zone++) {
+      const name = texts.zones[zone]!;
+      let boxes: LetterBox[] = [];
+      bake(scene, `zone-${zone}`, ZONE_NAME.width * u, ZONE_NAME.height * u, (c) => { boxes = drawZoneName(c, u, name); });
+      bake(scene, `zone-tower-${zone}`, ZONE_TOWER.width * u * GIANT_DETAIL, ZONE_TOWER.height * u * GIANT_DETAIL, (c) => drawZoneTower(c, u * GIANT_DETAIL, name));
+      // One picture, but every letter can move on its own.
+      const texture = scene.textures.get(`zone-${zone}`);
+      boxes.forEach((b, i) => texture.add(String(i), 0, b.left, 0, b.width, Math.round(ZONE_NAME.height * u)));
+      this.boxes.push(boxes);
+    }
     bake(scene, 'zone-curtain', 64, 256, (c) => drawCurtain(c, 64, 256));
     bake(scene, 'zone-beam', 256, 32, (c) => drawBeam(c, 256, 32));
-    const add = (key: string) => scene.add.image(x, 0, key).setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
-    this.curtain = add('zone-curtain').setOrigin(0.5, 1);
-    for (let i = 0; i < ECHOES; i++) this.echoes.push(add('zone-1'));
-    this.name = scene.add.image(x, 0, 'zone-1').setVisible(false);
-    this.glint = add('zone-1');
-    for (let i = 0; i < 2; i++) this.beams.push(add('zone-beam'));
+    bake(scene, 'zone-spark', 0.5 * u, 0.5 * u, (c) => drawSpark(c, 0.5 * u));
+    const light = (key: string): Image => scene.add.image(x, 0, key).setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
+    this.curtain = light('zone-curtain').setOrigin(0.5, 1);
+    this.giant = light('zone-tower-1').setOrigin(0.5, 1).setScale(1 / GIANT_DETAIL);
+    const most = Math.max(...this.boxes.map((b) => b.length));
+    for (let i = 0; i < most; i++) this.letters.push(scene.add.image(x, 0, 'zone-1', '0').setVisible(false));
+    for (let i = 0; i < most; i++) this.flashes.push(light('zone-1'));
+    for (let i = 0; i < 2; i++) this.beams.push(light('zone-beam'));
+    for (const edge of [tower.x, tower.x + tower.width]) this.pillars.push(light('zone-beam').setX(edge).setRotation(Math.PI / 2));
+    for (let i = 0; i < SPARKS; i++) this.sparks.push(light('zone-spark'));
   }
 
   /** `y`: feet of the player. Gates below are already lit, for example after a training start. */
   reset(y: number): void {
     this.lit = zoneIndex(Math.floor(y / TOWER.floorGap));
     this.t = SHOW;
+    this.data.fill(0);
   }
-  /** Once per simulation step. True in the step in which a gate lights up. */
-  step(y: number): boolean {
+  /** Once per simulation step. Returns the number of letters in the step in which a gate lights up, otherwise 0. `titleOn`: a combo title is on screen. */
+  step(x: number, y: number, titleOn: boolean): number {
+    this.age++;
+    this.room += ((titleOn ? 0.3 : 1) - this.room) * 0.1;
     if (this.t < SHOW) this.t++;
+    this.stepSparks();
     const next = ZONES[this.lit + 1];
-    if (next === undefined || y < floorY(next)) return false;
+    if (next === undefined || y < floorY(next)) return 0;
     this.show(++this.lit);
     this.t = 0;
-    return true;
+    this.hitX = x;
+    if (!this.calm) this.burst(floorY(next) - 0.5);
+    return this.boxes[this.lit]!.length;
   }
 
-  draw(cameraY: number, toY: (y: number) => number): void {
-    const playing = this.t < SHOW, lowest = cameraY + LOWEST;
-    const zone = playing ? this.lit : this.inView(cameraY);
-    const own = zone ? floorY(ZONES[zone]!) - UNDER : 0, stuck = own < lowest;
-    if (playing) this.waited = stuck;
-    const visible = zone > 0 && (playing || !stuck || !this.waited);
-    this.name.setVisible(visible);
-    this.glint.setVisible(false);
+  draw(cameraY: number, toX: (x: number) => number, toY: (y: number) => number): void {
+    this.drawSparks(toX, toY);
+    this.drawGiant(cameraY, toY);
+    const zone = this.inView(cameraY);
     this.curtain.setVisible(false);
-    for (const i of [...this.beams, ...this.echoes]) i.setVisible(false);
-    if (!visible) return;
+    for (const list of [this.letters, this.flashes, this.beams, this.pillars]) for (const i of list) i.setVisible(false);
+    if (!zone) return;
     this.show(zone);
-    const y = toY(playing ? Math.max(own, lowest) : own);
-    this.name.setY(y);
-    if (playing) this.play(y, stuck);
-    else this.crop(this.name, 0, 1).setScale(1).setAlpha(zone <= this.lit ? LIT : UNLIT);
+    const y = toY(floorY(ZONES[zone]!) - UNDER);
+    if (this.t < SHOW && zone === this.lit) this.play(y, toX);
+    else this.rest(y, zone <= this.lit);
   }
-  private play(y: number, stuck: boolean): void {
-    const { t, calm } = this, { unit: u, play } = this.layout;
-    const leave = stuck ? Math.min(1, (SHOW - t) / FADE) : 1;
+
+  /** Before the show the letters smoulder, each at its own pace. After it a slow shine runs through them. */
+  private rest(y: number, lit: boolean): void {
+    this.boxes[this.shown]!.forEach((_, i) => {
+      const wave = this.calm ? 0 : Math.sin(this.age * (lit ? 0.07 : 0.05 + (i % 3) * 0.02) - i * (lit ? 0.7 : 2.1));
+      this.letter(this.letters[i]!, i, y).setAlpha(lit ? LIT + wave * 0.08 : UNLIT + wave * 0.07);
+    });
+  }
+
+  private play(y: number, toX: (x: number) => number): void {
+    const { t, calm } = this, { unit: u, play, tower } = this.layout;
     // Bright at the entrance, then dimmer than the edges to land on.
-    const settle = Math.min(1, Math.max(0, (t - 60) / 40));
-    const alpha = (1 - (1 - LIT) * settle) * leave;
-    if (calm) { this.crop(this.name, 0, 1).setScale(1).setAlpha(alpha * Math.min(1, t / 20)); return; }
+    const settle = Math.min(1, Math.max(0, (t - 80) / 40)), alpha = 1 - (1 - LIT) * settle;
+    const boxes = this.boxes[this.shown]!;
+    if (calm) { boxes.forEach((_, i) => this.letter(this.letters[i]!, i, y).setAlpha(alpha * Math.min(1, t / 20))); return; }
 
-    const open = 1 - (1 - Math.min(1, t / LIGHT_UP)) ** 3;
-    this.crop(this.name, 0.5 - open / 2, open).setScale(1, 1 + 0.35 * (1 - open)).setAlpha(alpha);
-    // Two lines of light run from the middle to both walls, then calm down into a frame.
-    this.beams.forEach((beam, i) => beam.setVisible(true).setY(y + (i ? 0.76 : -0.76) * u)
-      .setDisplaySize(TOWER.width * u * open, (0.9 - 0.55 * settle) * u).setAlpha((1 - 0.65 * settle) * leave));
+    boxes.forEach((b, i) => {
+      const at = t - Math.abs(b.middle / u - (ZONE_NAME.width - TOWER.width) / 2 - this.hitX) * WAVE;
+      const image = this.letter(this.letters[i]!, i, y);
+      if (at < 0) { image.setAlpha(UNLIT); return; }
+      // Every letter jumps out of the tower and falls into its place, a little too deep at first.
+      const k = Math.min(1, at / SLAM), size = 1 + 1.7 * (1 - k) ** 3 - 0.16 * Math.sin(Math.PI * k) * k;
+      const swing = (i % 2 ? 1 : -1) * 0.3 * (1 - k) ** 2;
+      image.setAlpha(alpha).setScale(size).setRotation(swing);
+      const flash = Math.max(0, 1 - at / 34);
+      if (flash > 0) this.letter(this.flashes[i]!, i, y).setAlpha(flash * 0.9).setScale(size * (1 + (1 - flash) * 0.18)).setRotation(swing);
+    });
+
+    // The wave: two lines of light run from the place of the hit to both walls, then stay as a frame.
+    const reach = (t / WAVE) * u, hit = toX(this.hitX);
+    const from = Math.max(tower.x, hit - reach), to = Math.min(tower.x + tower.width, hit + reach);
+    this.beams.forEach((beam, i) => beam.setVisible(true).setPosition((from + to) / 2, y + (i ? 0.76 : -0.76) * u)
+      .setDisplaySize(Math.max(1, to - from), (1.5 - 1.15 * settle) * u).setAlpha((1 - 0.65 * settle) * Math.min(1, (SHOW - t) / 30)));
+
+    const bottom = y + 0.76 * u, room = bottom - play.y + u;
     if (t < RISE) {
-      const k = t / RISE, tall = (7 + this.lit * 0.9) * (1 - (1 - k) ** 3) * u;
-      this.curtain.setVisible(true).setY(y + 0.76 * u).setDisplaySize(TOWER.width * u, Math.min(tall, y - play.y + u)).setAlpha(0.95 * (1 - k));
-    }
-    if (t >= GLINT_FROM && t < GLINT_FROM + GLINT) {
-      const k = (t - GLINT_FROM) / GLINT;
-      this.crop(this.glint.setVisible(true).setY(y), k * 1.14 - 0.14, 0.14).setAlpha(0.8 * Math.sin(Math.PI * k));
-    }
-    // Copies of the name leave upwards. Higher zones send more of them.
-    for (let i = 0; i < Math.min(ECHOES, 1 + (this.lit >> 1)); i++) {
-      const age = (t - 12 - i * 11) / 42;
-      if (age > 0 && age < 1) this.echoes[i]!.setVisible(true).setY(y - age * 3.2 * u).setScale(1, 1 + age * 0.5).setAlpha((1 - age) * 0.32);
+      const k = t / RISE, up = 1 - (1 - k) ** 3;
+      this.curtain.setVisible(true).setY(bottom).setDisplaySize(tower.width, Math.max(1, room * up)).setAlpha(1 - k);
+      for (const p of this.pillars) p.setVisible(true).setY(bottom - (room * up) / 2).setDisplaySize(Math.max(1, room * up), 2.2 * u).setAlpha((1 - k) * 0.95);
     }
   }
 
+  /** The giant neon belongs to the tower, so the player flies up through its letters. It lights up from the bottom. */
+  private drawGiant(cameraY: number, toY: (y: number) => number): void {
+    const bottom = floorY(ZONES[this.lit]!) + 0.3, t = this.t - GIANT_FROM;
+    const visible = this.lit > 0 && t > 0 && bottom + ZONE_TOWER.height > cameraY;
+    this.giant.setVisible(visible);
+    if (!visible) return;
+    if (this.giantZone !== this.lit) this.giant.setTexture(`zone-tower-${(this.giantZone = this.lit)}`);
+    const { width, height } = this.giant.frame, up = this.calm ? 1 : Math.min(1, t / GIANT_RISE);
+    const settle = Math.min(1, Math.max(0, (t - GIANT_RISE) / 50)), breath = this.calm ? 0 : Math.sin(this.age * 0.05) * 0.04;
+    this.giant.setCrop(0, height * (1 - up), width, height * up).setY(toY(bottom))
+      .setAlpha(Math.min(1, t / 12) * (this.calm ? 0.3 : 0.85 - 0.5 * settle + breath) * this.room);
+  }
+
+  private letter(image: Image, i: number, y: number): Image {
+    const { tower, unit } = this.layout, box = this.boxes[this.shown]![i]!;
+    return image.setVisible(true).setScale(1).setRotation(0)
+      .setPosition(tower.x + tower.width / 2 + box.left + box.width / 2 - (ZONE_NAME.width * unit) / 2, y);
+  }
   private show(zone: number): void {
     if (zone === this.shown) return;
     this.shown = zone;
-    for (const i of [this.name, this.glint, ...this.echoes]) i.setTexture(`zone-${zone}`);
+    this.boxes[zone]!.forEach((_, i) => { for (const list of [this.letters, this.flashes]) list[i]!.setTexture(`zone-${zone}`, String(i)); });
   }
   private inView(cameraY: number): number {
     for (let i = 1; i < ZONES.length; i++) {
       const y = floorY(ZONES[i]!);
-      if (y > cameraY && y < cameraY + VIEW_HEIGHT + 4) return i;
+      if (y > cameraY - 1 && y < cameraY + VIEW_HEIGHT + 4) return i;
     }
     return 0;
   }
-  /** Shows only a part of the width: from 0 (left) to 1 (right). */
-  private crop(image: Phaser.GameObjects.Image, from: number, share: number): Phaser.GameObjects.Image {
-    return image.setCrop(from * image.frame.width, 0, share * image.frame.width, image.frame.height);
+
+  /** Splinters of light: most fly up from the hit, the rest all along the gate. */
+  private burst(y: number): void {
+    const count = Math.min(SPARKS, 34 + this.lit * 5);
+    for (let i = 0; i < count; i++) {
+      const near = i % 3 !== 0, side = Math.random() * 2 - 1;
+      this.data.set([near ? this.hitX + side : Math.random() * TOWER.width, y, side * (near ? 11 : 3), 8 + Math.random() * 15, SPARK_LIFE * (0.6 + Math.random() * 0.4)], i * 5);
+    }
+  }
+  private stepSparks(): void {
+    const d = this.data;
+    for (let i = 0; i < d.length; i += 5) {
+      if (d[i + 4]! <= 0) continue;
+      d[i + 4]!--;
+      d[i]! += d[i + 2]! / 60;
+      d[i + 1]! += d[i + 3]! / 60;
+      d[i + 3]! -= 16 / 60;
+      if (d[i]! < 0 || d[i]! > TOWER.width) d[i + 2]! *= -0.6;
+    }
+  }
+  private drawSparks(toX: (x: number) => number, toY: (y: number) => number): void {
+    for (let i = 0; i < SPARKS; i++) {
+      const left = this.data[i * 5 + 4]!, spark = this.sparks[i]!.setVisible(left > 0);
+      if (left > 0) spark.setPosition(toX(this.data[i * 5]!), toY(this.data[i * 5 + 1]!)).setAlpha(left / SPARK_LIFE).setScale(0.6 + (left / SPARK_LIFE) * 0.7);
+    }
   }
 }

@@ -39,6 +39,7 @@ export class Announcer {
     this.t = this.steps = 0;
     this.bonusT = BONUS_STEPS;
   }
+  get titleOn(): boolean { return this.t < this.steps; }
   combo(tier: number): void {
     this.tier = tier;
     this.t = 0;

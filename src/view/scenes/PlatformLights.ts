@@ -12,6 +12,8 @@ export class PlatformLights {
   private readonly lit: Float64Array;
   private waveT = WAVE_STEPS;
   private waveY = 0;
+  private color = 0xffffff;
+  private foreign = false;
 
   constructor(scene: Phaser.Scene, slots: number, private readonly unit: number, private readonly calm: boolean) {
     const w = 4 * unit, h = 2.4 * unit;
@@ -38,15 +40,23 @@ export class PlatformLights {
     const i = floor % this.images.length;
     if (this.floors[i] === floor) this.lit[i] = 1;
   }
-  wave(y: number): void {
+  /** `color`: light of a wave that does not come from the combo, for as long as it runs. */
+  wave(y: number, color?: number): void {
     if (this.calm) return;
+    this.foreign = color !== undefined;
+    this.paint(color ?? this.color);
     this.waveT = 0;
     this.waveY = y;
   }
-  tint(color: number): void { for (const i of this.images) i.setTint(color); }
+  tint(color: number): void {
+    this.color = color;
+    if (!this.foreign) this.paint(color);
+  }
+  private paint(color: number): void { for (const i of this.images) i.setTint(color); }
   /** Once per simulation step. The path goes out quickly when the combo is over. */
   step(combo: boolean): void {
     if (this.waveT < WAVE_STEPS) this.waveT++;
+    else if (this.foreign) { this.foreign = false; this.paint(this.color); }
     for (let i = 0; i < this.lit.length; i++) {
       const v = this.lit[i]!;
       this.lit[i] = combo ? Math.max(Math.min(v, 0.55), v - 0.03) : Math.max(0, v - 0.05);

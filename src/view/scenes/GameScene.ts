@@ -7,7 +7,7 @@ import { floorY, GRID, platformAt, zoneStart } from '../../core/tower';
 import { bake } from '../art/bake';
 import { drawFog, drawPlatform, drawWall, GLOW, PLATFORM_HEIGHT } from '../art/gameArt';
 import { Announcer } from './Announcer';
-import { TIER_COLORS } from '../palette';
+import { TIER_COLORS, ZONE_LIGHT } from '../palette';
 import { BaseScene } from './BaseScene';
 import { ComboFx } from './ComboFx';
 import { ControlsOverlay } from './ControlsOverlay';
@@ -77,10 +77,10 @@ export class GameScene extends BaseScene {
 
     this.overdrive = new Overdrive(this, l, this.app.reducedMotion);
     // Behind the platforms: the letters may be huge and still never hide a place to land.
-    this.news = new Announcer(this, l, this.app.texts, this.app.reducedMotion);
-
     this.gate = new ZoneGate(this, l, this.app.texts, this.app.reducedMotion);
     this.gate.reset(this.player.y);
+    this.news = new Announcer(this, l, this.app.texts, this.app.reducedMotion);
+
     this.path = new PlatformLights(this, SLOTS, u, this.app.reducedMotion);
 
     this.slots = [];
@@ -183,7 +183,11 @@ export class GameScene extends BaseScene {
       this.fx.burst(tier, p.x, p.y);
       audio.chord(tier);
     }
-    if (this.gate.step(p.y)) audio.gate();
+    const letters = this.gate.step(p.x, p.y, this.news.titleOn);
+    if (letters) {
+      audio.gate(letters);
+      this.path.wave(p.y, ZONE_LIGHT);
+    }
     // A quicker run-up must be seen: sparks fly from under the feet.
     if (tier && p.floor !== AIR && Math.abs(p.vx) > Math.abs(vx)) this.fx.runUp(tier, this.sim.tick, p.x, p.y, p.vx);
     this.hero.step(p);
@@ -236,7 +240,7 @@ export class GameScene extends BaseScene {
     }
     this.overdrive.draw(p, old.x + (p.x - old.x) * k, old.y + (p.y - old.y) * k, this.toX, this.toY);
     this.news.draw();
-    this.gate.draw(this.cameraY, this.toY);
+    this.gate.draw(this.cameraY, this.toX, this.toY);
     this.app.ui.numbers.draw(p, tier);
     this.hero.draw(p, tier, old.x + (p.x - old.x) * k, old.y + (p.y - old.y) * k, this.toX, this.toY);
     this.controls.draw(p.buttons);

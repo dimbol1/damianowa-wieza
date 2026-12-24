@@ -88,5 +88,11 @@
 - **Bez zwolnienia czasu:** Damianowi wybijało rytm. Nie wracać do niego. Progi od 100 wyróżniają napis, fala, iskry i aura.
 - **Szybszy rozpęd na platformie:** progi combo dodają 1 / 2 / 4 / 6 / 8 / 10 / 11 / 12 j./s² do bazowych 12. Od combo 200 pełna prędkość wymaga 3 j. zamiast 6. Działa tylko na ziemi, więc lądowanie i zawracanie zostają po staremu. Spod stóp lecą iskry.
 - Wybór siły botami: +20 na najwyższym progu podniosło medianę combo dobrego bota ze 136 do 607, a +32 do 1076. Przy +12 jest 310, a przeciętny bot zostaje na 193. piętrze.
-- **Brama strefy** zastąpiła tabliczkę z boku i numer piętra: nazwa wypełnia całe piętro pod pierwszą platformą strefy. Z daleka ciemna, zapala się, gdy postać ją mija: litery od środka, dwie linie światła, blask po literach, światło w górę, echa. Wyższe strefy mają wyższe światło i więcej ech.
-- Gdy brama za szybko ucieka z ekranu, nazwa czeka nisko do końca pokazu (2,8 s). Wszystko jest za platformami i w błękicie, po pokazie przygasa do 50%.
+- Nazwa strefy wypełnia całe piętro pod jej pierwszą platformą, zamiast tabliczki z boku. Rozwinięte w v0.2.5.
+
+## Przebicie bramy strefy (v0.2.5, zasady bez zmian)
+- Samo zapalenie nazwy nie robiło na Damianie wrażenia, więc wejście do strefy jest teraz wydarzeniem na całym ekranie. Od miejsca, w którym postać przebija bramę, biegnie fala: litery wskakują jedna po drugiej, lecą odłamki światła, ściany i platformy rozbłyskują zimnym światłem.
+- Potem nazwa zapala się od dołu jako **ogromny pionowy neon** wzdłuż 9 pięter. Należy do wieży, więc gracz przelatuje przez litery. Długie nazwy mają dwie linie.
+- Odrzucone: litery rozciągnięte w górę (nieczytelne) i nazwa czekająca przy dolnej krawędzi (nakładała się na neon).
+- Każda litera rozbłyska raz, nic nie miga. Wszystko jest za platformami. Gdy trwa napis combo, neon przygasa do 30%. Przy ograniczonym ruchu nazwa tylko się rozjaśnia.
+- Dźwięk: głębokie uderzenie, zimny dzwonek na każdą literę i długi akord.

@@ -1,6 +1,6 @@
 # Stan prac
 
-**Etapy 0 i 1** zatwierdzone. **Etap 2: Pętla gry** ukończony (v0.2.4). Damian: trudność w porządku (rekordy: 400 pięter, combo 378), czeka na sprawdzenie i zatwierdzenie. **Etap 3: Wzorzec wizualny** zaczyna się dopiero na jego polecenie.
+**Etapy 0 i 1** zatwierdzone. **Etap 2: Pętla gry** ukończony (v0.2.5). Damian: trudność w porządku (rekordy: 400 pięter, combo 378), czeka na sprawdzenie i zatwierdzenie. **Etap 3: Wzorzec wizualny** zaczyna się dopiero na jego polecenie.
 
 Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` na `main`)
 
@@ -10,7 +10,8 @@ Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` n
 - Od v0.2.1: dłuższe combo podnosi skok, od combo 10 można wybić się od świecącej ściany, fikołki i przewroty (`scenes/Spin.ts`), fala i iskry, wartość combo pod paskiem.
 - Od v0.2.2: napisy COMBO … INSANE COMBO! za platformami (`scenes/Announcer.ts`), szybsza kamera, równy zegar klatek (`frameTime.ts`).
 - Od v0.2.3: progi 150 i 200, skok do 10 pięter, świecąca ścieżka (`PlatformLights.ts`), smugi światła i aura (`Overdrive.ts`).
-- Od v0.2.4: szybszy rozpęd na platformach przy combo, brama strefy na całą szerokość wieży (`scenes/ZoneGate.ts`, `art/zoneArt.ts`), bez zwolnienia czasu.
+- Od v0.2.4: szybszy rozpęd na platformach przy combo, bez zwolnienia czasu.
+- Od v0.2.5: przebicie bramy strefy i ogromny pionowy neon z jej nazwą (`scenes/ZoneGate.ts`, `art/zoneArt.ts`).
 - Trzy osobne rekordy, 10 najlepszych wspinaczek z powtórkami, eksport i import zapisu do pliku (menu → Rekordy).
 - Każda rozgrywka jest po zakończeniu odtwarzana i porównywana. Wynik widać w diagnostyce: `replay ok` albo `ERROR`.
 - Tryb deweloperski: 5× numer wersji, potem „Start od piętra…”. Bez zapisu wyników.
