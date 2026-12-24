@@ -14,8 +14,6 @@ export class Ui {
   readonly records: HTMLButtonElement;
   /** Visible only together with the diagnostics. */
   readonly devStart: HTMLButtonElement;
-  /** For one comparison on the phone, Stage 4: shifted frames evened out or as they come. */
-  readonly devRhythm: HTMLButtonElement;
   readonly gallery: HTMLButtonElement;
   readonly galleryPanel: GalleryPanel;
   readonly end: EndPanel;
@@ -48,7 +46,6 @@ export class Ui {
     this.records = el('button', 'records', this.menu);
     this.gallery = el('button', 'zones', this.menu);
     this.devStart = el('button', 'dev', this.menu);
-    this.devRhythm = el('button', 'dev second', this.menu);
     this.addOptions(this.menu, false);
     this.version = el('button', 'version', this.menu);
     this.hud = el('div', 'hud', root);
@@ -75,7 +72,7 @@ export class Ui {
     this.rotateVeil = el('div', 'veil', root);
     this.rotateTitle = el('h2', '', this.rotateVeil);
     this.rotateBody = el('p', '', this.rotateVeil);
-    for (const n of [this.devStart, this.devRhythm, this.hud, this.count, this.pauseVeil, this.errorVeil, this.rotateVeil, this.diag]) n.hidden = true;
+    for (const n of [this.devStart, this.hud, this.count, this.pauseVeil, this.errorVeil, this.rotateVeil, this.diag]) n.hidden = true;
     this.reload.addEventListener('click', () => location.reload());
   }
 

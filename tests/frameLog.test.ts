@@ -14,6 +14,11 @@ it('groups the frames and finds what happens before the late ones', () => {
   expect(log.report()).toContain('all 20: land 333 touch 0');
   expect(log.report()).toContain('pairs 25+8: 20 of 20  8+25: 0');
   log.reset();
+  // Landings are also counted in all runs together: one has too few of them.
+  log.mark('mute');
+  log.add(16.7);
+  expect(log.report()).toContain('sound 20 of 60 = 333  mute 0 of 1 = 0');
+  log.reset();
   expect(log.report()).toContain('all -');
 });
 it('counts a pair only when the two frames are neighbours, and every frame once', () => {

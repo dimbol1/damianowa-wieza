@@ -5,10 +5,12 @@ export interface Picture { width: number; height: number; draw: (c: CanvasRender
 export interface Shelf { put(key: string, canvas: HTMLCanvasElement): void; drop(key: string): void }
 export type Describe = (key: string) => Picture;
 
-/** Rows of pixels painted at once. */
-const SLICE = 120;
+/** Rows of pixels painted at once: how many to begin with, at least and at most. */
+const SLICE = 40, THIN = 16, THICK = 160;
+/** A strip should take about this long, ms. Pictures with much blur are ten times slower than others. */
+const STRIP_MS = 1.5;
 
-interface Job { key: string; canvas: HTMLCanvasElement; c: CanvasRenderingContext2D; picture: Picture; row: number }
+interface Job { key: string; canvas: HTMLCanvasElement; c: CanvasRenderingContext2D; picture: Picture; row: number; slice: number }
 
 /**
  * Pictures of the scenery. The next zone is made in small portions long before it is seen, and zones left behind are given back.
@@ -22,7 +24,7 @@ export class PictureStore {
   /** Portions done so far, for diagnostics. */
   portions = 0;
 
-  constructor(private readonly shelf: Shelf, private describe: Describe, private readonly canvas: () => HTMLCanvasElement = () => document.createElement('canvas')) {}
+  constructor(private readonly shelf: Shelf, private describe: Describe, private readonly canvas: () => HTMLCanvasElement = () => document.createElement('canvas'), private readonly clock: () => number = () => performance.now()) {}
 
   /** New sizes: nothing made before fits. */
   restart(describe: Describe): void {
@@ -55,7 +57,7 @@ export class PictureStore {
         this.job = null;
         return true;
       }
-      const height = Math.min(SLICE, canvas.height - job.row);
+      const height = Math.min(job.slice, canvas.height - job.row), start = this.clock();
       c.save();
       c.beginPath();
       c.rect(0, job.row, canvas.width, height);
@@ -67,6 +69,9 @@ export class PictureStore {
       // Browsers only note down what to paint and do all of it when the picture is used. Reading one point makes them do this strip now.
       c.getImageData(0, job.row, 1, 1);
       job.row += height;
+      const took = this.clock() - start;
+      if (took > STRIP_MS * 1.6) job.slice = Math.max(THIN, job.slice >> 1);
+      else if (took < STRIP_MS * 0.6) job.slice = Math.min(THICK, job.slice * 2);
       return true;
     }
     const key = this.wanted.find((k) => !this.ready.has(k));
@@ -91,7 +96,7 @@ export class PictureStore {
     canvas.width = Math.max(1, Math.round(picture.width));
     canvas.height = Math.max(1, Math.round(picture.height));
     const c = canvas.getContext('2d');
-    if (c) this.job = { key, canvas, c, picture, row: 0 };
+    if (c) this.job = { key, canvas, c, picture, row: 0, slice: SLICE };
     else this.ready.add(key);
   }
 }

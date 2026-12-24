@@ -106,6 +106,8 @@ export class App {
     const { calm, flashes, shake } = this.save.settings;
     return { calm: calm ?? this.motion.matches, flashes: flashes ?? !this.motion.matches, shake };
   }
+  /** The diagnostics are open. */
+  get testing(): boolean { return !this.ui.diag.hidden; }
   get level(): Level { const { quality } = this.save.settings; return quality === 'auto' ? this.tuner.level : quality; }
   get quality(): Quality { return QUALITY[this.level]; }
 
@@ -148,7 +150,7 @@ export class App {
   }
   /** Remembers the settings whenever the game starts to run. Changed in a pause, they are listed one after another. */
   private noteSettings(): void {
-    const { width, height, dpr } = this.view, now = `${this.level}${this.save.settings.quality === 'auto' ? ' (auto)' : ''} ${width}×${height} @${dpr}, controls ${this.save.controls === 'slide' ? 'A' : 'B'}, rhythm ${this.frameTime.pairs ? 'even' : 'raw'}`;
+    const { width, height, dpr } = this.view, now = `${this.level}${this.save.settings.quality === 'auto' ? ' (auto)' : ''} ${width}×${height} @${dpr}, controls ${this.save.controls === 'slide' ? 'A' : 'B'}`;
     if (!this.played.endsWith(now)) this.played += `${this.played && '\n > '}${now}`;
   }
   /** Leaving a paused run ends it, so its records are not lost. */
@@ -241,7 +243,6 @@ export class App {
     ui.gallery.addEventListener('click', () => ui.galleryPanel.open(this.highestZone));
     ui.galleryPanel.onShow = (zone) => { this.showcase = zone; this.onLayout(); this.refresh(); };
     ui.galleryPanel.back.addEventListener('click', () => { ui.galleryPanel.veil.hidden = true; this.showcase = null; this.onLayout(); this.refresh(); });
-    ui.devRhythm.addEventListener('click', () => { this.frameTime.pairs = !this.frameTime.pairs; this.showRhythmSwitch(); ui.devRhythm.blur(); });
     const switchControls = (e: Event) => {
       this.save.controls = this.save.controls === 'slide' ? 'buttons' : 'slide';
       this.applyControls();
@@ -252,7 +253,7 @@ export class App {
       this.save.leftHanded = !this.save.leftHanded;
       this.applyControls();
     });
-    const toggleDiag = () => { diag.toggle(); ui.devStart.hidden = ui.devRhythm.hidden = ui.diag.hidden; };
+    const toggleDiag = () => { diag.toggle(); ui.devStart.hidden = ui.diag.hidden; };
     let taps = 0, lastTap = 0;
     ui.version.addEventListener('click', () => {
       const now = performance.now();
@@ -377,12 +378,10 @@ export class App {
   private applyLanguage(): void {
     document.documentElement.lang = this.save.lang;
     this.ui.setTexts(this.texts, VERSION);
-    this.showRhythmSwitch();
     this.applySettings();
     this.showControls();
   }
   get highestZone(): number { return zoneIndex(this.save.records.floor); }
-  private showRhythmSwitch(): void { this.ui.devRhythm.textContent = this.frameTime.pairs ? this.texts.rhythmEven : this.texts.rhythmRaw; }
   private applyControls(): void {
     writeSave(store, this.save);
     this.input.release();

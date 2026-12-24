@@ -3,7 +3,7 @@ const EDGES = [12.5, 20.8, 29.2, 37.5] as const;
 const NAMES = ['8', '17', '25', '33', '50+'] as const;
 const EARLY = 0, SHIFTED = 2;
 /** What may cost time and has nothing to do with the picture. */
-export const CAUSES = ['land', 'touch', 'load', 'save'] as const;
+export const CAUSES = ['land', 'mute', 'touch', 'load', 'save'] as const;
 export type Cause = (typeof CAUSES)[number];
 /** An event may delay the frame in which it happens and the next two. */
 const REACH = 3;
@@ -25,8 +25,11 @@ export class FrameLog {
   /** Group of the frame before, -1: none, or already part of a pair. */
   private last = -1;
   private readonly near = CAUSES.map(() => ({ at: -99, frames: 0, late: 0 }));
+  /** Landings with and without a sound in all runs since the page was opened: one run has too few of them. */
+  private readonly total = [0, 1].map(() => ({ frames: 0, late: 0 }));
 
   reset(): void {
+    this.total.forEach((t, i) => { t.frames += this.near[i]!.frames; t.late += this.near[i]!.late; });
     this.groups.fill(0);
     this.frames = this.late = this.pairs = this.turned = 0;
     this.last = -1;
@@ -52,6 +55,6 @@ export class FrameLog {
   report(): string {
     const share = (late: number, frames: number): string => (frames ? ((late * 1000) / frames).toFixed(0) : '-');
     return `ms ${NAMES.map((n, i) => `${n}:${this.groups[i]}`).join(' ')}\npairs 25+8: ${this.pairs} of ${this.groups[SHIFTED]}  8+25: ${this.turned}\n`
-      + `late/1000 all ${share(this.late, this.frames)}: ${CAUSES.map((c, i) => `${c} ${share(this.near[i]!.late, this.near[i]!.frames)}`).join(' ')}`;
+      + `late/1000 all ${share(this.late, this.frames)}: ${CAUSES.map((c, i) => (c === 'mute' ? '' : `${c} ${share(this.near[i]!.late, this.near[i]!.frames)} `)).join('').trimEnd()}\nall runs, landing: ${this.total.map((t, i) => { const n = this.near[i]!, frames = t.frames + n.frames, late = t.late + n.late; return `${i ? 'mute' : 'sound'} ${late} of ${frames} = ${share(late, frames)}`; }).join('  ')}`;
   }
 }

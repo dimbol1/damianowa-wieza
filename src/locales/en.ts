@@ -43,8 +43,6 @@ export const en: Texts = {
   zoneNews: ['The tower starts here.', 'The whole city below your feet.', 'New: platforms that move and platforms that crumble.', 'New: springs. They throw you much higher.', 'New: ice. It is hard to stop on it.', 'Long rows of moving floors.', 'Everything at once, and ice and springs move too.', 'Every 100 floors the tower has another layout.'],
   previousZone: 'Previous zone',
   nextZone: 'Next zone',
-  rhythmEven: 'Test: frame rhythm even',
-  rhythmRaw: 'Test: frame rhythm raw',
   back: 'Back',
   devStart: 'Start from floor…',
   devPrompt: 'Which floor to start from? The score will not be saved.',

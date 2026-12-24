@@ -17,6 +17,7 @@ import { ControlsOverlay } from './ControlsOverlay';
 import { bakeAtlases, bigFont, smallFont } from './atlases';
 import { Glyphs } from './Glyphs';
 import { Numbers } from './Numbers';
+import { PILLAR } from '../art/trackArt';
 import { Overdrive } from './Overdrive';
 import { PlatformLights } from './PlatformLights';
 import { Scenery } from './Scenery';
@@ -128,7 +129,8 @@ export class GameScene extends BaseScene {
     this.hero.reset(this.player, this.sim.tick === 0);
 
     // Extra screen above and below the shared slice must not show more of the tower. The city beside it may go on.
-    const fog = 1.1 * u, bottom = play.y + play.height, side = 0.45 * u;
+    // The darkness ends with the pillar or with the screen, never in the middle of something.
+    const fog = 1.1 * u, bottom = play.y + play.height, side = tower.x < 1.6 * u ? tower.x : PILLAR * u;
     const dark = (frame: string, x: number, y: number, w: number, h: number) => this.add.image(x, y, 'base', frame).setOrigin(0).setDisplaySize(w, h);
     if (play.y > 0) {
       dark('solid', tower.x - side, 0, tower.width + 2 * side, play.y);
@@ -222,10 +224,12 @@ export class GameScene extends BaseScene {
       this.hero.jumped(p, oldTier);
       if (comboFloors > 0) this.fx.takeOff(oldTier, p.x, p.y, p.vx);
     } else if (p.floor !== AIR && floor === AIR) {
+      // With the diagnostics open every second landing is silent: that tells whether sound delays frames.
+      audio.silent = this.app.testing && !audio.silent;
       audio.land(-vy, Math.abs(p.vx) > 7);
       this.hero.landed(-vy, p);
       this.track.land(p.floor, p.x, -vy);
-      frameLog.mark('land');
+      frameLog.mark(audio.silent ? 'mute' : 'land');
       if (p.comboFloors > 0) this.path.land(p.floor);
     }
     if (p.wallTicks > wallTicks) {

@@ -3,13 +3,15 @@ import { ZONES } from '../src/core/config';
 import { PictureStore } from '../src/view/scenery/store';
 import { zoneArts } from '../src/view/scenery/zones';
 
-function make(height = 500) {
+/** `cost`: ms that one row of a picture takes. */
+function make(height = 500, cost = 0.0125) {
+  let now = 0, rows = 0;
   const shelf = new Set<string>(), log: string[] = [], drawn: string[] = [];
-  const c = { save: () => 0, restore: () => 0, beginPath: () => 0, clip: () => 0, setTransform: () => 0, getImageData: () => 0, rect: (_x: number, y: number, _w: number, h: number) => { log.push(`${y}+${h}`); } };
+  const c = { save: () => 0, restore: () => 0, beginPath: () => 0, clip: () => 0, setTransform: () => 0, getImageData: () => 0, rect: (_x: number, y: number, _w: number, h: number) => { log.push(`${y}+${h}`); rows = h; } };
   const store = new PictureStore(
     { put: (k) => { shelf.add(k); }, drop: (k) => { shelf.delete(k); } },
-    (key) => ({ width: 10, height, draw: () => { drawn.push(key); } }),
-    () => ({ width: 0, height: 0, getContext: () => c }) as unknown as HTMLCanvasElement);
+    (key) => ({ width: 10, height, draw: () => { drawn.push(key); now += rows * cost; } }),
+    () => ({ width: 0, height: 0, getContext: () => c }) as unknown as HTMLCanvasElement, () => now);
   const all = () => { let n = 0; while (store.portion()) if (++n > 9999) throw new Error('never ends'); return n; };
   return { shelf, log, drawn, store, all };
 }
@@ -19,9 +21,15 @@ describe('pictures made in the background', () => {
     const { shelf, log, store, all } = make(500);
     store.want(['a']);
     while (shelf.size === 0) { expect(store.has('a')).toBe(false); store.portion(); }
-    expect(log).toEqual(['0+120', '120+120', '240+120', '360+120', '480+20']);
+    expect(log).toEqual(['0+40', '40+80', '120+80', '200+80', '280+80', '360+80', '440+60']);
     expect(store.has('a')).toBe(true);
     expect(all()).toBe(0);
+  });
+  it('takes thinner strips of a picture that is slow to paint', () => {
+    const { log, store, all } = make(200, 0.2);
+    store.want(['a']);
+    all();
+    expect(log.slice(0, 3)).toEqual(['0+40', '40+20', '60+16']);
   });
   it('gives back what is left behind, but nothing that is still seen', () => {
     const { shelf, store, all } = make();
