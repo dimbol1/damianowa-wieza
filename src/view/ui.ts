@@ -15,8 +15,6 @@ export class Ui {
   readonly lang: HTMLButtonElement;
   readonly version: HTMLButtonElement;
   readonly pause: HTMLButtonElement;
-  /** TEMPORARY: one-tap comparison of the two schemes during a run. */
-  readonly quickSwitch: HTMLButtonElement;
   /** Shown both on the start screen and in the pause menu. */
   readonly controls: HTMLButtonElement[] = [];
   readonly hand: HTMLButtonElement[] = [];
@@ -41,7 +39,6 @@ export class Ui {
     this.version = el('button', 'version', this.menu);
     this.hud = el('div', 'hud', root);
     this.pause = el('button', 'pause', this.hud);
-    this.quickSwitch = el('button', 'quick', this.hud);
     this.count = el('div', 'count', root);
     this.count.setAttribute('role', 'status');
     this.pauseVeil = el('div', 'veil', root);
@@ -82,8 +79,6 @@ export class Ui {
   setOptions(t: Texts, buttons: boolean, leftHanded: boolean): void {
     for (const b of this.controls) b.textContent = buttons ? t.controlsButtons : t.controlsSlide;
     for (const b of this.hand) b.textContent = leftHanded ? t.jumpLeft : t.jumpRight;
-    this.quickSwitch.textContent = buttons ? 'B' : 'A';
-    this.quickSwitch.setAttribute('aria-label', t.switchControls);
   }
 
   showError(text: string | null): void {

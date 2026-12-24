@@ -10,7 +10,6 @@ export const pl = {
   controlsButtons: 'Sterowanie B: przyciski',
   jumpRight: 'Skok prawą ręką',
   jumpLeft: 'Skok lewą ręką',
-  switchControls: 'Zmień sterowanie',
   graphicsLost: 'Przywracam obraz…',
   reload: 'Wczytaj ponownie',
   noWebgl: 'Ta przeglądarka nie obsługuje WebGL, więc gra się nie uruchomi.',

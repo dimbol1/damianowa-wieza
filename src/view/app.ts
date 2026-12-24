@@ -15,7 +15,7 @@ import { padLayout } from './padLayout';
 import { Session, type Phase } from './session';
 import { Ui } from './ui';
 
-const VERSION = 'v0.1.0 · Etap 1';
+const VERSION = 'v0.1.1 · Etap 1';
 const KEEP_RUN_MS = 2000;
 const MAX_DPR = 2; // TEMPORARY: replaced by quality levels
 const store = () => window.localStorage;
@@ -137,7 +137,7 @@ export class App {
       this.applyControls();
       (e.currentTarget as HTMLElement).blur(); // otherwise the space key would press it again
     };
-    for (const b of [...ui.controls, ui.quickSwitch]) b.addEventListener('click', switchControls);
+    for (const b of ui.controls) b.addEventListener('click', switchControls);
     for (const b of ui.hand) b.addEventListener('click', () => {
       this.save.leftHanded = !this.save.leftHanded;
       this.applyControls();

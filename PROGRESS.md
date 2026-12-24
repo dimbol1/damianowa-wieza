@@ -1,6 +1,6 @@
 # Stan prac
 
-**Etap 0** ukończony. **Etap 1: Prototyp ruchu** gotowy (v0.1.0), **czeka na ocenę sterowania przez Damiana na iPhonie**. Etapu 2 nie zaczynać bez jego zgody.
+**Etap 0** ukończony. **Etap 1: Prototyp ruchu** ukończony (v0.1.1), sterowanie wybrane przez Damiana. **Etap 2: Pętla gry** jest następny, zaczyna się na jego polecenie.
 
 Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` na `main`)
 
@@ -16,18 +16,17 @@ Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` n
 - iPhone 16 Pro, Etap 0: 56-60 FPS.
 
 ## Niesprawdzone
-Czucie sterowania i płynność rozgrywki na telefonie. Starszy iPhone, jakikolwiek Android.
+FPS rozgrywki na telefonie (Damian nie podał odczytu). Starszy iPhone, jakikolwiek Android.
 
 ## Tymczasowe
 - `core/tower.ts`: zastąpi go generator trudności (Etap 2).
-- Przycisk A/B obok pauzy: usunąć po wyborze sterowania.
 - `scenes/Hero.ts` i `drawHero`: finalna postać w Etapie 3. Tło wieży: strefy w Etapie 3.
 - Rozdzielczość do 2× (`MAX_DPR`): zastąpią ją poziomy jakości.
 - Dźwięki generowane kodem, ikona: patrz `ASSETS.md`.
 - Eksport/import zapisu i ranking lokalny: Etap 2.
 
 ## Następny krok
-Zebrać uwagi Damiana, dostroić `core/config.ts`, wybrać sterowanie domyślne. Potem Etap 2: generator, trudność, combo, punkty, koniec gry, rekordy, powtórki.
+Etap 2: generator, trudność, combo, punkty, koniec gry, rekordy, powtórki.
 Uwagi:
 - Zmiana zasad lub kształtu stanu: zwiększyć `RULES_VERSION` i sumę wzorcową w `tests/core.test.ts`.
 - Kamera ruszająca sama w górę: dopisać do `moveCamera`, bo granica upadku już od niej zależy.

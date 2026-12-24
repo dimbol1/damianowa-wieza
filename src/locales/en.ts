@@ -12,7 +12,6 @@ export const en: Texts = {
   controlsButtons: 'Controls B: buttons',
   jumpRight: 'Jump with right hand',
   jumpLeft: 'Jump with left hand',
-  switchControls: 'Switch controls',
   graphicsLost: 'Restoring graphics…',
   reload: 'Reload',
   noWebgl: 'This browser does not support WebGL, so the game cannot start.',
