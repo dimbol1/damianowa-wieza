@@ -88,3 +88,10 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
   .records-panel th, .records-panel td { padding: 1px 8px; }
   .records-panel li:nth-child(n + 4) { display: none; }
 }
+
+.worth { margin-top: 3px; font-size: 18px; }
+.pop-a { animation: pop-a .22s ease-out; }
+.pop-b { animation: pop-b .22s ease-out; }
+@keyframes pop-a { 0% { transform: scale(1.35); } 100% { transform: none; } }
+@keyframes pop-b { 0% { transform: scale(1.35); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .pop-a, .pop-b { animation: none; } }

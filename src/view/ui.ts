@@ -29,6 +29,7 @@ export class Ui {
   readonly count: HTMLElement;
   readonly diag: HTMLPreElement;
   private readonly pauseTitle: HTMLElement;
+  private readonly pauseHint: HTMLElement;
   private readonly rotateTitle: HTMLElement;
   private readonly rotateBody: HTMLElement;
   private readonly errorBody: HTMLElement;
@@ -48,6 +49,7 @@ export class Ui {
     this.count.setAttribute('role', 'status');
     this.pauseVeil = el('div', 'veil', root);
     this.pauseTitle = el('h2', '', this.pauseVeil);
+    this.pauseHint = el('p', '', this.pauseVeil);
     this.resume = el('button', '', this.pauseVeil);
     this.addOptions(this.pauseVeil);
     this.toMenu = el('button', '', this.pauseVeil);
@@ -75,6 +77,7 @@ export class Ui {
     this.recordsPanel.setTexts(t);
     this.pause.setAttribute('aria-label', t.pause);
     this.pauseTitle.textContent = t.pause;
+    this.pauseHint.textContent = t.kickHint;
     this.resume.textContent = t.resume;
     this.toMenu.textContent = t.toMenu;
     this.rotateTitle.textContent = t.rotateTitle;

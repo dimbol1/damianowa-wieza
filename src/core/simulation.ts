@@ -20,6 +20,8 @@ export interface PlayerState {
   coyote: number;
   buffer: number;
   wallTicks: number;
+  /** 1 after a kick off the wall, until the next landing. */
+  kicked: number;
   /** Lower edge of this player's view. */
   cameraY: number;
   cameraV: number;
@@ -49,7 +51,7 @@ function createPlayer(id: number, seed = 0, floor = 0): PlayerState {
   const { left, right } = platformAt(seed, floor), y = floorY(floor);
   return {
     id, buttons: 0, x: (left + right) / 2, y, vx: 0, vy: 0, floor, topFloor: floor,
-    coyote: 0, buffer: 0, wallTicks: 0, cameraY: y - CAMERA.rest, cameraV: 0, scrollV: 0,
+    coyote: 0, buffer: 0, wallTicks: 0, kicked: 0, cameraY: y - CAMERA.rest, cameraV: 0, scrollV: 0,
     lastFloor: floor, comboFloors: 0, comboJumps: 0, comboTicks: 0, bestCombo: 0, bonus: 0, alive: 1,
   };
 }

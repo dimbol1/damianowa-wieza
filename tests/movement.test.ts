@@ -148,6 +148,48 @@ describe('camera and falling', () => {
 });
 
 describe('climbing', () => {
+  it('a longer combo lifts a running player higher, but not a standing one', () => {
+    const floors = (vx: number, tier: number) => Math.floor(jumpSpeed(vx, tier) ** 2 / (2 * MOVE.gravity) / TOWER.floorGap);
+    expect([0, 1, 2, 3, 4, 5, 6].map((t) => floors(MOVE.maxSpeed, t))).toEqual([5, 6, 6, 7, 7, 7, 8]);
+    expect(jumpSpeed(0, 6)).toBe(jumpSpeed(0));
+  });
+  describe('kick off the wall', () => {
+    const atWall = { x: TOWER.width - BODY.half - 0.05, y: 21, vx: 10, vy: -3, floor: AIR, cameraY: 10, lastFloor: 5 };
+    const lit = { ...atWall, comboFloors: 12, comboJumps: 3, comboTicks: 100 };
+    it('works once per flight, just before or just after the bounce', () => {
+      for (const wait of [0, 1, 7]) {
+        const { p, step } = start(lit);
+        step(0, wait);
+        step(Jump, 2);
+        expect(p.vy, `pressed after ${wait}`).toBeGreaterThan(18);
+        expect(p.vx).toBeLessThan(-9.5);
+        Object.assign(p, { ...atWall, buffer: 0 });
+        step(0);
+        step(Jump, 2);
+        expect(p.vy).toBeLessThan(0);
+      }
+    });
+    it('needs a combo of 10 floors and a wall', () => {
+      for (const change of [{ ...lit, comboFloors: 9 }, { ...lit, x: 5 }]) {
+        const { p, step } = start(change);
+        step(0);
+        step(Jump, 3);
+        expect(p.vy).toBeLessThan(0);
+      }
+    });
+  });
+  it('the highest combo jump with a kick stays on screen', () => {
+    for (const kickAt of [0, 6, 15, 30, 45]) {
+      const { p, step } = start({ vx: 12, x: 5, floor: REST_EVERY, y: floorY(REST_EVERY), cameraY: floorY(REST_EVERY) - CAMERA.rest, comboFloors: 100, comboJumps: 20, comboTicks: 180, lastFloor: REST_EVERY });
+      step(Jump);
+      for (let i = 0; i < 90 && p.floor === AIR; i++) {
+        if (i === kickAt) p.wallTicks = 5;
+        step(i === kickAt ? Jump : 0);
+        expect(p.y + BODY.height, `kick at ${kickAt}, step ${i}`).toBeLessThan(p.cameraY + VIEW_HEIGHT);
+      }
+      expect([p.kicked, p.alive]).toEqual([p.floor === AIR ? 1 : 0, 1]);
+    }
+  });
   it('a full-speed chain of five-floor jumps stays on screen', () => {
     const { p, step } = start({ x: 1 });
     // Landing is forced, so only the camera is tested here, at the fastest possible climb.

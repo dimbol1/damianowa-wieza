@@ -1,5 +1,5 @@
-import { countDown, finishCombo, landedOn } from './combo';
-import { BODY, CAMERA, MOVE, SCROLL, STEP_HZ, STEP_S, TOWER } from './config';
+import { comboTier, countDown, finishCombo, landedOn } from './combo';
+import { BODY, CAMERA, COMBO, MOVE, SCROLL, STEP_HZ, STEP_S, TOWER, WALL_KICK } from './config';
 import { Button } from './input';
 import type { PlayerState } from './simulation';
 import { floorY, platformAt, zoneStart } from './tower';
@@ -11,7 +11,13 @@ export const WALL_GRACE = ticks(MOVE.wallGraceS);
 /** Value of `floor` while in the air. */
 export const AIR = -1;
 
-export const jumpSpeed = (vx: number): number => MOVE.jumpBase + MOVE.jumpPerSpeed * Math.abs(vx);
+/** A long combo lifts higher, but only a running player: standing still gains nothing. */
+export const jumpSpeed = (vx: number, tier = 0): number =>
+  MOVE.jumpBase + Math.abs(vx) * (MOVE.jumpPerSpeed + COMBO.jumpBonus[tier]! / MOVE.maxSpeed);
+
+/** Can a press of jump right now push the player off the wall? */
+export const canKick = (p: PlayerState): boolean =>
+  p.floor === AIR && p.wallTicks > 0 && p.kicked === 0 && comboTier(p.comboFloors) >= WALL_KICK.fromTier;
 
 function supports(seed: number, floor: number, x: number): boolean {
   const p = platformAt(seed, floor);
@@ -68,6 +74,7 @@ function moveUpDown(p: PlayerState, seed: number): void {
     p.vy = 0;
     p.floor = f;
     p.coyote = 0;
+    p.kicked = 0;
     if (f > p.topFloor) p.topFloor = f;
     landedOn(p, f);
     return;
@@ -104,10 +111,16 @@ export function stepPlayer(p: PlayerState, buttons: number, seed: number, tick: 
   const before = p.vx;
   steer(p);
   if (p.buffer > 0 && (p.floor !== AIR || p.coyote > 0)) {
-    p.vy = jumpSpeed(p.vx);
+    p.vy = jumpSpeed(p.vx, comboTier(p.comboFloors));
     p.floor = AIR;
     p.buffer = 0;
     p.coyote = 0;
+  } else if (p.buffer > 0 && canKick(p)) {
+    p.vy = Math.max(WALL_KICK.least, p.vy + WALL_KICK.add);
+    // The kick gives back the speed lost in the bounce.
+    p.vx = Math.sign(p.vx) * Math.min(MOVE.maxSpeed, Math.abs(p.vx) / MOVE.wallKeep);
+    p.kicked = 1;
+    p.buffer = 0;
   }
   if (p.buffer > 0) p.buffer--;
   if (p.coyote > 0) p.coyote--;

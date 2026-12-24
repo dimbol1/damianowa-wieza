@@ -35,6 +35,7 @@ export const en: Texts = {
   imported: 'Save loaded.',
   importFailed: 'This is not a save of this game.',
   exportFailed: 'The file could not be saved.',
+  kickHint: 'From combo 10 the walls light up. Tap jump at a wall to kick off it.',
   back: 'Back',
   devStart: 'Start from floor…',
   devPrompt: 'Which floor to start from? The score will not be saved.',

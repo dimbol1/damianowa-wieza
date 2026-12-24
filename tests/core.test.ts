@@ -54,7 +54,7 @@ describe('simulation', () => {
     expect(highest).toBeGreaterThan(3);
   });
   it('matches a fixed reference, so any change of the rules is noticed', () => {
-    expect(checksum(run(42, 3600))).toBe(2479218075);
+    expect(checksum(run(42, 3600))).toBe(211273723);
   });
   it('keeps players independent and ignores inputs for another tick', () => {
     const s = createSim(1, [0, 1]);

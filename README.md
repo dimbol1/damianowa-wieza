@@ -17,6 +17,8 @@ Neonowa gra zręcznościowa na telefon (pionowo, w przeglądarce). Phaser 4, Typ
 ## Zasady
 Skok o co najmniej 2 piętra zaczyna combo. Każdy kolejny odnawia pasek czasu (3 s). 10 punktów za nowe piętro, a za combo jego piętra do kwadratu.
 
+Dłuższe combo podnosi skok z rozbiegu. Od combo 10 ściany świecą: dotknięcie skoku przy ścianie wybija postać w górę, raz w każdym locie.
+
 ## Zapis
 Menu → Rekordy → Eksportuj zapis tworzy plik, który można wczytać na innym telefonie.
 

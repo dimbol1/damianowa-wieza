@@ -17,7 +17,7 @@ import { RunKeeper } from './runKeeper';
 import { Session, type Phase } from './session';
 import { Ui } from './ui';
 
-const VERSION = 'v0.2.0 · Etap 2';
+const VERSION = 'v0.2.1 · Etap 2';
 const KEEP_RUN_MS = 2000;
 /** The end screen ignores taps for a moment: they were meant as jumps. */
 const END_GUARD_MS = 400;

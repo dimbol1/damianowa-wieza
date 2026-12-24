@@ -55,4 +55,12 @@
 - Powtórka zapisuje tylko zmiany przycisków. Ranking przyjmuje wynik dopiero po odtworzeniu powtórki.
 - Import łączy zapisy: rekord nigdy nie spada. Plik `.txt`, bo nie każda przeglądarka udostępnia `.json`.
 - Wersja zapisu zostaje 1: doszło tylko nowe pole z rekordami, więc stare ustawienia działają.
-- Zasady mają wersję 3, więc gra przerwana w v0.1.1 nie wróci.
+- Zasady miały wtedy wersję 3, więc gra przerwana w v0.1.1 nie wróci.
+
+## Poprawki combo po uwagach Damiana (v0.2.1, zasady 4)
+- **Premia do skoku:** każdy próg combo dodaje przy pełnej prędkości 1 / 2,2 / 3,4 / 4,4 / 5,3 / 6 j./s. Maksimum rośnie z 5 do 8 pięter. Premia skaluje się z prędkością, więc skok z miejsca nic nie zyskuje i combo nadal wymaga rozbiegu.
+- **Wybicie od ściany:** od combo 10, raz w locie, od 0,13 s przed uderzeniem w ścianę do 0,15 s po nim. Prędkość w górę +4, ale co najmniej 20 j./s, i zwrot prędkości straconej przy odbiciu. Świecące ściany pokazują, że to działa. Podpowiedź jest w menu pauzy.
+- Trudność botów prawie bez zmian (mediany pięter 67, 215, 338), a mediana combo wzrosła o ok. 45-60%. Boty nie używają wybicia.
+- **Fikołki** są tylko obrazem: kolizje ich nie znają. Liczba obrotów zależy od prędkości i progu, a kończą się tuż po szczycie skoku, żeby postać lądowała na nogach. Szybkie lądowanie kończy się przewrotem. Przy ograniczonym ruchu są wyłączone.
+- Pod paskiem widać, ile combo jest warte, a duża premia pojawia się na środku.
+- Lista „Najlepsze wspinaczki” zaczyna się od nowa, bo stare powtórki nie pasują do nowych zasad. Trzy rekordy zostają.

@@ -113,7 +113,7 @@ export class GameScene extends BaseScene {
     const { audio, input, runs, ui } = this.app;
     const p = this.player;
     this.remember();
-    const { floor, vx, vy, wallTicks, comboFloors, bonus } = p;
+    const { floor, vx, vy, wallTicks, comboFloors, bonus, kicked } = p;
     const frame = input.sample(this.sim.tick, 0);
     runs.record(frame);
     stepSim(this.sim, [frame]);
@@ -122,27 +122,34 @@ export class GameScene extends BaseScene {
       this.app.runEnded();
       return false;
     }
-    if (p.vy > 0 && vy <= 0) {
+    const oldTier = comboTier(comboFloors);
+    if (p.kicked > kicked) {
+      audio.tone(330, 0.2, 'square', 990);
+      this.hero.kicked(p);
+      this.fx.kick(p.x, p.y, p.vx);
+    } else if (floor !== AIR && p.floor === AIR && p.vy > 0 || p.vy > 0 && vy <= 0) {
       const f = (260 + 30 * Math.abs(p.vx)) * SEMITONE ** Math.min(12, p.comboJumps);
       audio.tone(f, 0.14, 'triangle', f * 1.6);
-      this.hero.jumped();
+      this.hero.jumped(p, oldTier);
+      if (comboFloors > 0) this.fx.takeOff(oldTier, p.x, p.y, p.vx);
     } else if (p.floor !== AIR && floor === AIR) {
       audio.tone(130, 0.06, 'sine', 90);
-      this.hero.landed(-vy);
+      this.hero.landed(-vy, p);
     }
     if (p.wallTicks > wallTicks) {
       audio.tone(180 + 200 * (Math.abs(vx) / MOVE.maxSpeed), 0.07, 'square', 160);
       this.hero.bounced();
     }
     if (p.bonus > bonus) {
-      ui.numbers.showBonus(p.bonus - bonus);
+      ui.numbers.showBonus(p.bonus - bonus, oldTier);
       audio.tone(520, 0.2, 'sine', 780);
     }
     const tier = comboTier(p.comboFloors);
-    if (tier > comboTier(comboFloors)) {
+    if (tier > oldTier) {
       ui.numbers.showTier(tier);
       this.fx.burst(tier, p.x, p.y);
       audio.chord(tier);
+      if (!this.app.reducedMotion) this.cameras.main.shake(180, 0.002 + tier * 0.0007);
     }
     this.hero.step(p);
     this.fx.step();

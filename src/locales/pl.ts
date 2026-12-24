@@ -33,6 +33,7 @@ export const pl = {
   imported: 'Zapis wczytany.',
   importFailed: 'To nie jest zapis tej gry.',
   exportFailed: 'Nie udało się zapisać pliku.',
+  kickHint: 'Od combo 10 ściany świecą. Dotknij skoku przy ścianie, aby się od niej wybić.',
   back: 'Wróć',
   devStart: 'Start od piętra…',
   devPrompt: 'Od którego piętra zacząć? Wynik się nie zapisze.',

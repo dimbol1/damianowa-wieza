@@ -1,12 +1,13 @@
 # Stan prac
 
-**Etapy 0 i 1** zatwierdzone. **Etap 2: Pętla gry** ukończony (v0.2.0), czeka na sprawdzenie na iPhonie i zatwierdzenie przez Damiana. **Etap 3: Wzorzec wizualny** zaczyna się dopiero na jego polecenie.
+**Etapy 0 i 1** zatwierdzone. **Etap 2: Pętla gry** ukończony (v0.2.1). Damian: trudność i płynność w porządku (180 pięter, combo 155), combo poprawione po jego uwagach, czeka na sprawdzenie i zatwierdzenie. **Etap 3: Wzorzec wizualny** zaczyna się dopiero na jego polecenie.
 
 Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` na `main`)
 
 ## Działa
 - Core: ruch, generator z falami trudności i stref, kamera ruszająca sama od 5. piętra, combo z progami, punkty, start od dowolnego piętra.
 - Widok: wynik, piętro, pasek combo, pauza, nazwy progów z dźwiękiem i iskrami, ekran końcowy, natychmiastowe „Jeszcze raz” z nową wieżą.
+- Od v0.2.1: dłuższe combo podnosi skok, od combo 10 można wybić się od świecącej ściany, fikołki i przewroty (`scenes/Spin.ts`), fala i iskry, wartość combo pod paskiem.
 - Trzy osobne rekordy, 10 najlepszych wspinaczek z powtórkami, eksport i import zapisu do pliku (menu → Rekordy).
 - Każda rozgrywka jest po zakończeniu odtwarzana i porównywana. Wynik widać w diagnostyce: `replay ok` albo `ERROR`.
 - Tryb deweloperski: 5× numer wersji, potem „Start od piętra…”. Bez zapisu wyników.
@@ -14,12 +15,12 @@ Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` n
 
 ## Pomiary
 - 1000 wież po 1000 pięter: każde następne piętro osiągalne (prawdziwa fizyka, start z miejsca z lewej, środka i prawej).
-- Boty (60 gier, mediana piętra): początkujący 63, przeciętny 177, dobry 322. To symulacja, nie ludzie.
+- Boty (60 gier, mediana piętra): początkujący 67, przeciętny 215, dobry 338 (bez wybijania się od ścian). To symulacja, nie ludzie.
 - Powtórka w Chrome i w Node: identyczny wynik. Rozgrywka ok. 10 draw calls, build 1,8 MB.
 - iPhone 16 Pro, Etap 0: 56-60 FPS. Etap 2 na telefonie: niezmierzone.
 
 ## Niesprawdzone
-Trudność i combo w rękach człowieka, FPS i `replay ok` na iPhonie, arkusz udostępniania i import na iPhonie, starszy iPhone, jakikolwiek Android.
+Premia do skoku i wybicie od ściany w rękach człowieka, FPS i `replay ok` na iPhonie, arkusz udostępniania i import na iPhonie, starszy iPhone, jakikolwiek Android.
 
 ## Tymczasowe
 - `scenes/Hero.ts` i `drawHero`: finalna postać w Etapie 3. Tło wieży: strefy w Etapie 3.

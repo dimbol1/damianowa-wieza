@@ -1,5 +1,5 @@
 import { COMBO_TICKS } from '../core/combo';
-import { POINTS_PER_FLOOR } from '../core/config';
+import { COMBO, POINTS_PER_FLOOR } from '../core/config';
 import type { PlayerState } from '../core/simulation';
 import type { Texts } from '../locales/pl';
 import { el } from './dom';
@@ -10,6 +10,7 @@ export class Hud {
   private readonly floor: HTMLElement;
   private readonly combo: HTMLElement;
   private readonly comboText: HTMLElement;
+  private readonly worth: HTMLElement;
   private readonly fill: HTMLElement;
   private readonly bonus: HTMLElement;
   private readonly tier: HTMLElement;
@@ -26,6 +27,7 @@ export class Hud {
     this.combo = el('div', 'combo', root);
     this.comboText = el('div', '', this.combo);
     this.fill = el('i', '', el('div', 'bar', this.combo));
+    this.worth = el('div', 'worth', this.combo);
     this.tier = el('div', 'tier', root);
     this.reset();
   }
@@ -49,10 +51,18 @@ export class Hud {
       this.combo.hidden = p.comboFloors === 0;
       this.combo.dataset.tier = String(tier);
       this.comboText.textContent = `${this.texts.combo} ${p.comboFloors}`;
+      // What the combo is worth when it ends: a reason to keep it alive.
+      this.worth.textContent = p.comboJumps >= COMBO.minJumps ? `+${p.comboFloors * p.comboFloors}` : '';
+      if (p.comboFloors > 0) this.comboText.className = this.comboText.className === 'pop-a' ? 'pop-b' : 'pop-a';
     }
     if (p.comboFloors > 0) this.fill.style.transform = `scaleX(${(p.comboTicks / COMBO_TICKS).toFixed(3)})`;
   }
-  showBonus(points: number): void { this.flash(this.bonus, 'bonus', `+${points}`); }
+  /** A small bonus shows next to the score, one from a real combo across the screen. */
+  showBonus(points: number, tier: number): void {
+    if (tier === 0) { this.flash(this.bonus, 'bonus', `+${points}`); return; }
+    this.tier.dataset.tier = String(tier);
+    this.flash(this.tier, 'tier', `+${points}`);
+  }
   showTier(tier: number): void {
     this.tier.dataset.tier = String(tier);
     this.flash(this.tier, 'tier', this.texts.tiers[tier - 1] ?? '');
