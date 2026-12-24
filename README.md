@@ -9,19 +9,10 @@ Neonowa gra zręcznościowa na telefon (pionowo, w przeglądarce). Phaser 4, Typ
 
 `npm test` uruchamia testy, `npm run build` tworzy gotową stronę w `dist/`.
 
-## GitHub i publikacja
-1. Załóż konto na https://github.com i utwórz **puste, publiczne** repozytorium `damianowa-wieza` (bez README).
-2. Wyślij pliki, będąc w folderze gry:
-   ```
-   git init -b main
-   git add .
-   git commit -m "Etap 0"
-   git remote add origin https://github.com/TWOJA_NAZWA/damianowa-wieza.git
-   git push -u origin main
-   ```
-3. W repozytorium: Settings → Pages → Source: **GitHub Actions**.
-4. Actions → „Publikacja gry” → Run workflow. Kolejne zmiany publikują się same po każdym `push`.
-5. Adres gry: `https://TWOJA_NAZWA.github.io/damianowa-wieza/`
+## Publikacja
+Gra: https://dimbol1.github.io/damianowa-wieza/
+
+Każdy `push` na gałąź `main` uruchamia testy, buduje grę i publikuje ją przez GitHub Pages. Postęp widać w zakładce Actions.
 
 Repozytorium jest publiczne: nie wkładaj do niego haseł ani kluczy.
 
