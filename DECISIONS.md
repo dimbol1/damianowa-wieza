@@ -15,7 +15,7 @@
 - Menu i nakładki w DOM, nie w Phaserze: ostre, dostępne i działają po utracie WebGL.
 - Własne wejście i dźwięk zamiast Phasera: core dostaje tylko `InputFrame`, a iOS wymaga ręcznego wznawiania audio.
 - Czcionki Tilt Neon i Barlow Semi Condensed (OFL), z polskimi znakami.
-- Przerwana gra zapisuje się co 2 s, przy pauzie i przy wyjściu. Po przeładowaniu strony wraca zapauzowana (do 60 minut).
+- Przerwana gra zapisuje się co 2 s, przy pauzie i przy wyjściu, razem z zapisem wejść. Po przeładowaniu strony wraca zapauzowana (do 60 minut).
 - Nie używać `roundRect`: brak w Safari 15.
 
 ## Etap 1: ruch
@@ -24,9 +24,35 @@
 - Po odbiciu od ściany przez 0,15 s kciuk może jeszcze wskazywać ścianę bez utraty prędkości. Kontakt wolniejszy niż 2 j./s tylko zatrzymuje.
 - Jedno dotknięcie = jeden skok (potwierdzone przez Damiana). Przytrzymanie nie powtarza skoku i nie zmienia jego wysokości.
 - Kamera jest w core, bo jej dolna krawędź decyduje o upadku, więc musi być deterministyczna. Tylko się wznosi. Postać stoi 6,5 j. nad krawędzią (nad kciukami), a w locie kamera rusza dopiero, gdy stopy są 13 j. nad nią. Z najwyższego skoku zawsze da się wrócić na to samo piętro.
-- Upadek zaczyna od razu tę samą wieżę (łatwiej porównać sterowanie). Nowa wieża powstaje po wejściu z szyldu.
 - Sterowanie A: środek podąża za kciukiem (najwyżej 20 px za nim), więc zmiana kierunku to zawsze ok. 27 px, a nie droga do punktu startu.
 - Sterowanie B: aktywna jest cała połowa ekranu, nie tylko narysowane kółka. Kciuk może przejechać z przycisku na przycisk.
 - Tryb dla leworęcznych zamienia połowy ekranu, ale „lewo” zostaje po lewej.
 - Wybór Damiana: domyślnie A, B zostaje do włączenia w menu (szyld i pauza). Przycisk A/B w trakcie gry usunięty.
 - Obszar poza wspólnym wycinkiem 9:16 jest zasłonięty ciemnością: większy ekran nie pokazuje więcej wieży.
+
+## Etap 2: pętla gry
+**Zmienione wartości ruchu** (reszta bez zmian):
+- Zawracanie w powietrzu 24 → **30** j./s². W symulacji (60 gier na wariant) mediana piętra bota „dobrego” wzrosła z 209 do 315, a najdłuższego combo z 51 do 63. Odbicie 95% pomagało mniej (288 i 59), a ostrzejsze zawracanie na ziemi (44) dodało do tego 40 pięter, ale nie combo. Oba zostały po staremu, żeby jak najmniej ruszać zatwierdzone sterowanie.
+- Bufor skoku 0,10 → **0,13** s: dotknięcie tuż przed lądowaniem częściej przedłuża łańcuch. Decyzja projektowa, bot tego nie mierzy.
+
+**Generator**
+- Fale po 25 pięter: każda zaczyna się pełnym piętrem, a pod koniec platformy zwężają się o ok. 1,5 j. Strefa zawsze zaczyna nową falę, po niej 5 pięter ma 7 j. szerokości.
+- Szerokość od ok. 6,5 j. na dole do 2,5 j. wysoko. Przesunięcie środka między piętrami od 3 do ok. 6 j. Siatka 0,5 j., więc tekstury platform się powtarzają.
+- Kształt fali zależy tylko od ziarna i numeru, więc każde piętro można obliczyć bez poprzednich fal.
+
+**Kamera**
+- Sama rusza od 5. piętra, 1 + 3,8 × piętro / (piętro + 350) j./s. Zależy od wysokości, nie od czasu: wolniejszy gracz nie jest karany podwójnie, a trening od wybranego piętra ma od razu właściwe tempo.
+- Wejście do strefy zwalnia ją do 55%, pełna prędkość wraca po 12 piętrach.
+- Po 30 s na dole też rusza. Bez tego można by bez końca zbierać małe combo na pierwszych piętrach.
+
+**Combo i punkty**
+- Skok liczony od ostatniego piętra, na którym stała postać. Pasek płynie także w locie.
+- Progi 10/20/35/50/75/100: Iskra, Spięcie, Wysokie napięcie, Przepięcie, Awaria miasta, Poza siecią. Motyw: prąd i neon.
+- Premia dopisuje się po zakończeniu combo. Wyjście do szyldu z pauzy kończy grę i zapisuje rekordy.
+
+**Koniec, zapis, powtórki**
+- „Jeszcze raz” startuje bez 3-2-1. Przez 0,4 s ekran końcowy ignoruje dotknięcia, bo gracz jeszcze stuka skoki.
+- Powtórka zapisuje tylko zmiany przycisków. Ranking przyjmuje wynik dopiero po odtworzeniu powtórki.
+- Import łączy zapisy: rekord nigdy nie spada. Plik `.txt`, bo nie każda przeglądarka udostępnia `.json`.
+- Wersja zapisu zostaje 1: doszło tylko nowe pole z rekordami, więc stare ustawienia działają.
+- Zasady mają wersję 3, więc gra przerwana w v0.1.1 nie wróci.

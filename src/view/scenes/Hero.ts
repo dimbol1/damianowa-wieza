@@ -4,6 +4,9 @@ import { AIR } from '../../core/movement';
 import type { PlayerState } from '../../core/simulation';
 import { bake } from '../art/bake';
 import { drawHero, HERO } from '../art/gameArt';
+import { TIER_COLORS } from '../palette';
+
+const CALM_TRAIL = 0xff5470;
 
 const GHOSTS = 7;
 const FEET = 1 - 0.4 / HERO.height;
@@ -20,6 +23,7 @@ export class Hero {
   private stretch = 1;
   private stretchV = 0;
   private facing = 1;
+  private tier = -1;
 
   constructor(scene: Phaser.Scene, unit: number, private readonly calm: boolean) {
     for (const part of ['ghost', 'body', 'visor'] as const)
@@ -51,7 +55,7 @@ export class Hero {
   }
 
   /** x, y: interpolated feet in tower units; toX, toY convert to the screen. */
-  draw(p: PlayerState, x: number, y: number, toX: (x: number) => number, toY: (y: number) => number): void {
+  draw(p: PlayerState, tier: number, x: number, y: number, toX: (x: number) => number, toY: (y: number) => number): void {
     const speed = Math.abs(p.vx) / MOVE.maxSpeed;
     const rising = p.floor === AIR ? Math.min(0.14, Math.abs(p.vy) * 0.005) : 0;
     const sy = this.calm ? 1 : this.stretch + rising;
@@ -60,15 +64,18 @@ export class Hero {
     const px = toX(x), py = toY(y);
     this.body.setPosition(px, py).setScale(sx, sy).setRotation(lean);
     this.visor.setPosition(px, py).setScale(sx * this.facing, sy).setRotation(lean);
+    if (tier !== this.tier) {
+      this.tier = tier;
+      for (const g of this.ghosts) g.setTint(tier ? TIER_COLORS[tier - 1]! : CALM_TRAIL);
+    }
     // Faster means a brighter trail: speed is what a high jump is made of.
-    const strength = Math.min(1, speed * 1.1 + Math.abs(p.vy) * 0.008);
+    const strength = Math.min(1, speed * 1.1 + Math.abs(p.vy) * 0.008 + tier * 0.12);
     for (let i = 0; i < GHOSTS; i++) {
       const at = ((this.head - i + GHOSTS) % GHOSTS) * 2;
       const fade = 1 - i / GHOSTS;
       const size = 0.55 + 0.4 * fade;
       this.ghosts[i]!.setPosition(toX(this.past[at]!), toY(this.past[at + 1]! + (1 - size) * 0.6))
-        .setScale(size).setAlpha(0.42 * fade * strength);
+        .setScale(size).setAlpha((0.42 + tier * 0.05) * fade * strength);
     }
   }
-
 }

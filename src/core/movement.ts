@@ -1,7 +1,8 @@
-import { BODY, CAMERA, MOVE, STEP_HZ, STEP_S, TOWER } from './config';
+import { countDown, finishCombo, landedOn } from './combo';
+import { BODY, CAMERA, MOVE, SCROLL, STEP_HZ, STEP_S, TOWER } from './config';
 import { Button } from './input';
 import type { PlayerState } from './simulation';
-import { floorY, platformAt } from './tower';
+import { floorY, platformAt, zoneStart } from './tower';
 
 const ticks = (seconds: number): number => Math.floor(seconds * STEP_HZ + 0.5);
 const COYOTE = ticks(MOVE.coyoteS);
@@ -68,19 +69,33 @@ function moveUpDown(p: PlayerState, seed: number): void {
     p.floor = f;
     p.coyote = 0;
     if (f > p.topFloor) p.topFloor = f;
+    landedOn(p, f);
     return;
   }
 }
 
-function moveCamera(p: PlayerState): void {
+/** How fast the camera climbs by itself at this height. */
+export function scrollSpeed(floor: number): number {
+  const full = SCROLL.start + (SCROLL.gain * floor) / (floor + SCROLL.half);
+  const zone = zoneStart(floor), inside = floor - zone;
+  if (zone === 0 || inside >= SCROLL.breathFloors) return full;
+  return full * (SCROLL.breathShare + ((1 - SCROLL.breathShare) * inside) / SCROLL.breathFloors);
+}
+
+function moveCamera(p: PlayerState, tick: number): void {
   const wanted = p.y - (p.floor === AIR ? CAMERA.airborne : CAMERA.rest);
   const gap = Math.max(0, wanted - p.cameraY);
   p.cameraV = Math.max(0, p.cameraV + (gap * CAMERA.stiffness - p.cameraV * CAMERA.damping) * STEP_S);
-  p.cameraY += p.cameraV * STEP_S;
+  if (p.topFloor >= SCROLL.fromFloor || tick >= SCROLL.idleS * STEP_HZ) {
+    const target = scrollSpeed(p.topFloor), change = SCROLL.ramp * STEP_S;
+    p.scrollV = Math.max(p.scrollV - 2 * change, Math.min(p.scrollV + change, target));
+  }
+  // Whichever is faster: following the player or climbing by itself.
+  p.cameraY += Math.max(p.cameraV, p.scrollV) * STEP_S;
 }
 
 /** One fixed step of one player. */
-export function stepPlayer(p: PlayerState, buttons: number, seed: number): void {
+export function stepPlayer(p: PlayerState, buttons: number, seed: number, tick: number): void {
   if (p.alive === 0) return;
   const pressed = (buttons & Button.Jump) !== 0 && (p.buttons & Button.Jump) === 0;
   p.buttons = buttons;
@@ -96,8 +111,11 @@ export function stepPlayer(p: PlayerState, buttons: number, seed: number): void 
   }
   if (p.buffer > 0) p.buffer--;
   if (p.coyote > 0) p.coyote--;
+  countDown(p);
   moveSideways(p, before);
   moveUpDown(p, seed);
-  moveCamera(p);
-  if (p.y + BODY.height < p.cameraY) p.alive = 0;
+  moveCamera(p, tick);
+  if (p.y + BODY.height >= p.cameraY) return;
+  p.alive = 0;
+  finishCombo(p);
 }

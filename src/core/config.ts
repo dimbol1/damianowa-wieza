@@ -1,5 +1,5 @@
 /** All gameplay tuning lives here. Units: j. (tower units), seconds. */
-export const RULES_VERSION = 2;
+export const RULES_VERSION = 3;
 export const STEP_HZ = 60;
 export const STEP_S = 1 / STEP_HZ;
 /** Longer gaps pause the game instead of being caught up. */
@@ -19,7 +19,7 @@ export const MOVE = {
   airBrake: 3,
   /** Holding the opposite direction. */
   groundTurn: 32,
-  airTurn: 24,
+  airTurn: 30,
   gravity: 40,
   maxFall: 36,
   /** Five floors need 88% of the top speed, six are out of reach. */
@@ -31,7 +31,7 @@ export const MOVE = {
   /** After a bounce the thumb may still point at the wall for this long without braking. */
   wallGraceS: 0.15,
   coyoteS: 0.08,
-  jumpBufferS: 0.1,
+  jumpBufferS: 0.13,
 } as const;
 
 /** The visible slice is 9:16 and the tower takes 85% of its width. */
@@ -48,3 +48,33 @@ export const CAMERA = {
   stiffness: 49,
   damping: 14,
 } as const;
+
+/** From some height on the camera also climbs by itself. Speeds in j./s. */
+export const SCROLL = {
+  fromFloor: 5,
+  /** Waiting at the bottom does not last forever either. */
+  idleS: 30,
+  /** Speed = start + gain * floor / (floor + half): quick to grow at first, never without a limit. */
+  start: 1,
+  gain: 3.8,
+  half: 350,
+  /** How fast the camera changes its own speed, j./s². */
+  ramp: 0.8,
+  /** Entering a zone slows it down to this share, back to normal after so many floors. */
+  breathShare: 0.55,
+  breathFloors: 12,
+} as const;
+
+/** First floor of every zone, from the street to beyond time. */
+export const ZONES = [0, 50, 120, 200, 300, 450, 650, 900] as const;
+
+export const COMBO = {
+  /** A jump must gain this many floors to start or continue a combo. */
+  minFloors: 2,
+  timeS: 3,
+  /** Shorter combos give nothing. */
+  minJumps: 2,
+  tiers: [10, 20, 35, 50, 75, 100],
+} as const;
+
+export const POINTS_PER_FLOOR = 10;

@@ -1,11 +1,7 @@
 import type { Texts } from '../locales/pl';
-
-function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, parent: HTMLElement): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag);
-  if (cls) node.className = cls;
-  parent.append(node);
-  return node;
-}
+import { el } from './dom';
+import { Hud } from './hud';
+import { EndPanel, RecordsPanel } from './panels';
 
 /** Menus and overlays in plain DOM: crisp, accessible, and alive even when WebGL is not. */
 export class Ui {
@@ -14,6 +10,12 @@ export class Ui {
   readonly start: HTMLButtonElement;
   readonly lang: HTMLButtonElement;
   readonly version: HTMLButtonElement;
+  readonly records: HTMLButtonElement;
+  /** Visible only together with the diagnostics. */
+  readonly devStart: HTMLButtonElement;
+  readonly numbers: Hud;
+  readonly end: EndPanel;
+  readonly recordsPanel: RecordsPanel;
   readonly pause: HTMLButtonElement;
   /** Shown both on the start screen and in the pause menu. */
   readonly controls: HTMLButtonElement[] = [];
@@ -35,9 +37,12 @@ export class Ui {
     this.menu = el('div', 'menu', root);
     this.start = el('button', 'start', this.menu);
     this.lang = el('button', 'lang', this.menu);
+    this.records = el('button', 'records', this.menu);
+    this.devStart = el('button', 'dev', this.menu);
     this.addOptions(this.menu);
     this.version = el('button', 'version', this.menu);
     this.hud = el('div', 'hud', root);
+    this.numbers = new Hud(this.hud);
     this.pause = el('button', 'pause', this.hud);
     this.count = el('div', 'count', root);
     this.count.setAttribute('role', 'status');
@@ -46,6 +51,8 @@ export class Ui {
     this.resume = el('button', '', this.pauseVeil);
     this.addOptions(this.pauseVeil);
     this.toMenu = el('button', '', this.pauseVeil);
+    this.end = new EndPanel(root);
+    this.recordsPanel = new RecordsPanel(root);
     this.errorVeil = el('div', 'veil', root);
     this.errorBody = el('p', '', this.errorVeil);
     this.reload = el('button', '', this.errorVeil);
@@ -53,7 +60,7 @@ export class Ui {
     this.rotateTitle = el('h2', '', this.rotateVeil);
     this.rotateBody = el('p', '', this.rotateVeil);
     this.diag = el('pre', 'diag', root);
-    for (const n of [this.hud, this.count, this.pauseVeil, this.errorVeil, this.rotateVeil, this.diag]) n.hidden = true;
+    for (const n of [this.devStart, this.hud, this.count, this.pauseVeil, this.errorVeil, this.rotateVeil, this.diag]) n.hidden = true;
     this.reload.addEventListener('click', () => location.reload());
   }
 
@@ -61,6 +68,11 @@ export class Ui {
     this.start.textContent = t.tapToStart;
     this.lang.textContent = t.language;
     this.version.textContent = version;
+    this.records.textContent = t.records;
+    this.devStart.textContent = t.devStart;
+    this.numbers.setTexts(t);
+    this.end.setTexts(t);
+    this.recordsPanel.setTexts(t);
     this.pause.setAttribute('aria-label', t.pause);
     this.pauseTitle.textContent = t.pause;
     this.resume.textContent = t.resume;

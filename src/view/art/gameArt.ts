@@ -57,7 +57,7 @@ export function drawHero(c: Ctx, u: number, part: 'body' | 'visor' | 'ghost'): v
   }
   capsule(c, x, top, bottom, r);
   if (part === 'ghost') {
-    c.fillStyle = STREET.main;
+    c.fillStyle = '#ffffff'; // tinted by the scene
     c.fill();
     return;
   }

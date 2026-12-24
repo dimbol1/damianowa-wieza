@@ -34,5 +34,57 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
 .veil p { margin: 0; max-width: 32ch; }
 .veil button { min-width: 220px; }
 .count { position: absolute; inset: 0; display: grid; place-items: center; font: 400 128px/1 'Tilt Neon', sans-serif; color: var(--amber); }
-.diag { position: absolute; left: calc(env(safe-area-inset-left, 0px) + 8px); top: calc(env(safe-area-inset-top, 0px) + 8px); margin: 0; padding: 8px 10px;
+.diag { position: absolute; left: calc(env(safe-area-inset-left, 0px) + 8px); top: calc(env(safe-area-inset-top, 0px) + 84px); margin: 0; padding: 8px 10px;
   background: rgb(0 0 0 / .78); border-radius: 6px; font: 12px/1.45 ui-monospace, Menlo, monospace; white-space: pre; }
+
+.records { position: absolute; top: 12px; left: 14px; }
+.dev { position: absolute; left: 50%; top: 45%; transform: translateX(-50%); }
+.hud { text-shadow: 0 0 6px var(--night), 0 1px 3px var(--night); }
+.numbers { position: absolute; left: 16px; top: 8px; }
+.score { font: 400 34px/1.05 'Tilt Neon', sans-serif; font-variant-numeric: tabular-nums; }
+.floor { font-size: 17px; opacity: .85; }
+.bonus { color: var(--amber); font-size: 22px; opacity: 0; }
+.combo { position: absolute; left: 50%; top: 12px; width: 132px; margin-left: -66px; text-align: center; font-size: 21px; line-height: 1.2; color: var(--amber); }
+.combo[data-tier='0'] { color: var(--ink); }
+.bar { height: 8px; margin-top: 4px; border-radius: 4px; background: rgb(11 10 31 / .8); box-shadow: 0 0 0 1.5px rgb(244 236 255 / .45); overflow: hidden; }
+.bar i { display: block; height: 100%; background: currentColor; transform-origin: 0 50%; will-change: transform; }
+.tier { position: absolute; left: 0; right: 0; top: 84px; padding: 0 16px; text-align: center; font: 400 38px/1.1 'Tilt Neon', sans-serif; color: var(--amber); opacity: 0; }
+.tier[data-tier='1'] { font-size: 30px; color: #ff9d86; }
+.tier[data-tier='2'] { font-size: 34px; color: #ffb27d; }
+.tier[data-tier='5'], .tier[data-tier='6'] { font-size: 44px; color: #fff3d6; }
+.show-a { animation: flash-a 1.3s ease-out; }
+.show-b { animation: flash-b 1.3s ease-out; }
+@keyframes flash-a { 0% { opacity: 0; transform: scale(.7); } 12% { opacity: 1; transform: scale(1.06); } 20%, 65% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes flash-b { 0% { opacity: 0; transform: scale(.7); } 12% { opacity: 1; transform: scale(1.06); } 20%, 65% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+.end { animation: appear .2s ease-out; gap: 12px; }
+@keyframes appear { from { opacity: 0; } }
+.end .label { font-size: 20px; opacity: .85; margin-bottom: -14px; }
+.end .total { font: 400 80px/1 'Tilt Neon', sans-serif; }
+.verdict { font-size: 20px; min-height: 27px; }
+.verdict.new { color: var(--amber); font-size: 26px; }
+.veil table { border-collapse: collapse; text-align: left; font-size: 18px; }
+.veil th, .veil td { padding: 5px 8px; font-weight: 600; }
+.veil td { font-size: 22px; text-align: right; }
+.veil td.note { font-size: 15px; opacity: .8; text-align: left; }
+#ui .again { min-height: 76px; min-width: 270px; margin-top: 12px; font-size: 28px; color: var(--night); background: var(--amber); border-color: var(--amber); }
+.records-panel { gap: 10px; background: rgb(11 10 31 / .95); }
+.records-panel h3 { margin: 6px 0 0; font-size: 18px; color: var(--amber); }
+.records-panel ol { margin: 0; padding: 0; list-style-position: inside; text-align: left; }
+.pair { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 8px; }
+.pair button { min-width: 0; padding: 0 14px; }
+.message { min-height: 23px; color: var(--amber); }
+@media (prefers-reduced-motion: reduce) {
+  .end { animation: none; }
+  @keyframes flash-a { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+  @keyframes flash-b { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+}
+.veil strong { display: block; font: 400 24px/1.2 'Tilt Neon', sans-serif; color: var(--amber); }
+/* Safari with its bars, and short Android phones. */
+@media (max-height: 720px) {
+  .end { gap: 8px; }
+  .end .total { font-size: 64px; }
+  .records-panel { gap: 5px; }
+  .records-panel h2 { font-size: 32px; }
+  .records-panel th, .records-panel td { padding: 1px 8px; }
+  .records-panel li:nth-child(n + 4) { display: none; }
+}

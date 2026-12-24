@@ -19,10 +19,15 @@ export class Synth {
     return this.ctx?.state ?? 'off';
   }
 
-  tone(freq: number, seconds = 0.14, type: OscillatorType = 'triangle', slideTo = freq): void {
+  /** A rising run of notes, one more for every combo threshold. */
+  chord(tier: number): void {
+    for (let i = 0; i <= tier + 1; i++) this.tone(392 * 1.189207 ** i, 0.22, 'triangle', undefined, i * 0.055);
+  }
+
+  tone(freq: number, seconds = 0.14, type: OscillatorType = 'triangle', slideTo = freq, delay = 0): void {
     const ctx = this.ctx;
     if (!ctx) return;
-    const t = ctx.currentTime + 0.005;
+    const t = ctx.currentTime + 0.005 + delay;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = type;

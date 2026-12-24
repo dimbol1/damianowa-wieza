@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { BODY, CAMERA, MOVE, STEP_HZ, TOWER, VIEW_HEIGHT } from '../src/core/config';
 import { Button } from '../src/core/input';
 import { AIR, jumpSpeed } from '../src/core/movement';
-import { createSim, loadSim, saveSim, stepSim, type PlayerState, type SimState } from '../src/core/simulation';
-import { floorY, platformAt, REST_EVERY } from '../src/core/tower';
+import { createSim, stepSim, type PlayerState, type SimState } from '../src/core/simulation';
+import { floorY, platformAt } from '../src/core/tower';
 
 const { Left, Right, Jump } = Button;
 const SEED = 11;
+/** A full-width floor. */
+const REST_EVERY = 25;
 
 function start(change: Partial<PlayerState> = {}): { sim: SimState; p: PlayerState; step: (buttons?: number, n?: number) => void } {
   const sim = createSim(SEED, [0]);
@@ -63,12 +65,12 @@ describe('jumping', () => {
     expect(p.floor).not.toBe(AIR);
     expect(p.vy).toBe(0);
   });
-  it('remembers a press 100 ms before landing, but not longer', () => {
+  it('remembers a press 130 ms before landing, but not longer', () => {
     const landing = start();
     landing.step(Jump);
     let t = 1;
     while (landing.p.floor === AIR) { landing.step(); t++; }
-    for (const [early, jumps] of [[5, true], [9, false]] as const) {
+    for (const [early, jumps] of [[7, true], [11, false]] as const) {
       const s = start();
       s.step(Jump);
       s.step(0, t - 1 - early);
@@ -145,46 +147,7 @@ describe('camera and falling', () => {
   });
 });
 
-/** Tries simple plans (run, jump, steer to the middle) and returns the state after the first that lands higher. */
-function climbOne(sim: SimState): SimState | null {
-  const from = sim.players[0]!.floor;
-  const next = platformAt(sim.seed, from + 1);
-  const middle = (next.left + next.right) / 2;
-  for (const wait of [0, 8, 16, 24, 32, 45, 60, 80])
-    for (const run of [Left, Right, 0]) {
-      const s = loadSim(saveSim(sim));
-      const p = s.players[0]!;
-      for (let i = 0; i < wait + 120 && p.alive; i++) {
-        const ahead = p.x + p.vx * 0.15;
-        const steer = ahead < middle - 0.3 ? Right : ahead > middle + 0.3 ? Left : 0;
-        stepSim(s, [{ tick: s.tick, playerId: 0, buttons: i < wait ? run : i === wait ? run | Jump : steer }]);
-        expect(p.y + BODY.height, 'always on screen').toBeLessThan(p.cameraY + VIEW_HEIGHT);
-        if (i > wait && p.floor > from) return s;
-        if (i > wait + 1 && p.floor !== AIR) break;
-      }
-    }
-  return null;
-}
-
-describe('test tower', () => {
-  it('is the same for the same seed, different for another, and inside the walls', () => {
-    const list = (seed: number) => Array.from({ length: 300 }, (_, f) => platformAt(seed, f));
-    expect(list(5)).toEqual(list(5));
-    expect(list(5)).not.toEqual(list(6));
-    for (const p of list(5)) {
-      expect(p.left).toBeGreaterThanOrEqual(0);
-      expect(p.right).toBeLessThanOrEqual(TOWER.width);
-      expect(p.right - p.left).toBeGreaterThanOrEqual(3.5);
-    }
-  });
-  it.each([1, 2, 3, 4, 5])('can be climbed for 150 floors (seed %i)', (seed) => {
-    let sim: SimState = createSim(seed, [0]);
-    while (sim.players[0]!.floor < 150) {
-      const next = climbOne(sim);
-      expect(next, `stuck on floor ${sim.players[0]!.floor}`).not.toBeNull();
-      sim = next!;
-    }
-  });
+describe('climbing', () => {
   it('a full-speed chain of five-floor jumps stays on screen', () => {
     const { p, step } = start({ x: 1 });
     // Landing is forced, so only the camera is tested here, at the fastest possible climb.

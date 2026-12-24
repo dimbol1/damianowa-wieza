@@ -1,11 +1,13 @@
 import Phaser from 'phaser';
+import { comboTier } from '../../core/combo';
 import { MOVE, TOWER, VIEW_HEIGHT } from '../../core/config';
 import { AIR } from '../../core/movement';
 import { stepSim, type PlayerState, type SimState } from '../../core/simulation';
-import { floorY, platformAt } from '../../core/tower';
+import { floorY, GRID, platformAt } from '../../core/tower';
 import { bake } from '../art/bake';
 import { drawFog, drawPlatform, drawWall, GLOW, PLATFORM_HEIGHT } from '../art/gameArt';
 import { BaseScene } from './BaseScene';
+import { ComboFx } from './ComboFx';
 import { ControlsOverlay } from './ControlsOverlay';
 import { Hero } from './Hero';
 
@@ -15,11 +17,14 @@ const LABEL_EVERY = 5;
 const LABELS = 3;
 const WALL_FLOORS = 4;
 const RESTART_FADE_MS = 160;
+/** Every further combo jump sounds a semitone higher, up to an octave. */
+const SEMITONE = 2 ** (1 / 12);
 
 /** Runs the simulation and draws it. Everything on screen is read from the core state. */
 export class GameScene extends BaseScene {
   private sim!: SimState;
   private hero!: Hero;
+  private fx!: ComboFx;
   private controls!: ControlsOverlay;
   private wall!: Phaser.GameObjects.TileSprite;
   private slots: { floor: number; image: Phaser.GameObjects.Image }[] = [];
@@ -31,8 +36,9 @@ export class GameScene extends BaseScene {
   constructor() { super('game'); }
 
   override create(): void {
-    this.sim = this.app.openRun();
+    this.sim = this.app.runs.sim!;
     this.remember();
+    this.app.ui.numbers.reset();
     super.create();
   }
 
@@ -51,8 +57,6 @@ export class GameScene extends BaseScene {
     const tileHeight = WALL_FLOORS * TOWER.floorGap * u;
     bake(this, 'wall', tower.width, tileHeight, (c) => drawWall(c, Math.round(tower.width), Math.round(tileHeight)));
     this.wall = this.add.tileSprite(tower.x, 0, tower.width, height, 'wall').setOrigin(0);
-    for (const x of [tower.x, tower.x + tower.width])
-      this.add.rectangle(x, height / 2, Math.max(2, u * 0.08), height, 0x8f7bea).setAlpha(0.8);
 
     this.slots = [];
     for (let i = 0; i < SLOTS; i++) this.slots.push({ floor: -1, image: this.add.image(0, 0, '__DEFAULT').setOrigin(0).setVisible(false) });
@@ -63,8 +67,10 @@ export class GameScene extends BaseScene {
         text: this.add.text(0, 0, '', { fontFamily: "'Barlow SC'", fontStyle: '600', fontSize: `${Math.round(0.62 * u)}px`, color: '#c9b8ff' })
           .setOrigin(0.5, 0).setVisible(false),
       });
-    // Widths repeat, so each one is drawn only once.
-    for (const key of this.textures.getTextureKeys()) if (key.startsWith('platform-')) this.textures.remove(key);
+    // Widths repeat, so all of them are drawn once, before the climb.
+    for (let w = GRID; w <= TOWER.width; w += GRID)
+      bake(this, `platform-${w}`, (w + 2 * GLOW) * u, (PLATFORM_HEIGHT + 2 * GLOW) * u, (c) => drawPlatform(c, u, w));
+    this.fx = new ComboFx(this, l, height, this.app.reducedMotion);
 
     this.hero = new Hero(this, u, this.app.reducedMotion);
     this.hero.reset(this.player);
@@ -85,27 +91,39 @@ export class GameScene extends BaseScene {
   }
 
   override update(): void {
+    if (this.sim !== this.app.runs.sim) this.restart();
     for (let i = this.app.stepsThisFrame; i > 0; i--) if (!this.stepOnce()) break;
     this.draw();
   }
 
-  /** Returns false when the run has just started again. */
+  /** A new tower after "play again": the scene stays, only its contents change. */
+  private restart(): void {
+    this.sim = this.app.runs.sim!;
+    this.remember();
+    this.hero.reset(this.player);
+    this.fx.reset();
+    this.app.ui.numbers.reset();
+    for (const s of this.slots) s.floor = -1;
+    for (const s of this.labels) { s.floor = -1; s.text.setVisible(false); }
+    if (!this.app.reducedMotion) this.cameras.main.fadeIn(RESTART_FADE_MS, 7, 6, 23);
+  }
+
+  /** Returns false when the run is over. */
   private stepOnce(): boolean {
-    const { audio, input } = this.app;
+    const { audio, input, runs, ui } = this.app;
     const p = this.player;
     this.remember();
-    const { floor, vx, vy, wallTicks } = p;
-    stepSim(this.sim, [input.sample(this.sim.tick, 0)]);
+    const { floor, vx, vy, wallTicks, comboFloors, bonus } = p;
+    const frame = input.sample(this.sim.tick, 0);
+    runs.record(frame);
+    stepSim(this.sim, [frame]);
     if (p.alive === 0) {
       audio.tone(220, 0.3, 'sawtooth', 60);
-      this.sim = this.app.restartRun();
-      this.remember();
-      this.hero.reset(this.player);
-      if (!this.app.reducedMotion) this.cameras.main.fadeIn(RESTART_FADE_MS, 7, 6, 23);
+      this.app.runEnded();
       return false;
     }
     if (p.vy > 0 && vy <= 0) {
-      const f = 260 + 30 * Math.abs(p.vx);
+      const f = (260 + 30 * Math.abs(p.vx)) * SEMITONE ** Math.min(12, p.comboJumps);
       audio.tone(f, 0.14, 'triangle', f * 1.6);
       this.hero.jumped();
     } else if (p.floor !== AIR && floor === AIR) {
@@ -116,7 +134,18 @@ export class GameScene extends BaseScene {
       audio.tone(180 + 200 * (Math.abs(vx) / MOVE.maxSpeed), 0.07, 'square', 160);
       this.hero.bounced();
     }
+    if (p.bonus > bonus) {
+      ui.numbers.showBonus(p.bonus - bonus);
+      audio.tone(520, 0.2, 'sine', 780);
+    }
+    const tier = comboTier(p.comboFloors);
+    if (tier > comboTier(comboFloors)) {
+      ui.numbers.showTier(tier);
+      this.fx.burst(tier, p.x, p.y);
+      audio.chord(tier);
+    }
     this.hero.step(p);
+    this.fx.step();
     return true;
   }
 
@@ -135,7 +164,7 @@ export class GameScene extends BaseScene {
     this.wall.tilePositionY = -(play.y + play.height + this.cameraY * unit) % this.wall.height;
 
     const first = Math.max(0, Math.floor(this.cameraY / TOWER.floorGap));
-    for (let floor = first; floor < first + SLOTS; floor++) this.placePlatform(floor, unit);
+    for (let floor = first; floor < first + SLOTS; floor++) this.placePlatform(floor);
     // Before the climb starts, the lowest slots may still show floors from the previous run.
     for (const s of this.slots) if (s.floor < first || s.floor >= first + SLOTS) s.image.setVisible(false);
 
@@ -147,19 +176,19 @@ export class GameScene extends BaseScene {
       slot.text.setPosition(tower.x + ((plat.left + plat.right) / 2) * unit, this.toY(floorY(floor) - PLATFORM_HEIGHT));
     }
 
-    this.hero.draw(p, old.x + (p.x - old.x) * k, old.y + (p.y - old.y) * k, this.toX, this.toY);
+    const tier = comboTier(p.comboFloors);
+    this.fx.draw(tier, this.toX, this.toY);
+    this.app.ui.numbers.draw(p, tier);
+    this.hero.draw(p, tier, old.x + (p.x - old.x) * k, old.y + (p.y - old.y) * k, this.toX, this.toY);
     this.controls.draw(p.buttons);
   }
 
-  private placePlatform(floor: number, u: number): void {
+  private placePlatform(floor: number): void {
     const slot = this.slots[floor % SLOTS]!;
     const { left, right } = platformAt(this.sim.seed, floor);
     if (slot.floor !== floor) {
-      const width = right - left, key = `platform-${width}`;
-      if (!this.textures.exists(key))
-        bake(this, key, (width + 2 * GLOW) * u, (PLATFORM_HEIGHT + 2 * GLOW) * u, (c) => drawPlatform(c, u, width));
       slot.floor = floor;
-      slot.image.setTexture(key);
+      slot.image.setTexture(`platform-${right - left}`);
     }
     slot.image.setVisible(true).setPosition(this.toX(left - GLOW), this.toY(floorY(floor) + GLOW));
   }

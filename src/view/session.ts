@@ -1,6 +1,6 @@
 import { FixedStep } from '../core/fixedStep';
 
-export type Phase = 'menu' | 'running' | 'paused' | 'countdown';
+export type Phase = 'menu' | 'running' | 'paused' | 'countdown' | 'over';
 
 /** Decides whether game time runs. Pausing is always immediate, resuming always counts 3-2-1. */
 export class Session {
@@ -19,6 +19,13 @@ export class Session {
   }
   resume(): void {
     if (this.phase === 'paused' && !this.blocked) this.countIn();
+  }
+  end(): void { this.set('over'); }
+  /** Straight into the next run: no 3-2-1 after a fall. */
+  again(): void {
+    if (this.phase !== 'over' || this.blocked) return;
+    this.clock.reset();
+    this.set('running');
   }
   leave(): void { this.set('menu'); }
   /** An interrupted run always comes back paused. */

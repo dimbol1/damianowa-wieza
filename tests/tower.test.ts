@@ -1,0 +1,137 @@
+import { describe, expect, it } from 'vitest';
+import { BODY, SCROLL, STEP_HZ, TOWER, ZONES } from '../src/core/config';
+import { Button } from '../src/core/input';
+import { AIR, scrollSpeed, stepPlayer } from '../src/core/movement';
+import { resultOf } from '../src/core/combo';
+import { createSim, stepSim, type PlayerState } from '../src/core/simulation';
+import { floorY, platformAt, type Platform } from '../src/core/tower';
+import { play } from './bot';
+
+const { Left, Right, Jump } = Button;
+const TOWERS = 1000, FLOORS = 1000;
+
+const list = (seed: number, from = 0, count = 300) => Array.from({ length: count }, (_, f) => platformAt(seed, from + f));
+
+const steerTo = (p: PlayerState, x: number): number => {
+  const ahead = p.x + p.vx * 0.15;
+  return ahead < x - 0.15 ? Right : ahead > x + 0.15 ? Left : 0;
+};
+
+/**
+ * Stands still at x on the lower floor and tries simple plans until one lands exactly on the next floor.
+ * The real rules are used; the camera is kept away, because it has its own tests.
+ */
+function reaches(seed: number, floor: number, x: number): boolean {
+  const next = platformAt(seed, floor + 1), middle = (next.left + next.right) / 2;
+  const base = createSim(seed, [0], floor).players[0]!;
+  const attempt = (before: (p: PlayerState, i: number) => number | null): boolean => {
+    const p: PlayerState = { ...base, x };
+    let jumped = -1;
+    for (let i = 0; i < 300; i++) {
+      let buttons = steerTo(p, middle);
+      if (jumped < 0) {
+        const plan = before(p, i);
+        if (plan === null) { buttons |= Jump; jumped = i; } else buttons = plan;
+      }
+      p.cameraY = -1000;
+      stepPlayer(p, buttons, seed, 0);
+      if (p.floor === floor + 1) return true;
+      if ((jumped < 0) === (p.floor === AIR)) return false; // walked off the edge, or landed elsewhere
+    }
+    return false;
+  };
+  // First from the spot, then with a run-up: walk to some place, stop, run and jump.
+  const waits = Array.from({ length: 21 }, (_, i) => i * 3);
+  for (const wait of waits) for (const run of [Left, Right]) if (attempt((_p, i) => (i < wait ? run : null))) return true;
+  const here = platformAt(seed, floor);
+  for (const spot of [Math.max(here.left + 0.2, Math.min(here.right - 0.2, middle)), here.left + 0.2, here.right - 0.2])
+    for (const wait of waits) {
+      let from = -1;
+      if (attempt((p, i) => {
+        if (from < 0 && Math.abs(p.x - spot) < 0.3 && Math.abs(p.vx) < 1) from = i;
+        if (from < 0) return steerTo(p, spot);
+        return i - from < wait ? (middle > spot ? Right : Left) : null;
+      })) return true;
+    }
+  return false;
+}
+
+describe('generator', () => {
+  it('gives the same tower for a seed in any order of asking, and another for another seed', () => {
+    const up = list(5);
+    list(6);
+    const down = Array.from({ length: 300 }, (_, i) => platformAt(5, 299 - i)).reverse();
+    expect(down).toEqual(up);
+    expect(list(6)).not.toEqual(up);
+  });
+
+  it(`every next floor can be reached in ${TOWERS} towers of ${FLOORS} floors`, () => {
+    // Only the shapes of two neighbouring floors matter, so every different pair is played once.
+    const checked = new Set<number>();
+    const code = (p: Platform) => p.left * 2 * 21 + p.right * 2;
+    for (let n = 0; n < TOWERS; n++) {
+      const seed = Math.imul(n + 1, 0x9e3779b1) >>> 0;
+      let prev = platformAt(seed, 0);
+      for (let f = 1; f <= FLOORS; f++) {
+        const next = platformAt(seed, f);
+        if (next.left < 0 || next.right > TOWER.width || next.right - next.left < 2.5) throw new Error(`bad floor ${seed}/${f}`);
+        const key = code(prev) * 1000 + code(next);
+        if (!checked.has(key)) {
+          checked.add(key);
+          const min = Math.max(BODY.half, prev.left), max = Math.min(TOWER.width - BODY.half, prev.right);
+          for (const x of [min, (min + max) / 2, max])
+            if (!reaches(seed, f - 1, x)) throw new Error(`floor ${f} of tower ${seed} cannot be reached from x = ${x}`);
+        }
+        prev = next;
+      }
+    }
+    expect(checked.size).toBeGreaterThan(500);
+  }, 120_000);
+
+  it('gets harder with height, in waves, with a rest at every new zone', () => {
+    const average = (from: number, to: number) => {
+      let sum = 0, n = 0;
+      for (let seed = 1; seed <= 200; seed++)
+        for (let f = from; f < to; f++) { const p = platformAt(seed, f); sum += p.right - p.left; n++; }
+      return sum / n;
+    };
+    expect(average(26, 50)).toBeGreaterThan(average(326, 350) + 1);
+    expect(average(326, 350)).toBeGreaterThan(average(926, 950));
+    expect(average(326, 334)).toBeGreaterThan(average(342, 350) + 0.5);
+    for (const zone of ZONES) {
+      expect(platformAt(3, zone)).toEqual({ left: 0, right: TOWER.width });
+      if (zone > 0) expect(average(zone + 1, zone + 6)).toBe(7);
+    }
+  });
+});
+
+describe('climbing camera', () => {
+  it('waits on the first floors, then climbs by itself and ends the run of a player who stands still', () => {
+    const low = createSim(1, [0], 0), high = createSim(1, [0], 10);
+    for (const s of [low, high]) for (let i = 0; i < 20 * STEP_HZ; i++) stepSim(s, []);
+    expect([low.players[0]!.alive, high.players[0]!.alive]).toEqual([1, 0]);
+    for (let i = 0; i < 30 * STEP_HZ; i++) stepSim(low, []);
+    expect(low.players[0]!.alive).toBe(0);
+  });
+  it('speeds up with height and slows down at the start of a zone', () => {
+    expect(scrollSpeed(100)).toBeGreaterThan(scrollSpeed(20));
+    expect(scrollSpeed(800)).toBeGreaterThan(scrollSpeed(400));
+    expect(scrollSpeed(1e6)).toBeLessThanOrEqual(SCROLL.start + SCROLL.gain);
+    for (const zone of ZONES.slice(1)) expect(scrollSpeed(zone)).toBeLessThan(scrollSpeed(zone - 1) * 0.6);
+  });
+  it('a start from any floor stands on that floor', () => {
+    for (const floor of [1, 37, 120, 912]) {
+      const s = createSim(8, [0], floor), p = s.players[0]!;
+      stepSim(s, []);
+      expect([p.floor, p.y, p.topFloor, p.alive]).toEqual([floor, floorY(floor), floor, 1]);
+    }
+  });
+});
+
+it('a simulated average player sees the second zone, a careful one climbs much higher', () => {
+  const floors = (skill: Parameters<typeof play>[1]) =>
+    Array.from({ length: 9 }, (_, i) => resultOf(play(i * 77 + 1, skill, 90 * STEP_HZ).players[0]!).floor).sort((a, b) => a - b)[4]!;
+  const casual = floors({ jitter: 5, lag: 9, reach: 3 });
+  expect(casual).toBeGreaterThan(50);
+  expect(floors({ jitter: 1, lag: 2, reach: 5 })).toBeGreaterThan(casual);
+}, 120_000);

@@ -1,23 +1,91 @@
-import { TOWER } from './config';
+import { TOWER, ZONES } from './config';
 import { Rng } from './rng';
 
-export interface Platform { left: number; right: number }
+export interface Platform { readonly left: number; readonly right: number }
 
-const HALF_J = 0.5;
-const NARROWEST = 3.5;
-/** A full-width floor to catch a breath and build up speed. */
-export const REST_EVERY = 25;
+/** Platforms sit on a half-j. grid, so widths repeat and the view draws each only once. */
+export const GRID = 0.5;
+const WAVE = {
+  /** Floors in one wave of difficulty. Each starts with a full-width floor. */
+  length: 25,
+  /** A shorter rest before the next zone joins the previous wave. */
+  shortest: 10,
+} as const;
+const WIDTH = {
+  narrowest: 2.5,
+  widest: 7,
+  /** Average width at the bottom, what height takes away, what the end of a wave takes away. */
+  start: 6.5,
+  height: 3.5,
+  wave: 1.5,
+} as const;
+/** How far the middle may move from one floor to the next: at the bottom, and added by height. */
+const SHIFT = { start: 3, height: 3.5 } as const;
+/** Height at which half of the difficulty is reached. */
+const HARD_HALF = 180;
+/** Wide floors after entering a zone, so there is time to look around. */
+const BREATH_FLOORS = 6;
+
+const FULL: Platform = { left: 0, right: TOWER.width };
 
 export const floorY = (floor: number): number => floor * TOWER.floorGap;
 
-/**
- * TEMPORARY test tower: every floor depends only on the seed and its number, so the tower has no end
- * and nothing has to be stored. Stage 2 replaces it with the difficulty generator.
- */
+export function zoneIndex(floor: number): number {
+  let zone = 0;
+  for (let i = 1; i < ZONES.length; i++) if (floor >= ZONES[i]!) zone = i;
+  return zone;
+}
+export const zoneStart = (floor: number): number => ZONES[zoneIndex(floor)]!;
+
+interface Wave { seed: number; start: number; end: number; floors: Platform[] }
+
+/** First floor of the wave and the first floor after it. A zone always starts a new wave. */
+function waveAt(floor: number): { start: number; end: number } {
+  const zone = zoneIndex(floor), from = ZONES[zone]!, next = ZONES[zone + 1] ?? 0;
+  let start = from + Math.floor((floor - from) / WAVE.length) * WAVE.length;
+  if (next > 0 && next - start < WAVE.shortest) start -= WAVE.length;
+  let end = start + WAVE.length;
+  if (next > 0 && next - end < WAVE.shortest) end = next;
+  return { start, end };
+}
+
+function buildWave(seed: number, start: number, end: number): Wave {
+  const rng = new Rng(seed ^ Math.imul(start + 1, 0x9e3779b1));
+  const floors: Platform[] = [FULL];
+  const toGrid = (v: number): number => Math.floor(v / GRID + 0.5) * GRID;
+  const breath = start > 0 && start === zoneStart(start) ? BREATH_FLOORS : 0;
+  let middle = -1;
+  for (let i = 1; i < end - start; i++) {
+    const hard = (start + i) / (start + i + HARD_HALF);
+    const average = WIDTH.start - WIDTH.height * hard - (WIDTH.wave * i) / WAVE.length;
+    const varied = average + (rng.int(5) - 2) * GRID;
+    const width = i < breath ? WIDTH.widest : toGrid(Math.max(WIDTH.narrowest, Math.min(WIDTH.widest, varied)));
+    const shift = SHIFT.start + SHIFT.height * hard;
+    let min = 0, max = TOWER.width - width;
+    if (middle >= 0) {
+      min = Math.max(min, toGrid(middle - shift - width / 2));
+      max = Math.min(max, toGrid(middle + shift - width / 2));
+    }
+    const left = min + rng.int((max - min) / GRID + 1) * GRID;
+    floors.push({ left, right: left + width });
+    middle = left + width / 2;
+  }
+  return { seed, start, end, floors };
+}
+
+/** Waves are pure functions of the seed. A few recent ones are kept only to save time. */
+const recent: Wave[] = [];
+const KEPT = 8;
+let replaceNext = 0;
+
 export function platformAt(seed: number, floor: number): Platform {
-  if (floor % REST_EVERY === 0) return { left: 0, right: TOWER.width };
-  const rng = new Rng(seed ^ Math.imul(floor, 0x9e3779b1));
-  const width = NARROWEST + rng.int(5) * HALF_J;
-  const left = rng.int((TOWER.width - width) / HALF_J + 1) * HALF_J;
-  return { left, right: left + width };
+  for (let i = 0; i < recent.length; i++) {
+    const w = recent[i]!;
+    if (w.seed === seed && floor >= w.start && floor < w.end) return w.floors[floor - w.start]!;
+  }
+  const { start, end } = waveAt(floor);
+  const wave = buildWave(seed, start, end);
+  recent[replaceNext] = wave;
+  replaceNext = (replaceNext + 1) % KEPT;
+  return wave.floors[floor - start]!;
 }

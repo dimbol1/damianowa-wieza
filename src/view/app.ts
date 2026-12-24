@@ -1,22 +1,27 @@
 import Phaser from 'phaser';
-import type { SimState } from '../core/simulation';
 import { en } from '../locales/en';
 import { pl, type Texts } from '../locales/pl';
+import { exportBackup, importBackup } from '../meta/backup';
 import { loadSave, writeSave, type SaveData } from '../meta/save';
-import { clearRun, restoreRun, storeRun } from '../meta/suspended';
+import { LocalLeaderboard } from '../services/leaderboard';
 import { LocalMatchService } from '../services/match';
 import { Synth } from './audio';
 import { Diagnostics } from './diagnostics';
+import { giveFile } from './files';
 import { computeLayout, type Layout } from './layout';
 import { GameScene } from './scenes/GameScene';
 import { StartScene } from './scenes/StartScene';
 import { ScreenInput } from './screenInput';
 import { padLayout } from './padLayout';
+import { RunKeeper } from './runKeeper';
 import { Session, type Phase } from './session';
 import { Ui } from './ui';
 
-const VERSION = 'v0.1.1 · Etap 1';
+const VERSION = 'v0.2.0 · Etap 2';
 const KEEP_RUN_MS = 2000;
+/** The end screen ignores taps for a moment: they were meant as jumps. */
+const END_GUARD_MS = 400;
+const TOP_FLOOR = 9999;
 const MAX_DPR = 2; // TEMPORARY: replaced by quality levels
 const store = () => window.localStorage;
 
@@ -31,11 +36,13 @@ export class App {
   readonly audio = new Synth();
   readonly input: ScreenInput;
   // The seed may be random; everything after it is deterministic.
-  private readonly match = new LocalMatchService(() => (Math.random() * 4294967296) >>> 0);
-  private readonly ui: Ui;
+  private readonly board = new LocalLeaderboard(store);
+  readonly runs = new RunKeeper(
+    new LocalMatchService(() => (Math.random() * 4294967296) >>> 0), this.board, store, () => this.save);
+  readonly ui: Ui;
   private readonly host: HTMLElement;
   private readonly root: HTMLElement;
-  private readonly save: SaveData;
+  private save: SaveData;
   private readonly motion = window.matchMedia('(prefers-reduced-motion: reduce)');
   private readonly coarse = window.matchMedia('(pointer: coarse)');
   private game!: Phaser.Game;
@@ -44,8 +51,8 @@ export class App {
   private resizeTimer = 0;
   private beeped = 0;
   private shownPhase: Phase = 'menu';
-  private run: SimState | null = null;
   private keptAt = 0;
+  private endedAt = 0;
 
   constructor() {
     const byId = (id: string) => document.getElementById(id)!;
@@ -60,23 +67,33 @@ export class App {
   get texts(): Texts { return this.save.lang === 'pl' ? pl : en; }
   get reducedMotion(): boolean { return this.motion.matches; }
 
-  /** The restored run if there is one, otherwise a new one. */
-  openRun(): SimState {
-    this.run ??= this.match.start();
-    return this.run;
+  /** Called by the game scene after a fall. */
+  runEnded(): void {
+    const run = this.runs.finish(Date.now());
+    if (!run) return;
+    this.endedAt = performance.now();
+    this.ui.end.show(run, this.save.records, this.texts);
+    this.session.end();
   }
-  /** After a fall: the same tower from the ground, with no waiting. */
-  restartRun(): SimState {
-    this.run = this.match.restart(this.openRun());
-    this.input.settle();
-    return this.run;
+  private playAgain(): void {
+    if (this.session.phase !== 'over' || this.session.blocked || performance.now() - this.endedAt < END_GUARD_MS) return;
+    this.audio.unlock();
+    this.runs.again();
+    this.session.again();
   }
-  private closeRun(): void {
-    this.run = null;
-    clearRun(store);
+  private play(startFloor: number): void {
+    this.audio.unlock();
+    this.audio.tone(110, 0.35, 'sawtooth', 440);
+    this.input.release();
+    this.runs.begin(startFloor);
+    this.game.scene.stop('start').start('game');
+    this.session.begin();
   }
-  private keepRun(): void {
-    if (this.run) storeRun(store, this.run, Date.now());
+  /** Leaving a paused run ends it, so its records are not lost. */
+  private leaveRun(): void {
+    this.runs.finish(Date.now());
+    this.session.leave();
+    this.game.scene.stop('game').start('start');
   }
 
   start(): void {
@@ -112,21 +129,21 @@ export class App {
       this.stepsThisFrame = session.frame(this.lastFrame ? now - this.lastFrame : 0);
       this.lastFrame = now;
       // Phones may drop the page without any event, so a running game is also kept regularly.
-      if (session.phase === 'running' && now - this.keptAt > KEEP_RUN_MS) { this.keptAt = now; this.keepRun(); }
+      if (session.phase === 'running' && now - this.keptAt > KEEP_RUN_MS) { this.keptAt = now; this.runs.keep(Date.now()); }
     });
     session.onChange = () => this.refresh();
 
-    ui.start.addEventListener('click', () => {
-      this.audio.unlock();
-      this.audio.tone(110, 0.35, 'sawtooth', 440);
-      this.input.release();
-      this.closeRun();
-      game.scene.stop('start').start('game');
-      session.begin();
+    ui.start.addEventListener('click', () => this.play(0));
+    ui.devStart.addEventListener('click', () => {
+      const floor = Math.floor(Number(window.prompt(this.texts.devPrompt, '50') || NaN));
+      if (floor >= 0) this.play(Math.min(TOP_FLOOR, floor));
     });
+    ui.end.again.addEventListener('click', () => this.playAgain());
+    ui.end.toMenu.addEventListener('click', () => { if (performance.now() - this.endedAt > END_GUARD_MS) this.leaveRun(); });
+    this.wireRecords();
     ui.pause.addEventListener('click', () => session.pause());
     ui.resume.addEventListener('click', () => { this.audio.unlock(); session.resume(); });
-    ui.toMenu.addEventListener('click', () => { this.closeRun(); session.leave(); game.scene.stop('game').start('start'); });
+    ui.toMenu.addEventListener('click', () => this.leaveRun());
     ui.lang.addEventListener('click', () => {
       this.save.lang = this.save.lang === 'pl' ? 'en' : 'pl';
       writeSave(store, this.save);
@@ -142,28 +159,54 @@ export class App {
       this.save.leftHanded = !this.save.leftHanded;
       this.applyControls();
     });
+    const toggleDiag = () => { diag.toggle(); ui.devStart.hidden = ui.diag.hidden; };
     let taps = 0, lastTap = 0;
     ui.version.addEventListener('click', () => {
       const now = performance.now();
       taps = now - lastTap < 600 ? taps + 1 : 1;
       lastTap = now;
-      if (taps === 5) { taps = 0; diag.toggle(); }
+      if (taps === 5) { taps = 0; toggleDiag(); }
     });
     window.addEventListener('keydown', (e) => {
-      if (e.code === 'F3') { e.preventDefault(); diag.toggle(); }
+      if (e.code === 'F3') { e.preventDefault(); toggleDiag(); }
+      if ((e.code === 'Space' || e.code === 'Enter') && !e.repeat && !(e.target instanceof HTMLButtonElement)) this.playAgain();
       if (e.code === 'Escape') { if (session.phase === 'paused') session.resume(); else session.pause(); }
     });
 
     this.guardPage();
     this.guardGraphics();
     new ResizeObserver(() => this.queueResize()).observe(this.root);
-    this.run = restoreRun(store, Date.now());
-    if (this.run) {
+    if (this.runs.restore(Date.now())) {
       game.scene.stop('start').start('game');
       session.restore();
     }
     this.checkOrientation();
     this.refresh();
+  }
+
+  private wireRecords(): void {
+    const { recordsPanel: panel, records } = this.ui;
+    const fill = async () => panel.fill(this.save.records, await this.board.top(5), this.texts);
+    records.addEventListener('click', () => { panel.message.textContent = ''; void fill(); panel.veil.hidden = false; });
+    panel.back.addEventListener('click', () => { panel.veil.hidden = true; });
+    panel.exportSave.addEventListener('click', () => void (async () => {
+      const done = await giveFile('damianowa-wieza-zapis.txt', await exportBackup(this.save, this.board), this.coarse.matches);
+      panel.message.textContent = done ? '' : this.texts.exportFailed;
+    })());
+    panel.importSave.addEventListener('click', () => panel.file.click());
+    panel.file.addEventListener('change', () => void (async () => {
+      const text = await panel.file.files?.[0]?.text().catch(() => '');
+      panel.file.value = ''; // the same file may be chosen again
+      if (text === undefined) return;
+      const save = await importBackup(text, this.save, this.board);
+      if (save) {
+        this.save = save;
+        this.applyControls();
+        this.applyLanguage();
+      }
+      await fill();
+      panel.message.textContent = save ? this.texts.imported : this.texts.importFailed;
+    })());
   }
 
   /** Browser habits that would break a game: zoom, menus, sleeping sound, hidden tabs. */
@@ -173,7 +216,7 @@ export class App {
     document.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
     for (const type of ['touchend', 'mouseup', 'keydown'])
       window.addEventListener(type, () => { if (this.session.phase !== 'paused') this.audio.unlock(); });
-    const away = () => { this.input.release(); this.session.pause(); this.keepRun(); this.audio.suspend(); };
+    const away = () => { this.input.release(); this.session.pause(); this.runs.keep(Date.now()); this.audio.suspend(); };
     document.addEventListener('visibilitychange', () => { if (document.hidden) away(); });
     window.addEventListener('pagehide', away);
     window.addEventListener('blur', () => this.session.pause());
@@ -220,8 +263,8 @@ export class App {
     this.ui.setOptions(this.texts, controls === 'buttons', leftHanded);
   }
   private describeRun(): string {
-    const p = this.run?.players[0];
-    return p ? `seed ${this.run!.seed}\nfloor ${p.topFloor}  v ${Math.abs(p.vx).toFixed(1)}\n` : '';
+    const { sim, lastCheck } = this.runs, p = sim?.players[0];
+    return p ? `seed ${sim!.seed}\nfloor ${p.topFloor}  v ${Math.abs(p.vx).toFixed(1)}  cam ${p.scrollV.toFixed(2)}\nreplay ${lastCheck}\n` : '';
   }
 
   private measure(): void {
@@ -267,9 +310,10 @@ export class App {
     const beep = session.phase === 'countdown' ? session.count : 0;
     if (beep && beep !== this.beeped) this.audio.tone(beep === 1 ? 660 : 440, 0.1, 'sine');
     this.beeped = beep;
-    if (session.phase === 'paused') { this.input.release(); this.keepRun(); }
+    if (session.phase === 'paused') { this.input.release(); this.runs.keep(Date.now()); }
     ui.menu.hidden = session.phase !== 'menu';
     ui.hud.hidden = session.phase !== 'running';
+    ui.end.veil.hidden = session.phase !== 'over';
     ui.pauseVeil.hidden = session.phase !== 'paused';
     ui.count.hidden = session.phase !== 'countdown';
     ui.count.textContent = String(session.count);

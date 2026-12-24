@@ -14,6 +14,12 @@ Neonowa gra zręcznościowa na telefon (pionowo, w przeglądarce). Phaser 4, Typ
 - **Telefon, B:** przyciski lewo/prawo, dotknięcie drugiej połowy ekranu to skok.
 - **Klawiatura:** strzałki lub A/D, skok: spacja, strzałka w górę lub W, pauza: Esc.
 
+## Zasady
+Skok o co najmniej 2 piętra zaczyna combo. Każdy kolejny odnawia pasek czasu (3 s). 10 punktów za nowe piętro, a za combo jego piętra do kwadratu.
+
+## Zapis
+Menu → Rekordy → Eksportuj zapis tworzy plik, który można wczytać na innym telefonie.
+
 ## Publikacja
 Gra: https://dimbol1.github.io/damianowa-wieza/
 
@@ -27,4 +33,4 @@ Repozytorium jest publiczne: nie wkładaj do niego haseł ani kluczy.
 Safari → Udostępnij → Do ekranu początkowego. Tryb offline dojdzie w Etapie 6.
 
 ## Diagnostyka
-Pięć szybkich dotknięć numeru wersji na ekranie startowym albo F3.
+Pięć szybkich dotknięć numeru wersji na ekranie startowym albo F3. Pojawia się wtedy też „Start od piętra…”: gra testowa bez zapisu wyniku.

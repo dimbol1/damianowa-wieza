@@ -1,7 +1,8 @@
-import { CAMERA, TOWER } from './config';
+import { CAMERA } from './config';
 import type { InputFrame } from './input';
 import { stepPlayer } from './movement';
 import { nextRandom } from './rng';
+import { floorY, platformAt } from './tower';
 
 /** Only numbers, so the state is trivial to save, compare and send. */
 export interface PlayerState {
@@ -22,6 +23,17 @@ export interface PlayerState {
   /** Lower edge of this player's view. */
   cameraY: number;
   cameraV: number;
+  /** Speed at which the camera climbs by itself. */
+  scrollV: number;
+  /** The last floor stood on: where the current jump is measured from. */
+  lastFloor: number;
+  /** Running combo: floors, jumps and steps left on the bar. All 0 when there is none. */
+  comboFloors: number;
+  comboJumps: number;
+  comboTicks: number;
+  /** The longest counted combo and the points from all of them. */
+  bestCombo: number;
+  bonus: number;
   /** 0 after falling below the lower edge. */
   alive: number;
 }
@@ -33,18 +45,22 @@ export interface SimState {
   players: PlayerState[];
 }
 
-function createPlayer(id: number): PlayerState {
+function createPlayer(id: number, seed = 0, floor = 0): PlayerState {
+  const { left, right } = platformAt(seed, floor), y = floorY(floor);
   return {
-    id, buttons: 0, x: TOWER.width / 2, y: 0, vx: 0, vy: 0, floor: 0, topFloor: 0,
-    coyote: 0, buffer: 0, wallTicks: 0, cameraY: -CAMERA.rest, cameraV: 0, alive: 1,
+    id, buttons: 0, x: (left + right) / 2, y, vx: 0, vy: 0, floor, topFloor: floor,
+    coyote: 0, buffer: 0, wallTicks: 0, cameraY: y - CAMERA.rest, cameraV: 0, scrollV: 0,
+    lastFloor: floor, comboFloors: 0, comboJumps: 0, comboTicks: 0, bestCombo: 0, bonus: 0, alive: 1,
   };
 }
 
 /** Every field, in a fixed order: used by the checksum and to check saved runs. */
 export const PLAYER_KEYS = Object.keys(createPlayer(0)) as (keyof PlayerState)[];
 
-export function createSim(seed: number, playerIds: readonly number[]): SimState {
-  return { tick: 0, seed: seed >>> 0, rng: seed >>> 0, players: playerIds.map(createPlayer) };
+/** `startFloor` above 0 is for training and development only: such runs never count. */
+export function createSim(seed: number, playerIds: readonly number[], startFloor = 0): SimState {
+  const s = seed >>> 0;
+  return { tick: 0, seed: s, rng: s, players: playerIds.map((id) => createPlayer(id, s, startFloor)) };
 }
 
 /** Advances the state by exactly one fixed step, in place. */
@@ -54,7 +70,7 @@ export function stepSim(state: SimState, inputs: readonly InputFrame[]): void {
     for (const input of inputs) {
       if (input.playerId === player.id && input.tick === state.tick) buttons = input.buttons;
     }
-    stepPlayer(player, buttons, state.seed);
+    stepPlayer(player, buttons, state.seed, state.tick);
   }
   state.rng = nextRandom(state.rng).state;
   state.tick++;
