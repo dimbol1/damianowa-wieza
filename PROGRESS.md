@@ -20,7 +20,7 @@ Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` n
 - 1000 wież po 1000 pięter: każde następne piętro osiągalne (prawdziwa fizyka, start z miejsca z lewej, środka i prawej).
 - Boty (60 gier, do 400 s, mediana piętra, v0.2.4 / te same gry na zasadach v0.2.3): początkujący {8,14,2} 115 / 134, przeciętny {5,9,3} 193 / 193, dobry {1,2,5} 532 / 491. W nawiasach jitter, lag, reach z `tests/bot.ts`. To symulacja, nie ludzie.
 - Powtórka w Chrome i w Node: identyczny wynik. Rozgrywka ok. 10 draw calls, build 1,8 MB.
-- iPhone 16 Pro, v0.2.1: 60 FPS na ekranie rekordów (praca 1 ms, 9 draw calls), `replay ok`. W grze ok. 60 FPS, ale z widocznymi mikroprzycięciami przy dużym combo. v0.2.3: 61 spóźnionych klatek i najgorsza 94 ms w grze na 253 piętra, przy pracy 2 ms (95%). W trakcie gry nic się nie kompiluje ani nie wczytuje na GPU (sprawdzone w Chrome). Od v0.2.4 diagnostyka pokazuje `own`: ile spóźnionych klatek to nasza praca i na którym piętrze była najgorsza.
+- iPhone 16 Pro, v0.2.1: 60 FPS na ekranie rekordów (praca 1 ms, 9 draw calls), `replay ok`. W grze ok. 60 FPS, ale z widocznymi mikroprzycięciami przy dużym combo. v0.2.3: 61 spóźnionych klatek i najgorsza 94 ms w grze na 253 piętra, przy pracy 2 ms (95%). W trakcie gry nic się nie kompiluje ani nie wczytuje na GPU (sprawdzone w Chrome). v0.2.4 (281 pięter, combo 143): 58 spóźnionych, w tym 0 z winy naszego kodu (`own`), najgorsza 36 ms na starcie. Damian: wygląda stabilnie.
 
 ## Niesprawdzone
 Premia do skoku i wybicie od ściany w rękach człowieka, płynność przy dużym combo po poprawce, arkusz udostępniania i import na iPhonie, starszy iPhone, jakikolwiek Android.
@@ -36,6 +36,7 @@ Wysłać Damianowi plik `PROMPT_Etap_N.md` dla następnego etapu (nowa część 
 ## Następny krok
 Uwagi Damiana do trudności i combo, potem Etap 3: postać, logo, reżyser scenerii, Ulica i Dachy z przejściem, dźwięk.
 - Zmiana zasad lub kształtu stanu: zwiększyć `RULES_VERSION` i sumę wzorcową w `tests/core.test.ts`. Stare powtórki znikają wtedy z listy, rekordy zostają.
+- Pomysł Damiana na Etap 4: przesuwające się platformy na wyższych piętrach. Ustalić z nim piętro początkowe (specyfikacja: od Dachów, 50+).
 
 ## Mapa
 - `src/core/`: `config.ts` strojenie, `tower.ts` generator i strefy, `movement.ts` ruch i kamera, `combo.ts` combo i punkty, `simulation.ts` stan i krok
