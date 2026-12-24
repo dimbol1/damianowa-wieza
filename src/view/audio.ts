@@ -19,6 +19,12 @@ export class Synth {
     return this.ctx?.state ?? 'off';
   }
 
+  /** Entering a zone: two low, slow notes, nothing like the quick run of a combo. */
+  gate(): void {
+    this.tone(98, 0.9, 'sine', 147);
+    this.tone(147, 0.9, 'triangle', 196, 0.18);
+  }
+
   /** A rising run of notes, one more for every combo threshold. */
   chord(tier: number): void {
     for (let i = 0; i <= tier + 1; i++) this.tone(392 * 1.189207 ** i, 0.22, 'triangle', undefined, i * 0.055);

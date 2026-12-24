@@ -1,5 +1,5 @@
 /** All gameplay tuning lives here. Units: j. (tower units), seconds. */
-export const RULES_VERSION = 4;
+export const RULES_VERSION = 5;
 export const STEP_HZ = 60;
 export const STEP_S = 1 / STEP_HZ;
 /** Longer gaps pause the game instead of being caught up. */
@@ -56,7 +56,7 @@ export const SCROLL = {
   idleS: 30,
   /** Speed = start + gain * floor / (floor + half): quick to grow at first, never without a limit. */
   start: 1,
-  gain: 3.8,
+  gain: 5.4,
   half: 350,
   /** How fast the camera changes its own speed, j./s². */
   ramp: 0.8,

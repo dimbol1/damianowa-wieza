@@ -1,14 +1,17 @@
 import Phaser from 'phaser';
 import { comboTier } from '../../core/combo';
-import { MOVE, TOWER, VIEW_HEIGHT } from '../../core/config';
+import { COMBO, MOVE, TOWER, VIEW_HEIGHT, ZONES } from '../../core/config';
 import { AIR } from '../../core/movement';
 import { stepSim, type PlayerState, type SimState } from '../../core/simulation';
-import { floorY, GRID, platformAt } from '../../core/tower';
+import { floorY, GRID, platformAt, zoneIndex } from '../../core/tower';
 import { bake } from '../art/bake';
 import { drawFog, drawPlatform, drawWall, GLOW, PLATFORM_HEIGHT } from '../art/gameArt';
+import { ZONE_PLATE } from '../art/titleArt';
+import { Announcer } from './Announcer';
 import { BaseScene } from './BaseScene';
 import { ComboFx } from './ComboFx';
 import { ControlsOverlay } from './ControlsOverlay';
+import { bakeGlyphs, Glyphs, type GlyphFont } from './Glyphs';
 import { Hero } from './Hero';
 
 /** Enough pooled platforms for one screen and a bit. */
@@ -17,6 +20,9 @@ const LABEL_EVERY = 5;
 const LABELS = 3;
 const WALL_FLOORS = 4;
 const RESTART_FADE_MS = 160;
+const INSANE = COMBO.tiers[COMBO.tiers.length - 1]!;
+/** Above the last threshold its title comes back every so many floors. */
+const INSANE_AGAIN = 50;
 /** Every further combo jump sounds a semitone higher, up to an octave. */
 const SEMITONE = 2 ** (1 / 12);
 
@@ -28,10 +34,13 @@ export class GameScene extends BaseScene {
   private controls!: ControlsOverlay;
   private wall!: Phaser.GameObjects.TileSprite;
   private slots: { floor: number; image: Phaser.GameObjects.Image }[] = [];
-  private labels: { floor: number; text: Phaser.GameObjects.Text }[] = [];
+  private labels: { floor: number; text: Glyphs; gate: Phaser.GameObjects.Image }[] = [];
+  private news!: Announcer;
   /** State before the last step, for interpolation. */
   private readonly old = { x: 0, y: 0, cameraY: 0 };
   private cameraY = 0;
+  /** Height of one wall picture. Wrapping by anything else makes the wall jump. */
+  private wallTile = 1;
 
   constructor() { super('game'); }
 
@@ -54,22 +63,28 @@ export class GameScene extends BaseScene {
     const { unit: u, tower, play } = l;
 
     this.add.rectangle(0, 0, width, height, 0x070617).setOrigin(0);
-    const tileHeight = WALL_FLOORS * TOWER.floorGap * u;
-    bake(this, 'wall', tower.width, tileHeight, (c) => drawWall(c, Math.round(tower.width), Math.round(tileHeight)));
+    const tileHeight = Math.round(WALL_FLOORS * TOWER.floorGap * u);
+    this.wallTile = tileHeight;
+    bake(this, 'wall', tower.width, tileHeight, (c) => drawWall(c, Math.round(tower.width), tileHeight));
     this.wall = this.add.tileSprite(tower.x, 0, tower.width, height, 'wall').setOrigin(0);
+
+    // Behind the platforms: the letters may be huge and still never hide a place to land.
+    this.news = new Announcer(this, l, this.app.texts, this.app.reducedMotion);
 
     this.slots = [];
     for (let i = 0; i < SLOTS; i++) this.slots.push({ floor: -1, image: this.add.image(0, 0, '__DEFAULT').setOrigin(0).setVisible(false) });
     this.labels = [];
+    const font: GlyphFont = { key: 'small-', css: '600 $px "Barlow SC"', size: 0.62 * u, color: '#c9b8ff', glow: 0 };
+    bakeGlyphs(this, font);
     for (let i = 0; i < LABELS; i++)
       this.labels.push({
-        floor: -1,
-        text: this.add.text(0, 0, '', { fontFamily: "'Barlow SC'", fontStyle: '600', fontSize: `${Math.round(0.62 * u)}px`, color: '#c9b8ff' })
-          .setOrigin(0.5, 0).setVisible(false),
+        floor: -1, text: new Glyphs(this, font, 5),
+        gate: this.add.image(0, 0, 'zone-1').setOrigin(0.5, 0).setScale(0.62).setVisible(false),
       });
     // Widths repeat, so all of them are drawn once, before the climb.
     for (let w = GRID; w <= TOWER.width; w += GRID)
       bake(this, `platform-${w}`, (w + 2 * GLOW) * u, (PLATFORM_HEIGHT + 2 * GLOW) * u, (c) => drawPlatform(c, u, w));
+    this.news.buildFront(this);
     this.fx = new ComboFx(this, l, height, this.app.reducedMotion);
 
     this.hero = new Hero(this, u, this.app.reducedMotion);
@@ -104,7 +119,8 @@ export class GameScene extends BaseScene {
     this.fx.reset();
     this.app.ui.numbers.reset();
     for (const s of this.slots) s.floor = -1;
-    for (const s of this.labels) { s.floor = -1; s.text.setVisible(false); }
+    for (const s of this.labels) s.floor = -1;
+    this.news.reset();
     if (!this.app.reducedMotion) this.cameras.main.fadeIn(RESTART_FADE_MS, 7, 6, 23);
   }
 
@@ -113,7 +129,7 @@ export class GameScene extends BaseScene {
     const { audio, input, runs, ui } = this.app;
     const p = this.player;
     this.remember();
-    const { floor, vx, vy, wallTicks, comboFloors, bonus, kicked } = p;
+    const { floor, vx, vy, wallTicks, comboFloors, bonus, kicked, topFloor } = p;
     const frame = input.sample(this.sim.tick, 0);
     runs.record(frame);
     stepSim(this.sim, [frame]);
@@ -141,18 +157,24 @@ export class GameScene extends BaseScene {
       this.hero.bounced();
     }
     if (p.bonus > bonus) {
-      ui.numbers.showBonus(p.bonus - bonus, oldTier);
+      if (oldTier) this.news.points(p.bonus - bonus, oldTier);
+      else ui.numbers.showBonus(p.bonus - bonus);
       audio.tone(520, 0.2, 'sine', 780);
     }
     const tier = comboTier(p.comboFloors);
-    if (tier > oldTier) {
-      ui.numbers.showTier(tier);
+    const again = comboFloors >= INSANE && Math.floor(p.comboFloors / INSANE_AGAIN) > Math.floor(comboFloors / INSANE_AGAIN);
+    if (tier > oldTier || again) {
+      this.news.combo(tier);
       this.fx.burst(tier, p.x, p.y);
       audio.chord(tier);
-      if (!this.app.reducedMotion) this.cameras.main.shake(180, 0.002 + tier * 0.0007);
+    }
+    if (zoneIndex(p.topFloor) > zoneIndex(topFloor)) {
+      this.news.zone(zoneIndex(p.topFloor));
+      audio.gate();
     }
     this.hero.step(p);
     this.fx.step();
+    this.news.step();
     return true;
   }
 
@@ -168,7 +190,7 @@ export class GameScene extends BaseScene {
     const { unit, play, tower } = this.app.view.layout;
     const k = this.app.session.alpha;
     this.cameraY = old.cameraY + (p.cameraY - old.cameraY) * k;
-    this.wall.tilePositionY = -(play.y + play.height + this.cameraY * unit) % this.wall.height;
+    this.wall.tilePositionY = -(play.y + play.height + this.cameraY * unit) % this.wallTile;
 
     const first = Math.max(0, Math.floor(this.cameraY / TOWER.floorGap));
     for (let floor = first; floor < first + SLOTS; floor++) this.placePlatform(floor);
@@ -179,12 +201,21 @@ export class GameScene extends BaseScene {
     for (let n = firstLabel; n < firstLabel + LABELS; n++) {
       const slot = this.labels[n % LABELS]!, floor = n * LABEL_EVERY;
       const plat = platformAt(this.sim.seed, floor);
-      if (slot.floor !== floor) { slot.floor = floor; slot.text.setText(String(floor)).setVisible(true); }
-      slot.text.setPosition(tower.x + ((plat.left + plat.right) / 2) * unit, this.toY(floorY(floor) - PLATFORM_HEIGHT));
+      const zone = zoneIndex(floor), gate = ZONES[zone] === floor;
+      if (slot.floor !== floor) {
+        slot.floor = floor;
+        slot.text.set(String(floor));
+        slot.gate.setVisible(gate);
+        if (gate) slot.gate.setTexture(`zone-${zone}`);
+      }
+      const x = tower.x + ((plat.left + plat.right) / 2) * unit, y = this.toY(floorY(floor) - PLATFORM_HEIGHT);
+      if (gate) slot.gate.setPosition(x, y);
+      slot.text.place(gate ? x + ZONE_PLATE.width * 0.38 * unit : x, y + 0.42 * unit);
     }
 
     const tier = comboTier(p.comboFloors);
     this.fx.draw(tier, this.toX, this.toY);
+    this.news.draw();
     this.app.ui.numbers.draw(p, tier);
     this.hero.draw(p, tier, old.x + (p.x - old.x) * k, old.y + (p.y - old.y) * k, this.toX, this.toY);
     this.controls.draw(p.buttons);

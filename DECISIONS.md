@@ -64,3 +64,15 @@
 - **Fikołki** są tylko obrazem: kolizje ich nie znają. Liczba obrotów zależy od prędkości i progu, a kończą się tuż po szczycie skoku, żeby postać lądowała na nogach. Szybkie lądowanie kończy się przewrotem. Przy ograniczonym ruchu są wyłączone.
 - Pod paskiem widać, ile combo jest warte, a duża premia pojawia się na środku.
 - Lista „Najlepsze wspinaczki” zaczyna się od nowa, bo stare powtórki nie pasują do nowych zasad. Trzy rekordy zostają.
+
+## Napisy, kamera i płynność po uwagach Damiana (v0.2.2, zasady 5)
+- **Nazwy combo** (wybór Damiana, zastępują Iskra … Poza siecią, takie same w obu językach): 10 COMBO, 20 DOUBLE COMBO, 35 TRIPLE COMBO, 50 QUADRA COMBO, 75 PENTA COMBO, 100 INSANE COMBO!. Ostatni wraca co 50 pięter, żeby bardzo długie combo też było nagradzane.
+- **Combo a strefa:** combo to wielkie ciepłe litery na środku, za platformami. Strefa to zimna błękitna tabliczka z boku, na dole, z linią światła i niskim dźwiękiem. Błękit jest zarezerwowany dla stref. Nazwa wisi też pod pierwszym piętrem strefy.
+- Każdy próg dokłada coś: większe litery i mocniejsze uderzenie, echo (od 2), promienie (od 3), drżenie liter (od 4), iskry ze ścian (od 5). Po wejściu napis przygasa, żeby krawędzie znów były najjaśniejsze.
+- **Kamera:** 1 + **5,4** × piętro / (piętro + 350), było 3,8. Na 100. piętrze 2,2 zamiast 1,8 j./s, na 300. 3,5 zamiast 2,8. Początek prawie bez zmian.
+- **Mikroprzycięcia**, przyczyny znalezione w kodzie:
+  - tło ściany przeskakiwało, bo jego obraz zawijał się po wysokości ekranu, a nie po wysokości wzoru;
+  - czas klatki pochodził z zegara chwili wykonania, który drży o 1-2 ms. Teraz pochodzi z ekranu i jest wyrównywany;
+  - numery pięter rysowały się od nowa w trakcie gry, a przy dużym combo częściej. Teraz to gotowe cyfry, a napisy combo też powstają przed grą;
+  - wstrząs kamery na progach wyglądał jak przycięcie, więc drży tylko napis;
+  - zapis przerwanej gry co 5 s zamiast co 2 s.

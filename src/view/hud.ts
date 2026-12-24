@@ -13,7 +13,6 @@ export class Hud {
   private readonly worth: HTMLElement;
   private readonly fill: HTMLElement;
   private readonly bonus: HTMLElement;
-  private readonly tier: HTMLElement;
   private shownScore = -1;
   private shownFloor = -1;
   private shownCombo = -1;
@@ -28,7 +27,6 @@ export class Hud {
     this.comboText = el('div', '', this.combo);
     this.fill = el('i', '', el('div', 'bar', this.combo));
     this.worth = el('div', 'worth', this.combo);
-    this.tier = el('div', 'tier', root);
     this.reset();
   }
   setTexts(t: Texts): void {
@@ -38,7 +36,6 @@ export class Hud {
   reset(): void {
     this.shownScore = this.shownFloor = this.shownCombo = -1;
     this.combo.hidden = true;
-    this.tier.className = 'tier';
     this.bonus.className = 'bonus';
   }
 
@@ -57,16 +54,8 @@ export class Hud {
     }
     if (p.comboFloors > 0) this.fill.style.transform = `scaleX(${(p.comboTicks / COMBO_TICKS).toFixed(3)})`;
   }
-  /** A small bonus shows next to the score, one from a real combo across the screen. */
-  showBonus(points: number, tier: number): void {
-    if (tier === 0) { this.flash(this.bonus, 'bonus', `+${points}`); return; }
-    this.tier.dataset.tier = String(tier);
-    this.flash(this.tier, 'tier', `+${points}`);
-  }
-  showTier(tier: number): void {
-    this.tier.dataset.tier = String(tier);
-    this.flash(this.tier, 'tier', this.texts.tiers[tier - 1] ?? '');
-  }
+  /** Points of a combo too small for a title. Bigger ones are shown by the scene. */
+  showBonus(points: number): void { this.flash(this.bonus, 'bonus', `+${points}`); }
 
   /** Two copies of one animation: switching between them restarts it without forcing a layout. */
   private flash(node: HTMLElement, cls: string, text: string): void {

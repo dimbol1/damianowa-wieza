@@ -4,7 +4,7 @@ import type { Layout } from '../layout';
 import { TIER_COLORS } from '../palette';
 import { bake } from '../art/bake';
 
-const SPARKS = 60;
+const SPARKS = 90;
 const LIFE = 40;
 const RING_LIFE = 26;
 
@@ -17,6 +17,7 @@ export class ComboFx {
   private tier = -1;
   private pulse = 0;
   private next = 0;
+  private fountain = 0;
   private readonly ring: Phaser.GameObjects.Image;
   private ringLeft = 0;
   private ringX = 0;
@@ -53,6 +54,7 @@ export class ComboFx {
     this.data.fill(0);
     this.pulse = 0;
     this.ringLeft = 0;
+    this.fountain = 0;
   }
 
   burst(tier: number, x: number, y: number): void {
@@ -61,6 +63,8 @@ export class ComboFx {
     this.ringLeft = RING_LIFE;
     this.ringX = x;
     this.ringY = y + 0.6;
+    // The two highest thresholds also throw sparks from both walls for a while.
+    this.fountain = tier >= 5 ? (tier - 4) * 45 : 0;
     for (let i = 0; i < 10 + tier * 5; i++) this.spark(x, y + 0.6, (i % 2 ? 1 : -1) * (3 + Math.random() * 9), 2 + Math.random() * 9);
   }
   /** Sparks from under the feet at every combo jump, more of them in a longer combo. */
@@ -84,6 +88,9 @@ export class ComboFx {
   step(): void {
     this.pulse = Math.max(0, this.pulse - 1 / 45);
     if (this.ringLeft > 0) this.ringLeft--;
+    if (this.fountain > 0 && --this.fountain % 3 === 0)
+      for (const side of [0, 1])
+        this.spark(side * TOWER.width, this.ringY + Math.random() * 8 - 2, (side ? -1 : 1) * (4 + Math.random() * 7), 4 + Math.random() * 7);
     const d = this.data;
     for (let i = 0; i < d.length; i += 5) {
       if (d[i + 4]! <= 0) continue;
@@ -101,7 +108,7 @@ export class ComboFx {
       for (const e of this.edges) e.setFillStyle(color);
       if (tier) for (const s of [this.ring, ...this.sparks]) s.setTint(color);
     }
-    for (const e of this.edges) e.setAlpha(tier ? 0.85 : 0.6).setScale((tier ? 1.8 + tier * 0.3 : 1) + this.pulse * 3, 1);
+    for (const e of this.edges) e.setAlpha(tier ? 0.72 : 0.6).setScale((tier ? 1.8 + tier * 0.3 : 1) + this.pulse * 3, 1);
     this.ring.setVisible(this.ringLeft > 0);
     if (this.ringLeft > 0) {
       const age = 1 - this.ringLeft / RING_LIFE;
