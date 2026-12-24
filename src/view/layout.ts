@@ -1,4 +1,4 @@
-import { TOWER } from '../core/config';
+import { TOWER, VIEW_HEIGHT, VIEW_WIDTH } from '../core/config';
 
 export interface Insets { top: number; right: number; bottom: number; left: number }
 export interface Box { x: number; y: number; width: number; height: number }
@@ -9,10 +9,6 @@ export interface Layout {
   play: Box;
   tower: Box;
 }
-
-/** The tower takes 85% of the play width; the rest is left for scenery. */
-export const VIEW_WIDTH = TOWER.width / 0.85;
-export const VIEW_HEIGHT = (VIEW_WIDTH * 16) / 9;
 
 /** Fits the play area inside the safe area. Extra screen is only ever background. */
 export function computeLayout(width: number, height: number, safe: Insets): Layout {

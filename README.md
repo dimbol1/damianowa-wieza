@@ -9,6 +9,11 @@ Neonowa gra zręcznościowa na telefon (pionowo, w przeglądarce). Phaser 4, Typ
 
 `npm test` uruchamia testy, `npm run build` tworzy gotową stronę w `dist/`.
 
+## Sterowanie
+- **Telefon, A:** jeden kciuk przesuwa się w lewo/prawo, dotknięcie drugiej połowy ekranu to skok.
+- **Telefon, B:** przyciski lewo/prawo, dotknięcie drugiej połowy ekranu to skok.
+- **Klawiatura:** strzałki lub A/D, skok: spacja, strzałka w górę lub W, pauza: Esc.
+
 ## Publikacja
 Gra: https://dimbol1.github.io/damianowa-wieza/
 

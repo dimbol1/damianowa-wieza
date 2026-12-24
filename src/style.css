@@ -22,6 +22,10 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
 .lang, .pause { position: absolute; top: 12px; right: 14px; }
 .pause { width: 48px; padding: 0; }
 .pause::before { content: ''; display: block; margin: auto; width: 14px; height: 17px; border: solid var(--ink); border-width: 0 4.5px; }
+.quick { position: absolute; top: 12px; right: 72px; width: 48px; padding: 0; color: var(--amber); font-size: 20px; }
+.options { display: flex; flex-direction: column; gap: 10px; }
+.menu .options { position: absolute; left: 0; right: 0; bottom: calc(max(8%, 44px) + 74px); flex-flow: row wrap; justify-content: center; gap: 8px; }
+.menu .options button { padding: 0 12px; font-size: 15px; white-space: nowrap; }
 .start { position: absolute; left: 50%; bottom: max(8%, 44px); transform: translateX(-50%); min-height: 58px; padding: 0 30px;
   white-space: nowrap; font-size: 21px; border-color: var(--coral); }
 #ui .version { position: absolute; left: 8px; bottom: 0; min-height: 44px; padding: 0 8px; border: 0; background: none; font-size: 13px; opacity: .7; }

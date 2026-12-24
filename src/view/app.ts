@@ -8,13 +8,14 @@ import { LocalMatchService } from '../services/match';
 import { Synth } from './audio';
 import { Diagnostics } from './diagnostics';
 import { computeLayout, type Layout } from './layout';
+import { GameScene } from './scenes/GameScene';
 import { StartScene } from './scenes/StartScene';
-import { TouchTestScene } from './scenes/TouchTestScene';
 import { ScreenInput } from './screenInput';
-import { Session } from './session';
+import { padLayout } from './padLayout';
+import { Session, type Phase } from './session';
 import { Ui } from './ui';
 
-const VERSION = 'v0.0.2 · Etap 0';
+const VERSION = 'v0.1.0 · Etap 1';
 const KEEP_RUN_MS = 2000;
 const MAX_DPR = 2; // TEMPORARY: replaced by quality levels
 const store = () => window.localStorage;
@@ -42,6 +43,7 @@ export class App {
   private graphicsLost = false;
   private resizeTimer = 0;
   private beeped = 0;
+  private shownPhase: Phase = 'menu';
   private run: SimState | null = null;
   private keptAt = 0;
 
@@ -61,6 +63,12 @@ export class App {
   /** The restored run if there is one, otherwise a new one. */
   openRun(): SimState {
     this.run ??= this.match.start();
+    return this.run;
+  }
+  /** After a fall: the same tower from the ground, with no waiting. */
+  restartRun(): SimState {
+    this.run = this.match.restart(this.openRun());
+    this.input.settle();
     return this.run;
   }
   private closeRun(): void {
@@ -89,7 +97,7 @@ export class App {
       scale: { mode: Phaser.Scale.NONE, zoom: 1 / this.view.dpr },
       render: { powerPreference: 'high-performance' },
       callbacks: { preBoot: (game) => game.registry.set('app', this) },
-      scene: [StartScene, TouchTestScene],
+      scene: [StartScene, GameScene],
     });
     this.game.events.once('ready', () => this.wire());
   }
@@ -97,7 +105,7 @@ export class App {
   private wire(): void {
     const { ui, session, game } = this;
     const diag = new Diagnostics(game, ui.diag, () =>
-      `${this.view.width}×${this.view.height} @${this.view.dpr}\naudio ${this.audio.state}\n${VERSION}`);
+      `${this.view.width}×${this.view.height} @${this.view.dpr}\naudio ${this.audio.state}\n${this.describeRun()}${VERSION}`);
 
     game.events.on('prestep', () => {
       const now = performance.now();
@@ -113,16 +121,26 @@ export class App {
       this.audio.tone(110, 0.35, 'sawtooth', 440);
       this.input.release();
       this.closeRun();
-      game.scene.stop('start').start('touch-test');
+      game.scene.stop('start').start('game');
       session.begin();
     });
     ui.pause.addEventListener('click', () => session.pause());
     ui.resume.addEventListener('click', () => { this.audio.unlock(); session.resume(); });
-    ui.toMenu.addEventListener('click', () => { this.closeRun(); session.leave(); game.scene.stop('touch-test').start('start'); });
+    ui.toMenu.addEventListener('click', () => { this.closeRun(); session.leave(); game.scene.stop('game').start('start'); });
     ui.lang.addEventListener('click', () => {
       this.save.lang = this.save.lang === 'pl' ? 'en' : 'pl';
       writeSave(store, this.save);
       this.applyLanguage();
+    });
+    const switchControls = (e: Event) => {
+      this.save.controls = this.save.controls === 'slide' ? 'buttons' : 'slide';
+      this.applyControls();
+      (e.currentTarget as HTMLElement).blur(); // otherwise the space key would press it again
+    };
+    for (const b of [...ui.controls, ui.quickSwitch]) b.addEventListener('click', switchControls);
+    for (const b of ui.hand) b.addEventListener('click', () => {
+      this.save.leftHanded = !this.save.leftHanded;
+      this.applyControls();
     });
     let taps = 0, lastTap = 0;
     ui.version.addEventListener('click', () => {
@@ -141,7 +159,7 @@ export class App {
     new ResizeObserver(() => this.queueResize()).observe(this.root);
     this.run = restoreRun(store, Date.now());
     if (this.run) {
-      game.scene.stop('start').start('touch-test');
+      game.scene.stop('start').start('game');
       session.restore();
     }
     this.checkOrientation();
@@ -183,6 +201,27 @@ export class App {
   private applyLanguage(): void {
     document.documentElement.lang = this.save.lang;
     this.ui.setTexts(this.texts, VERSION);
+    this.showControls();
+  }
+  private applyControls(): void {
+    writeSave(store, this.save);
+    this.input.release();
+    this.showControls();
+  }
+  private showControls(): void {
+    const { controls, leftHanded } = this.save;
+    this.input.touch.scheme = controls;
+    this.input.touch.leftHanded = leftHanded;
+    if (this.view) {
+      const { left, right } = padLayout(this.view, leftHanded);
+      this.input.touch.middle = this.view.width / this.view.dpr / 2;
+      this.input.touch.split = (left.x + right.x) / 2 / this.view.dpr;
+    }
+    this.ui.setOptions(this.texts, controls === 'buttons', leftHanded);
+  }
+  private describeRun(): string {
+    const p = this.run?.players[0];
+    return p ? `seed ${this.run!.seed}\nfloor ${p.topFloor}  v ${Math.abs(p.vx).toFixed(1)}\n` : '';
   }
 
   private measure(): void {
@@ -195,6 +234,7 @@ export class App {
       right: (box.right - safe.right) * dpr, bottom: (box.bottom - safe.bottom) * dpr,
     });
     this.view = { width, height, dpr, layout };
+    this.showControls();
   }
 
   private queueResize(): void {
@@ -221,6 +261,9 @@ export class App {
   private refresh(): void {
     const { ui, session } = this;
     session.blocked = this.graphicsLost || !ui.rotateVeil.hidden;
+    // A jump pressed during 3-2-1 must not fire by itself at zero.
+    if (session.phase === 'running' && this.shownPhase !== 'running') this.input.settle();
+    this.shownPhase = session.phase;
     const beep = session.phase === 'countdown' ? session.count : 0;
     if (beep && beep !== this.beeped) this.audio.tone(beep === 1 ? 660 : 440, 0.1, 'sine');
     this.beeped = beep;

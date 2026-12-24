@@ -1,0 +1,103 @@
+import { BODY, CAMERA, MOVE, STEP_HZ, STEP_S, TOWER } from './config';
+import { Button } from './input';
+import type { PlayerState } from './simulation';
+import { floorY, platformAt } from './tower';
+
+const ticks = (seconds: number): number => Math.floor(seconds * STEP_HZ + 0.5);
+const COYOTE = ticks(MOVE.coyoteS);
+const BUFFER = ticks(MOVE.jumpBufferS);
+export const WALL_GRACE = ticks(MOVE.wallGraceS);
+/** Value of `floor` while in the air. */
+export const AIR = -1;
+
+export const jumpSpeed = (vx: number): number => MOVE.jumpBase + MOVE.jumpPerSpeed * Math.abs(vx);
+
+function supports(seed: number, floor: number, x: number): boolean {
+  const p = platformAt(seed, floor);
+  return x + BODY.half > p.left && x - BODY.half < p.right;
+}
+
+function steer(p: PlayerState): void {
+  let dir = ((p.buttons & Button.Right) !== 0 ? 1 : 0) - ((p.buttons & Button.Left) !== 0 ? 1 : 0);
+  const grounded = p.floor !== AIR;
+  let brake: number = grounded ? MOVE.groundBrake : MOVE.airBrake;
+  if (p.wallTicks > 0) {
+    p.wallTicks--;
+    // Moving away from the wall while still holding towards it.
+    if (dir * p.vx < 0) { dir = 0; brake = 0; }
+  }
+  if (dir === 0) {
+    // "+ 0" turns -0 into 0: JSON drops the sign, and the checksum would notice.
+    p.vx = Math.sign(p.vx) * Math.max(0, Math.abs(p.vx) - brake * STEP_S) + 0;
+    return;
+  }
+  const turning = dir * p.vx < 0;
+  const rate = turning ? (grounded ? MOVE.groundTurn : MOVE.airTurn) : MOVE.acceleration;
+  p.vx = Math.max(-MOVE.maxSpeed, Math.min(MOVE.maxSpeed, p.vx + dir * rate * STEP_S));
+}
+
+function moveSideways(p: PlayerState, before: number): void {
+  p.x += ((before + p.vx) / 2) * STEP_S;
+  const min = BODY.half, max = TOWER.width - BODY.half;
+  if (p.x > min && p.x < max) return;
+  const side = p.x <= min ? -1 : 1;
+  p.x = side < 0 ? min : max;
+  if (p.vx * side <= 0) return;
+  if (Math.abs(p.vx) < MOVE.wallMinSpeed) { p.vx = 0; return; }
+  p.vx = -p.vx * MOVE.wallKeep;
+  p.wallTicks = WALL_GRACE;
+}
+
+function moveUpDown(p: PlayerState, seed: number): void {
+  if (p.floor !== AIR) {
+    if (supports(seed, p.floor, p.x)) return;
+    p.floor = AIR;
+    p.coyote = COYOTE;
+    return;
+  }
+  const before = p.y;
+  // Exact for constant gravity, so jump heights do not depend on the step length.
+  p.y += p.vy * STEP_S - (MOVE.gravity * STEP_S * STEP_S) / 2;
+  p.vy = Math.max(-MOVE.maxFall, p.vy - MOVE.gravity * STEP_S);
+  if (p.y >= before) return;
+  // One-way platforms: only a top edge crossed downwards in this step can catch the feet.
+  for (let f = Math.floor(before / TOWER.floorGap); f >= 0 && floorY(f) >= p.y; f--) {
+    if (!supports(seed, f, p.x)) continue;
+    p.y = floorY(f);
+    p.vy = 0;
+    p.floor = f;
+    p.coyote = 0;
+    if (f > p.topFloor) p.topFloor = f;
+    return;
+  }
+}
+
+function moveCamera(p: PlayerState): void {
+  const wanted = p.y - (p.floor === AIR ? CAMERA.airborne : CAMERA.rest);
+  const gap = Math.max(0, wanted - p.cameraY);
+  p.cameraV = Math.max(0, p.cameraV + (gap * CAMERA.stiffness - p.cameraV * CAMERA.damping) * STEP_S);
+  p.cameraY += p.cameraV * STEP_S;
+}
+
+/** One fixed step of one player. */
+export function stepPlayer(p: PlayerState, buttons: number, seed: number): void {
+  if (p.alive === 0) return;
+  const pressed = (buttons & Button.Jump) !== 0 && (p.buttons & Button.Jump) === 0;
+  p.buttons = buttons;
+  if (pressed) p.buffer = BUFFER;
+
+  const before = p.vx;
+  steer(p);
+  if (p.buffer > 0 && (p.floor !== AIR || p.coyote > 0)) {
+    p.vy = jumpSpeed(p.vx);
+    p.floor = AIR;
+    p.buffer = 0;
+    p.coyote = 0;
+  }
+  if (p.buffer > 0) p.buffer--;
+  if (p.coyote > 0) p.coyote--;
+  moveSideways(p, before);
+  moveUpDown(p, seed);
+  moveCamera(p);
+  if (p.y + BODY.height < p.cameraY) p.alive = 0;
+}

@@ -17,3 +17,16 @@
 - Czcionki Tilt Neon i Barlow Semi Condensed (OFL), z polskimi znakami.
 - Przerwana gra zapisuje się co 2 s, przy pauzie i przy wyjściu. Po przeładowaniu strony wraca zapauzowana (do 60 minut).
 - Nie używać `roundRect`: brak w Safari 15.
+
+## Etap 1: ruch
+- Prędkość skoku 14 + **1,35** × prędkość (było 1,2). 5 pięter wymaga teraz 88% prędkości maksymalnej zamiast 99%, a po odbiciu od ściany z pełnej prędkości (90%) nadal wystarcza. Progi: 2 piętra 24%, 3 piętra 49%, 4 piętra 70%. Sześć pięter jest nieosiągalne.
+- Hamowanie i zawracanie (brak w specyfikacji): puszczenie 20 na ziemi i 3 w powietrzu, przeciwny kierunek 32 i 24 j./s². W powietrzu pęd prawie się utrzymuje.
+- Po odbiciu od ściany przez 0,15 s kciuk może jeszcze wskazywać ścianę bez utraty prędkości. Kontakt wolniejszy niż 2 j./s tylko zatrzymuje.
+- Jedno dotknięcie = jeden skok. Przytrzymanie nie powtarza skoku i nie zmienia jego wysokości.
+- Kamera jest w core, bo jej dolna krawędź decyduje o upadku, więc musi być deterministyczna. Tylko się wznosi. Postać stoi 6,5 j. nad krawędzią (nad kciukami), a w locie kamera rusza dopiero, gdy stopy są 13 j. nad nią. Z najwyższego skoku zawsze da się wrócić na to samo piętro.
+- Upadek zaczyna od razu tę samą wieżę (łatwiej porównać sterowanie). Nowa wieża powstaje po wejściu z szyldu.
+- Sterowanie A: środek podąża za kciukiem (najwyżej 20 px za nim), więc zmiana kierunku to zawsze ok. 27 px, a nie droga do punktu startu.
+- Sterowanie B: aktywna jest cała połowa ekranu, nie tylko narysowane kółka. Kciuk może przejechać z przycisku na przycisk.
+- Tryb dla leworęcznych zamienia połowy ekranu, ale „lewo” zostaje po lewej.
+- Domyślnie A, do czasu wyboru Damiana.
+- Obszar poza wspólnym wycinkiem 9:16 jest zasłonięty ciemnością: większy ekran nie pokazuje więcej wieży.

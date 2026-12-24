@@ -1,7 +1,6 @@
 import { Button, type InputFrame, type InputSource } from '../core/input';
+import { PressFilter, TouchControls } from './touchControls';
 
-export interface Finger { id: number; startX: number; x: number; y: number; side: 'left' | 'right' }
-const SLIDE_PX = 8;
 const MOUSE_ID = -1;
 const KEYS: Record<string, number> = {
   ArrowLeft: Button.Left, KeyA: Button.Left, ArrowRight: Button.Right, KeyD: Button.Right,
@@ -10,66 +9,45 @@ const KEYS: Record<string, number> = {
 
 /** Touch, mouse and keyboard for one local player. Coordinates are CSS pixels. */
 export class ScreenInput implements InputSource {
-  readonly fingers: Finger[] = [];
+  readonly touch = new TouchControls();
+  private readonly presses = new PressFilter();
   private keys = 0;
-  /** Presses shorter than one step are remembered until the next sample. */
-  private latched = 0;
 
-  constructor(private readonly surface: HTMLElement) {
+  constructor(surface: HTMLElement) {
     const opts = { passive: false } as const;
     surface.addEventListener('touchstart', (e) => { e.preventDefault(); for (const t of e.changedTouches) this.down(t.identifier, t.clientX, t.clientY); }, opts);
-    surface.addEventListener('touchmove', (e) => { e.preventDefault(); for (const t of e.changedTouches) this.move(t.identifier, t.clientX, t.clientY); }, opts);
-    const end = (e: TouchEvent) => { e.preventDefault(); for (const t of e.changedTouches) this.up(t.identifier); };
+    surface.addEventListener('touchmove', (e) => { e.preventDefault(); for (const t of e.changedTouches) this.touch.move(t.identifier, t.clientX, t.clientY); }, opts);
+    const end = (e: TouchEvent) => { e.preventDefault(); for (const t of e.changedTouches) this.touch.up(t.identifier); };
     surface.addEventListener('touchend', end, opts);
     surface.addEventListener('touchcancel', end, opts);
     surface.addEventListener('mousedown', (e) => this.down(MOUSE_ID, e.clientX, e.clientY));
-    window.addEventListener('mousemove', (e) => this.move(MOUSE_ID, e.clientX, e.clientY));
-    window.addEventListener('mouseup', () => this.up(MOUSE_ID));
+    window.addEventListener('mousemove', (e) => this.touch.move(MOUSE_ID, e.clientX, e.clientY));
+    window.addEventListener('mouseup', () => this.touch.up(MOUSE_ID));
     window.addEventListener('keydown', (e) => {
       const b = KEYS[e.code];
       if (!b || e.target instanceof HTMLButtonElement) return;
       e.preventDefault();
       this.keys |= b;
-      if (!e.repeat) this.latched |= b;
+      if (!e.repeat) this.presses.press(b);
     });
     window.addEventListener('keyup', (e) => { this.keys &= ~(KEYS[e.code] ?? 0); });
     window.addEventListener('blur', () => this.release());
   }
 
   sample(tick: number, playerId: number): InputFrame {
-    const buttons = this.held() | this.latched;
-    this.latched = 0;
-    return { tick, playerId, buttons };
+    return { tick, playerId, buttons: this.presses.next(this.keys | this.touch.held()) };
   }
+
+  /** Directions held now stay held, but a jump needs a new press. */
+  settle(): void { this.presses.settle(); }
 
   release(): void {
-    this.fingers.length = 0;
+    this.touch.fingers.length = 0;
     this.keys = 0;
-    this.latched = 0;
-  }
-
-  private held(): number {
-    let b = this.keys;
-    for (const f of this.fingers) {
-      if (f.side === 'right') b |= Button.Jump;
-      else if (f.x - f.startX > SLIDE_PX) b |= Button.Right;
-      else if (f.startX - f.x > SLIDE_PX) b |= Button.Left;
-    }
-    return b;
+    this.presses.settle();
   }
 
   private down(id: number, x: number, y: number): void {
-    this.up(id);
-    const side = x < this.surface.clientWidth / 2 ? 'left' : 'right';
-    this.fingers.push({ id, startX: x, x, y, side });
-    if (side === 'right') this.latched |= Button.Jump;
-  }
-  private move(id: number, x: number, y: number): void {
-    const f = this.fingers.find((q) => q.id === id);
-    if (f) { f.x = x; f.y = y; }
-  }
-  private up(id: number): void {
-    const i = this.fingers.findIndex((q) => q.id === id);
-    if (i >= 0) this.fingers.splice(i, 1);
+    if (this.touch.down(id, x, y)) this.presses.press(Button.Jump);
   }
 }

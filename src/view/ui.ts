@@ -15,6 +15,11 @@ export class Ui {
   readonly lang: HTMLButtonElement;
   readonly version: HTMLButtonElement;
   readonly pause: HTMLButtonElement;
+  /** TEMPORARY: one-tap comparison of the two schemes during a run. */
+  readonly quickSwitch: HTMLButtonElement;
+  /** Shown both on the start screen and in the pause menu. */
+  readonly controls: HTMLButtonElement[] = [];
+  readonly hand: HTMLButtonElement[] = [];
   readonly resume: HTMLButtonElement;
   readonly toMenu: HTMLButtonElement;
   readonly reload: HTMLButtonElement;
@@ -32,14 +37,17 @@ export class Ui {
     this.menu = el('div', 'menu', root);
     this.start = el('button', 'start', this.menu);
     this.lang = el('button', 'lang', this.menu);
+    this.addOptions(this.menu);
     this.version = el('button', 'version', this.menu);
     this.hud = el('div', 'hud', root);
     this.pause = el('button', 'pause', this.hud);
+    this.quickSwitch = el('button', 'quick', this.hud);
     this.count = el('div', 'count', root);
     this.count.setAttribute('role', 'status');
     this.pauseVeil = el('div', 'veil', root);
     this.pauseTitle = el('h2', '', this.pauseVeil);
     this.resume = el('button', '', this.pauseVeil);
+    this.addOptions(this.pauseVeil);
     this.toMenu = el('button', '', this.pauseVeil);
     this.errorVeil = el('div', 'veil', root);
     this.errorBody = el('p', '', this.errorVeil);
@@ -63,6 +71,19 @@ export class Ui {
     this.rotateTitle.textContent = t.rotateTitle;
     this.rotateBody.textContent = t.rotateBody;
     this.reload.textContent = t.reload;
+  }
+
+  private addOptions(parent: HTMLElement): void {
+    const box = el('div', 'options', parent);
+    this.controls.push(el('button', '', box));
+    this.hand.push(el('button', '', box));
+  }
+
+  setOptions(t: Texts, buttons: boolean, leftHanded: boolean): void {
+    for (const b of this.controls) b.textContent = buttons ? t.controlsButtons : t.controlsSlide;
+    for (const b of this.hand) b.textContent = leftHanded ? t.jumpLeft : t.jumpRight;
+    this.quickSwitch.textContent = buttons ? 'B' : 'A';
+    this.quickSwitch.setAttribute('aria-label', t.switchControls);
   }
 
   showError(text: string | null): void {

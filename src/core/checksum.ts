@@ -1,4 +1,4 @@
-import type { SimState } from './simulation';
+import { PLAYER_KEYS, type SimState } from './simulation';
 
 const view = new DataView(new ArrayBuffer(8));
 
@@ -16,9 +16,7 @@ export function checksum(state: SimState): number {
   h = mix(h, state.seed);
   h = mix(h, state.rng);
   for (const p of state.players) {
-    h = mix(h, p.id);
-    h = mix(h, p.buttons);
-    h = mix(h, p.jumpPresses);
+    for (const key of PLAYER_KEYS) h = mix(h, p[key]);
   }
   return h;
 }

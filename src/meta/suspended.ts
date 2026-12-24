@@ -1,5 +1,5 @@
 import { RULES_VERSION } from '../core/config';
-import type { SimState } from '../core/simulation';
+import { PLAYER_KEYS, type SimState } from '../core/simulation';
 import type { TextStore } from './save';
 
 /** A run interrupted by the phone closing or reloading the page. */
@@ -29,7 +29,7 @@ export function restoreRun(store: () => TextStore, now: number): SimState | null
     const age = now - raw.at;
     const { tick, seed, rng, players } = raw.sim;
     const valid = [tick, seed, rng].every(Number.isInteger) && Array.isArray(players) && players.length > 0
-      && players.every((p) => [p.id, p.buttons, p.jumpPresses].every(Number.isInteger));
+      && players.every((p) => PLAYER_KEYS.every((key) => Number.isFinite(p[key])) && Number.isInteger(p.floor));
     return valid && age >= 0 && age < MAX_AGE_MS ? raw.sim : null;
   } catch {
     return null;

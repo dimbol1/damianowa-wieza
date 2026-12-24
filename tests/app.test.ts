@@ -27,9 +27,11 @@ describe('layout', () => {
 describe('save', () => {
   it('survives damaged, foreign and unavailable data', () => {
     for (const bad of [null, '', '{', 'null', '[]', '{"version":9}', '{"version":1,"lang":"xx"}'])
-      expect(parseSave(bad, 'pl')).toEqual({ version: 1, lang: 'pl' });
+      expect(parseSave(bad, 'pl')).toEqual({ version: 1, lang: 'pl', controls: 'slide', leftHanded: false });
     expect(loadSave(() => { throw new Error('blocked'); }, 'en').lang).toBe('en');
     expect(parseSave('{"version":1,"lang":"en"}', 'pl').lang).toBe('en');
+    const own = parseSave('{"version":1,"lang":"pl","controls":"buttons","leftHanded":true}', 'pl');
+    expect([own.controls, own.leftHanded]).toEqual(['buttons', true]);
   });
 });
 

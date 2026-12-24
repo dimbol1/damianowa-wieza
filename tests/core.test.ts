@@ -41,10 +41,25 @@ describe('simulation', () => {
     for (let i = 300; i < 600; i++) stepSim(half, inputsAt(i));
     expect(checksum(half)).toBe(checksum(whole));
   });
+  it('survives saving at any step of a varied run', () => {
+    const rng = new Rng(3);
+    const s = createSim(9, [0]);
+    let buttons = 0, highest = 0;
+    for (let i = 0; i < 6000; i++) {
+      if (i % 9 === 0) buttons = rng.int(8);
+      stepSim(s, [{ tick: i, playerId: 0, buttons }]);
+      highest = Math.max(highest, s.players[0]!.topFloor);
+      expect(checksum(loadSim(saveSim(s)))).toBe(checksum(s));
+    }
+    expect(highest).toBeGreaterThan(3);
+  });
+  it('matches a fixed reference, so any change of the rules is noticed', () => {
+    expect(checksum(run(42, 3600))).toBe(2224985084);
+  });
   it('keeps players independent and ignores inputs for another tick', () => {
     const s = createSim(1, [0, 1]);
     stepSim(s, [{ tick: 0, playerId: 1, buttons: 4 }, { tick: 5, playerId: 0, buttons: 4 }]);
-    expect(s.players.map((p) => p.jumpPresses)).toEqual([0, 1]);
+    expect(s.players.map((p) => p.vy > 0)).toEqual([false, true]);
   });
 });
 
