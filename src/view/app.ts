@@ -18,10 +18,12 @@ import { RunKeeper } from './runKeeper';
 import { Session, type Phase } from './session';
 import { Ui } from './ui';
 
-const VERSION = 'v0.2.2 · Etap 2';
+const VERSION = 'v0.2.3 · Etap 2';
 const KEEP_RUN_MS = 5000;
 /** Longer than this, a frame is visibly late. */
 const LATE_MS = 25;
+const SLOW_MS = 650;
+const SLOW_TEMPO = 0.35;
 /** The end screen ignores taps for a moment: they were meant as jumps. */
 const END_GUARD_MS = 400;
 const TOP_FLOOR = 9999;
@@ -54,6 +56,7 @@ export class App {
   /** Late frames of the current run, for diagnostics. */
   private late = 0;
   private worst = 0;
+  private slowLeft = 0;
   private graphicsLost = false;
   private resizeTimer = 0;
   private beeped = 0;
@@ -74,6 +77,10 @@ export class App {
   get texts(): Texts { return this.save.lang === 'pl' ? pl : en; }
   get reducedMotion(): boolean { return this.motion.matches; }
 
+  /** A short breath at the greatest moments: game time slows down, the result stays the same. */
+  slowMotion(): void {
+    if (!this.reducedMotion) this.slowLeft = SLOW_MS;
+  }
   /** Called by the game scene after a fall. */
   runEnded(): void {
     const run = this.runs.finish(Date.now());
@@ -86,7 +93,7 @@ export class App {
     if (this.session.phase !== 'over' || this.session.blocked || performance.now() - this.endedAt < END_GUARD_MS) return;
     this.audio.unlock();
     this.runs.again();
-    this.late = this.worst = 0;
+    this.late = this.worst = this.slowLeft = 0;
     this.session.again();
   }
   private play(startFloor: number): void {
@@ -94,7 +101,7 @@ export class App {
     this.audio.tone(110, 0.35, 'sawtooth', 440);
     this.input.release();
     this.runs.begin(startFloor);
-    this.late = this.worst = 0;
+    this.late = this.worst = this.slowLeft = 0;
     this.game.scene.stop('start').start('game');
     this.session.begin();
   }
@@ -140,7 +147,14 @@ export class App {
         this.worst = Math.max(this.worst, measured);
         if (measured > LATE_MS) this.late++;
       }
-      this.stepsThisFrame = session.frame(this.frameTime.next(measured));
+      let even = this.frameTime.next(measured);
+      if (this.slowLeft > 0 && session.phase === 'running' && measured < 100) {
+        this.slowLeft = Math.max(0, this.slowLeft - even);
+        // Slow at once, back to full speed gradually. The rules still see the same steps.
+        const back = 1 - this.slowLeft / SLOW_MS;
+        even *= SLOW_TEMPO + (1 - SLOW_TEMPO) * back * back;
+      }
+      this.stepsThisFrame = session.frame(even);
       this.lastFrame = now;
       // Phones may drop the page without any event, so a running game is also kept regularly.
       if (session.phase === 'running' && now - this.keptAt > KEEP_RUN_MS) { this.keptAt = now; this.runs.keep(Date.now()); }

@@ -66,7 +66,7 @@
 - Lista „Najlepsze wspinaczki” zaczyna się od nowa, bo stare powtórki nie pasują do nowych zasad. Trzy rekordy zostają.
 
 ## Napisy, kamera i płynność po uwagach Damiana (v0.2.2, zasady 5)
-- **Nazwy combo** (wybór Damiana, zastępują Iskra … Poza siecią, takie same w obu językach): 10 COMBO, 20 DOUBLE COMBO, 35 TRIPLE COMBO, 50 QUADRA COMBO, 75 PENTA COMBO, 100 INSANE COMBO!. Ostatni wraca co 50 pięter, żeby bardzo długie combo też było nagradzane.
+- **Nazwy combo** (wybór Damiana, zastępują Iskra … Poza siecią, takie same w obu językach): 10 COMBO, 20 DOUBLE COMBO, 35 TRIPLE COMBO, 50 QUADRA COMBO, 75 PENTA COMBO, 100 INSANE COMBO!. Najwyższy wraca co 50 pięter, żeby bardzo długie combo też było nagradzane.
 - **Combo a strefa:** combo to wielkie ciepłe litery na środku, za platformami. Strefa to zimna błękitna tabliczka z boku, na dole, z linią światła i niskim dźwiękiem. Błękit jest zarezerwowany dla stref. Nazwa wisi też pod pierwszym piętrem strefy.
 - Każdy próg dokłada coś: większe litery i mocniejsze uderzenie, echo (od 2), promienie (od 3), drżenie liter (od 4), iskry ze ścian (od 5). Po wejściu napis przygasa, żeby krawędzie znów były najjaśniejsze.
 - **Kamera:** 1 + **5,4** × piętro / (piętro + 350), było 3,8. Na 100. piętrze 2,2 zamiast 1,8 j./s, na 300. 3,5 zamiast 2,8. Początek prawie bez zmian.
@@ -76,3 +76,10 @@
   - numery pięter rysowały się od nowa w trakcie gry, a przy dużym combo częściej. Teraz to gotowe cyfry, a napisy combo też powstają przed grą;
   - wstrząs kamery na progach wyglądał jak przycięcie, więc drży tylko napis;
   - zapis przerwanej gry co 5 s zamiast co 2 s.
+
+## Najwyższe combo (v0.2.3, zasady 6)
+- Nowe progi: **150 JESTEŚ NIEMOŻLIWY!** i **200 JESTEŚ BOGIEM!** (po angielsku YOU ARE IMPOSSIBLE! / YOU ARE A GOD!). Damian doszedł do 209, więc oba są osiągalne. Co 50 pięter wraca teraz napis najwyższego progu, a nie INSANE.
+- Premia do skoku: +8 przy 150 (9 pięter) i +11 przy 200 (**10 pięter**). Test pilnuje, że postać nie wylatuje poza ekran, także po wybiciu od ściany.
+- **Zwolnienie czasu** (od progu 100, 0,65 s): spowalnia tylko tempo kroków, więc zasady, powtórka i wynik się nie zmieniają. Wyłączone przy ograniczonym ruchu.
+- **Świecąca ścieżka:** platformy użyte w combo zostają podświetlone, a na każdym progu przez wieżę przechodzi fala światła.
+- **Smugi światła** w tle od progu 50, **aura** wokół postaci od 150, **korona** od 200.

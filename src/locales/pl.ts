@@ -25,7 +25,7 @@ export const pl = {
   notSaved: 'Tryb testowy: wynik się nie liczy',
   zones: ['Ulica', 'Dachy', 'Ponad chmurami', 'Burza', 'Zorza', 'Orbita', 'Mgławica', 'Poza czasem'],
   zone: 'Strefa',
-  tiers: ['COMBO', 'DOUBLE COMBO', 'TRIPLE COMBO', 'QUADRA COMBO', 'PENTA COMBO', 'INSANE COMBO!'],
+  tiers: ['COMBO', 'DOUBLE COMBO', 'TRIPLE COMBO', 'QUADRA COMBO', 'PENTA COMBO', 'INSANE COMBO!', 'JESTEŚ NIEMOŻLIWY!', 'JESTEŚ BOGIEM!'],
   records: 'Rekordy',
   bestRuns: 'Najlepsze wspinaczki',
   noRuns: 'Tu pojawią się Twoje wspinaczki.',

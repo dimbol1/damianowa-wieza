@@ -150,8 +150,8 @@ describe('camera and falling', () => {
 describe('climbing', () => {
   it('a longer combo lifts a running player higher, but not a standing one', () => {
     const floors = (vx: number, tier: number) => Math.floor(jumpSpeed(vx, tier) ** 2 / (2 * MOVE.gravity) / TOWER.floorGap);
-    expect([0, 1, 2, 3, 4, 5, 6].map((t) => floors(MOVE.maxSpeed, t))).toEqual([5, 6, 6, 7, 7, 7, 8]);
-    expect(jumpSpeed(0, 6)).toBe(jumpSpeed(0));
+    expect([0, 1, 2, 3, 4, 5, 6, 7, 8].map((t) => floors(MOVE.maxSpeed, t))).toEqual([5, 6, 6, 7, 7, 7, 8, 9, 10]);
+    expect(jumpSpeed(0, 8)).toBe(jumpSpeed(0));
   });
   describe('kick off the wall', () => {
     const atWall = { x: TOWER.width - BODY.half - 0.05, y: 21, vx: 10, vy: -3, floor: AIR, cameraY: 10, lastFloor: 5 };
@@ -180,7 +180,7 @@ describe('climbing', () => {
   });
   it('the highest combo jump with a kick stays on screen', () => {
     for (const kickAt of [0, 6, 15, 30, 45]) {
-      const { p, step } = start({ vx: 12, x: 5, floor: REST_EVERY, y: floorY(REST_EVERY), cameraY: floorY(REST_EVERY) - CAMERA.rest, comboFloors: 100, comboJumps: 20, comboTicks: 180, lastFloor: REST_EVERY });
+      const { p, step } = start({ vx: 12, x: 5, floor: REST_EVERY, y: floorY(REST_EVERY), cameraY: floorY(REST_EVERY) - CAMERA.rest, comboFloors: 300, comboJumps: 20, comboTicks: 180, lastFloor: REST_EVERY });
       step(Jump);
       for (let i = 0; i < 90 && p.floor === AIR; i++) {
         if (i === kickAt) p.wallTicks = 5;

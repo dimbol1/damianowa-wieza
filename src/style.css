@@ -98,3 +98,5 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
 .combo[data-tier='4'] { color: #d99bff; }
 .combo[data-tier='5'] { color: #ffc46b; }
 .combo[data-tier='6'] { color: #ffffff; }
+.combo[data-tier='7'] { color: #7dffa8; }
+.combo[data-tier='8'] { color: #ffe27a; }

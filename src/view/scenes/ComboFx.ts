@@ -108,7 +108,7 @@ export class ComboFx {
       for (const e of this.edges) e.setFillStyle(color);
       if (tier) for (const s of [this.ring, ...this.sparks]) s.setTint(color);
     }
-    for (const e of this.edges) e.setAlpha(tier ? 0.72 : 0.6).setScale((tier ? 1.8 + tier * 0.3 : 1) + this.pulse * 3, 1);
+    for (const e of this.edges) e.setAlpha(tier ? 0.72 : 0.6).setScale((tier ? 1.8 + Math.min(6, tier) * 0.3 : 1) + this.pulse * 3, 1);
     this.ring.setVisible(this.ringLeft > 0);
     if (this.ringLeft > 0) {
       const age = 1 - this.ringLeft / RING_LIFE;

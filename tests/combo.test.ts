@@ -33,7 +33,7 @@ describe('combo', () => {
     expect([p.bonus, p.bestCombo]).toEqual([0, 0]);
   });
   it('knows its thresholds', () => {
-    expect([0, 9, 10, 20, 34, 35, 50, 75, 99, 100, 500].map(comboTier)).toEqual([0, 0, 1, 2, 2, 3, 4, 5, 5, 6, 6]);
+    expect([0, 9, 10, 20, 34, 35, 50, 75, 99, 100, 150, 199, 200, 500].map(comboTier)).toEqual([0, 0, 1, 2, 2, 3, 4, 5, 5, 6, 7, 7, 8, 8]);
   });
 });
 

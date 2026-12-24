@@ -51,7 +51,7 @@ export class Hero {
     this.stretchV = 5;
     const speed = Math.abs(p.vx);
     if (this.calm || speed < 2.5) return;
-    const flips = (speed > 10 ? 2 : 1) + (tier >= 5 ? 2 : tier >= 2 ? 1 : 0);
+    const flips = (speed > 10 ? 2 : 1) + (tier >= 7 ? 3 : tier >= 5 ? 2 : tier >= 2 ? 1 : 0);
     this.spin.start(Math.sign(p.vx) * flips, (p.vy / MOVE.gravity) * 1.15, 1);
   }
   /** A backflip away from the wall. */

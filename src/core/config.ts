@@ -1,5 +1,5 @@
 /** All gameplay tuning lives here. Units: j. (tower units), seconds. */
-export const RULES_VERSION = 5;
+export const RULES_VERSION = 6;
 export const STEP_HZ = 60;
 export const STEP_S = 1 / STEP_HZ;
 /** Longer gaps pause the game instead of being caught up. */
@@ -74,9 +74,9 @@ export const COMBO = {
   timeS: 3,
   /** Shorter combos give nothing. */
   minJumps: 2,
-  tiers: [10, 20, 35, 50, 75, 100],
+  tiers: [10, 20, 35, 50, 75, 100, 150, 200],
   /** Extra take-off speed at full running speed, below the first threshold and then for each one. */
-  jumpBonus: [0, 1, 2.2, 3.4, 4.4, 5.3, 6],
+  jumpBonus: [0, 1, 2.2, 3.4, 4.4, 5.3, 6, 8, 11],
 } as const;
 
 /** A jump off the wall in the air. Once per flight, only while a combo of the first threshold lights the walls. */
