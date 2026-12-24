@@ -3,6 +3,20 @@ import type { RunResult } from '../core/combo';
 export type Lang = 'pl' | 'en';
 /** Scheme A: sliding thumb. Scheme B: direction buttons. */
 export type Controls = 'slide' | 'buttons';
+export interface Settings {
+  music: boolean;
+  effects: boolean;
+  shake: boolean;
+  /** null: as the phone is set. */
+  flashes: boolean | null;
+  calm: boolean | null;
+  quality: 'auto' | 'low' | 'medium' | 'high';
+  /** What the automatic choice came to last time. */
+  measured: 'low' | 'medium' | 'high' | null;
+}
+export const DEFAULT_SETTINGS: Settings = { music: true, effects: true, shake: true, flashes: null, calm: null, quality: 'auto', measured: null };
+const LEVELS: readonly unknown[] = ['low', 'medium', 'high'];
+
 export interface SaveData {
   version: 1;
   lang: Lang;
@@ -10,6 +24,7 @@ export interface SaveData {
   leftHanded: boolean;
   /** Three separate records, not one best run. */
   records: RunResult;
+  settings: Settings;
 }
 export interface TextStore {
   getItem(key: string): string | null;
@@ -25,8 +40,17 @@ export function betterRecords(a: RunResult, b: Partial<RunResult> | null | undef
   return { score: Math.max(a.score, count(b?.score)), floor: Math.max(a.floor, count(b?.floor)), combo: Math.max(a.combo, count(b?.combo)) };
 }
 
+function parseSettings(raw: Partial<Settings> | null | undefined): Settings {
+  const s = { ...DEFAULT_SETTINGS };
+  if (!raw || typeof raw !== 'object') return s;
+  for (const key of ['music', 'effects', 'shake', 'flashes', 'calm'] as const) if (typeof raw[key] === 'boolean') s[key] = raw[key];
+  if (LEVELS.includes(raw.quality)) s.quality = raw.quality!;
+  if (LEVELS.includes(raw.measured)) s.measured = raw.measured!;
+  return s;
+}
+
 export function parseSave(text: string | null, fallbackLang: Lang): SaveData {
-  const clean: SaveData = { version: 1, lang: fallbackLang, controls: 'slide', leftHanded: false, records: { score: 0, floor: 0, combo: 0 } };
+  const clean: SaveData = { version: 1, lang: fallbackLang, controls: 'slide', leftHanded: false, records: { score: 0, floor: 0, combo: 0 }, settings: { ...DEFAULT_SETTINGS } };
   if (!text) return clean;
   try {
     const raw = JSON.parse(text) as Partial<SaveData> | null;
@@ -35,6 +59,7 @@ export function parseSave(text: string | null, fallbackLang: Lang): SaveData {
     if (raw.controls === 'buttons') clean.controls = 'buttons';
     if (raw.leftHanded === true) clean.leftHanded = true;
     clean.records = betterRecords(clean.records, raw.records);
+    clean.settings = parseSettings(raw.settings);
   } catch {
     // Damaged data: start clean rather than crash.
   }

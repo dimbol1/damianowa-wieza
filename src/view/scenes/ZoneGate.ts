@@ -3,8 +3,9 @@ import { TOWER, VIEW_HEIGHT, ZONES } from '../../core/config';
 import { floorY, zoneIndex } from '../../core/tower';
 import type { Texts } from '../../locales/pl';
 import { bake } from '../art/bake';
-import { drawBeam, drawCurtain, drawSpark, drawZoneName, drawZoneTower, ZONE_NAME, ZONE_TOWER, type LetterBox } from '../art/zoneArt';
+import { drawZoneName, drawZoneTower, ZONE_NAME, ZONE_TOWER, type LetterBox } from '../art/zoneArt';
 import type { Layout } from '../layout';
+import type { FlashGuard } from '../scenery/flash';
 
 /** Steps: the whole show, one letter jumping into place, the giant name, the light on the walls. */
 const SHOW = 190;
@@ -51,8 +52,12 @@ export class ZoneGate {
   private hitX = TOWER.width / 2;
   /** Goes down softly while a combo title needs the middle of the screen. */
   private room = 1;
+  private readonly count: number;
+  /** 1 when this gate may flash, less when there were too many flashes or the player turned them off. */
+  bright = 1;
 
-  constructor(scene: Phaser.Scene, private readonly layout: Layout, texts: Texts, private readonly calm: boolean) {
+  constructor(scene: Phaser.Scene, private readonly layout: Layout, texts: Texts, private readonly calm: boolean, private readonly guard: FlashGuard, particles: number) {
+    this.count = Math.round(SPARKS * particles);
     const { unit: u, tower } = layout, x = tower.x + tower.width / 2;
     for (let zone = 1; zone < ZONES.length; zone++) {
       const name = texts.zones[zone]!;
@@ -64,18 +69,15 @@ export class ZoneGate {
       boxes.forEach((b, i) => texture.add(String(i), 0, b.left, 0, b.width, Math.round(ZONE_NAME.height * u)));
       this.boxes.push(boxes);
     }
-    bake(scene, 'zone-curtain', 64, 256, (c) => drawCurtain(c, 64, 256));
-    bake(scene, 'zone-beam', 256, 32, (c) => drawBeam(c, 256, 32));
-    bake(scene, 'zone-spark', 0.5 * u, 0.5 * u, (c) => drawSpark(c, 0.5 * u));
-    const light = (key: string): Image => scene.add.image(x, 0, key).setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
-    this.curtain = light('zone-curtain').setOrigin(0.5, 1);
+    const light = (key: string, frame?: string): Image => scene.add.image(x, 0, key, frame).setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
+    this.curtain = light('light', 'curtain').setOrigin(0.5, 1);
     this.giant = light('zone-tower-1').setOrigin(0.5, 1).setScale(1 / GIANT_DETAIL);
     const most = Math.max(...this.boxes.map((b) => b.length));
     for (let i = 0; i < most; i++) this.letters.push(scene.add.image(x, 0, 'zone-1', '0').setVisible(false));
     for (let i = 0; i < most; i++) this.flashes.push(light('zone-1'));
-    for (let i = 0; i < 2; i++) this.beams.push(light('zone-beam'));
-    for (const edge of [tower.x, tower.x + tower.width]) this.pillars.push(light('zone-beam').setX(edge).setRotation(Math.PI / 2));
-    for (let i = 0; i < SPARKS; i++) this.sparks.push(light('zone-spark'));
+    for (let i = 0; i < 2; i++) this.beams.push(light('light', 'cold-beam'));
+    for (const edge of [tower.x, tower.x + tower.width]) this.pillars.push(light('light', 'cold-beam').setX(edge).setRotation(Math.PI / 2));
+    for (let i = 0; i < this.count; i++) this.sparks.push(light('light', 'cold-spark'));
   }
 
   /** `y`: feet of the player. Gates below are already lit, for example after a training start. */
@@ -95,6 +97,8 @@ export class ZoneGate {
     this.show(++this.lit);
     this.t = 0;
     this.hitX = x;
+    // The wave and the light on the walls are one flash.
+    this.bright = this.guard.allow() ? 1 : 0.25;
     if (!this.calm) this.burst(floorY(next) - 0.5);
     return this.boxes[this.lit]!.length;
   }
@@ -136,7 +140,7 @@ export class ZoneGate {
       const swing = (i % 2 ? 1 : -1) * 0.3 * (1 - k) ** 2;
       image.setAlpha(alpha).setScale(size).setRotation(swing);
       const flash = Math.max(0, 1 - at / 34);
-      if (flash > 0) this.letter(this.flashes[i]!, i, y).setAlpha(flash * 0.9).setScale(size * (1 + (1 - flash) * 0.18)).setRotation(swing);
+      if (flash > 0) this.letter(this.flashes[i]!, i, y).setAlpha(flash * 0.9 * this.bright).setScale(size * (1 + (1 - flash) * 0.18)).setRotation(swing);
     });
 
     // The wave: two lines of light run from the place of the hit to both walls, then stay as a frame.
@@ -148,8 +152,8 @@ export class ZoneGate {
     const bottom = y + 0.76 * u, room = bottom - play.y + u;
     if (t < RISE) {
       const k = t / RISE, up = 1 - (1 - k) ** 3;
-      this.curtain.setVisible(true).setY(bottom).setDisplaySize(tower.width, Math.max(1, room * up)).setAlpha(1 - k);
-      for (const p of this.pillars) p.setVisible(true).setY(bottom - (room * up) / 2).setDisplaySize(Math.max(1, room * up), 2.2 * u).setAlpha((1 - k) * 0.95);
+      this.curtain.setVisible(true).setY(bottom).setDisplaySize(tower.width, Math.max(1, room * up)).setAlpha((1 - k) * this.bright);
+      for (const p of this.pillars) p.setVisible(true).setY(bottom - (room * up) / 2).setDisplaySize(Math.max(1, room * up), 2.2 * u).setAlpha((1 - k) * 0.95 * this.bright);
     }
   }
 
@@ -186,7 +190,7 @@ export class ZoneGate {
 
   /** Splinters of light: most fly up from the hit, the rest all along the gate. */
   private burst(y: number): void {
-    const count = Math.min(SPARKS, 34 + this.lit * 5);
+    const count = Math.min(this.count, 34 + this.lit * 5);
     for (let i = 0; i < count; i++) {
       const near = i % 3 !== 0, side = Math.random() * 2 - 1;
       this.data.set([near ? this.hitX + side : Math.random() * TOWER.width, y, side * (near ? 11 : 3), 8 + Math.random() * 15, SPARK_LIFE * (0.6 + Math.random() * 0.4)], i * 5);
@@ -204,7 +208,7 @@ export class ZoneGate {
     }
   }
   private drawSparks(toX: (x: number) => number, toY: (y: number) => number): void {
-    for (let i = 0; i < SPARKS; i++) {
+    for (let i = 0; i < this.count; i++) {
       const left = this.data[i * 5 + 4]!, spark = this.sparks[i]!.setVisible(left > 0);
       if (left > 0) spark.setPosition(toX(this.data[i * 5]!), toY(this.data[i * 5 + 1]!)).setAlpha(left / SPARK_LIFE).setScale(0.6 + (left / SPARK_LIFE) * 0.7);
     }

@@ -1,0 +1,70 @@
+import type Phaser from 'phaser';
+import { bakeAtlas, type Drawing } from './atlas';
+import { gradient, type Ctx } from './paint';
+import { drawRays } from './titleArt';
+import { drawBeam, drawCurtain, drawSpark } from './zoneArt';
+
+/** Big soft lights are drawn at a part of their size: nobody can see the difference. */
+export const SOFT = 0.4;
+/** Sizes in tower units, for those who scale them. */
+export const RAYS = 12, RING = 6, GLOW_SIZE = 6;
+
+function radial(c: Ctx, size: number, stops: readonly (readonly [number, number])[]): void {
+  const m = size / 2, g = c.createRadialGradient(m, m, 0, m, m, m);
+  for (const [at, a] of stops) g.addColorStop(at, `rgba(255,255,255,${a})`);
+  c.fillStyle = g;
+  c.fillRect(0, 0, size, size);
+}
+
+/** All additive lights in one texture. White ones are tinted by those who use them. */
+export function bakeLights(scene: Phaser.Scene, u: number): void {
+  const list: Drawing[] = [];
+  const add = (name: string, width: number, height: number, draw: (c: Ctx) => void, inset = 0) => list.push({ name, width, height, draw, inset });
+  const spark = 0.5 * u, ring = RING * u * 0.5, rays = RAYS * u * SOFT, soft = GLOW_SIZE * u * SOFT;
+  add('spark', spark, spark, (c) => radial(c, spark, [[0, 1], [0.3, 0.7], [1, 0]]));
+  add('cold-spark', spark, spark, (c) => drawSpark(c, spark));
+  add('glow', soft, soft, (c) => radial(c, soft, [[0, 0.9], [0.25, 0.45], [0.6, 0.12], [1, 0]]));
+  add('ring', ring, ring, (c) => {
+    c.strokeStyle = c.shadowColor = '#ffffff';
+    c.lineWidth = u * 0.09;
+    c.shadowBlur = u * 0.2;
+    c.beginPath();
+    c.arc(ring / 2, ring / 2, ring / 2 - u * 0.25, 0, Math.PI * 2);
+    c.stroke();
+  });
+  add('lit', 100, 60, (c) => { c.scale(1, 0.6); radial(c, 100, [[0, 0.95], [0.45, 0.4], [1, 0]]); });
+  add('streak', Math.max(3, 0.14 * u), 2 * u, (c) => {
+    c.fillStyle = gradient(c, 0, 0, 0, 2 * u, [[0, 'rgba(255,255,255,0)'], [0.8, 'rgba(255,255,255,.9)'], [1, 'rgba(255,255,255,0)']]);
+    c.fillRect(0, 0, u, 2 * u);
+  });
+  // A piece of the trail: even along, soft across.
+  add('ribbon', 16, 32, (c) => {
+    for (let y = 0; y < 32; y++) {
+      const off = Math.abs(y - 15.5) / 16;
+      c.fillStyle = `rgba(255,255,255,${Math.min(1, Math.max(0, 1 - off * 1.9) * 0.9 + 0.35 * (1 - off) ** 2).toFixed(3)})`;
+      c.fillRect(0, y, 16, 1);
+    }
+  }, 1);
+  // A tube of light seen from its side: soft on both sides, even along.
+  add('edge', 32, 16, (c) => {
+    for (let x = 0; x < 32; x++) {
+      const off = Math.abs(x - 15.5) / 16;
+      c.fillStyle = `rgba(255,255,255,${Math.min(1, (off < 0.2 ? 1 : 0) + 0.6 * (1 - off) ** 2).toFixed(3)})`;
+      c.fillRect(x, 0, 1, 16);
+    }
+  }, 1);
+  add('rays', rays, rays, (c) => drawRays(c, rays));
+  add('curtain', 64, 256, (c) => drawCurtain(c, 64, 256));
+  add('cold-beam', 256, 32, (c) => drawBeam(c, 256, 32));
+  // Light at the side of the screen, strongest at its left edge.
+  add('side', 48, 64, (c) => { c.fillStyle = gradient(c, 0, 0, 48, 0, [[0, 'rgba(255,255,255,.8)'], [0.3, 'rgba(255,255,255,.3)'], [1, 'rgba(255,255,255,0)']]); c.fillRect(0, 0, 48, 64); }, 1);
+  // A searchlight, from the lamp at the bottom upwards.
+  add('beam', 96, 256, (c) => {
+    for (let y = 0; y < 256; y++) {
+      const half = 5 + 42 * (1 - y / 256), a = (y / 256) ** 1.2 * 0.75;
+      c.fillStyle = gradient(c, 48 - half, 0, 48 + half, 0, [[0, 'rgba(255,255,255,0)'], [0.5, `rgba(255,255,255,${a})`], [1, 'rgba(255,255,255,0)']]);
+      c.fillRect(48 - half, y, half * 2, 1);
+    }
+  });
+  bakeAtlas(scene, 'light', list);
+}

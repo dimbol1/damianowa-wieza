@@ -1,8 +1,8 @@
 import type Phaser from 'phaser';
 import { Button } from '../../core/input';
 import type { App } from '../app';
-import { bake } from '../art/bake';
-import { drawPad, type PadIcon } from '../art/gameArt';
+import { PADS } from '../art/baseArt';
+import type { PadIcon } from '../art/gameArt';
 import { padLayout } from '../padLayout';
 
 const IDLE = 0.3, PRESSED = 0.85;
@@ -12,11 +12,7 @@ export class ControlsOverlay {
   private readonly icons = {} as Record<PadIcon, Phaser.GameObjects.Image>;
 
   constructor(scene: Phaser.Scene, private readonly app: App) {
-    const size = padLayout(app.view, false).radius * 2;
-    for (const icon of ['ring', 'left', 'right', 'jump', 'knob'] as const) {
-      bake(scene, `pad-${icon}`, size, size, (c) => drawPad(c, size, icon));
-      this.icons[icon] = scene.add.image(0, 0, `pad-${icon}`);
-    }
+    for (const icon of PADS) this.icons[icon] = scene.add.image(0, 0, 'base', `pad-${icon}`);
   }
 
   draw(buttons: number): void {

@@ -96,3 +96,32 @@
 - Odrzucone: litery rozciągnięte w górę (nieczytelne) i nazwa czekająca przy dolnej krawędzi (nakładała się na neon).
 - Każda litera rozbłyska raz, nic nie miga. Wszystko jest za platformami. Gdy trwa napis combo, neon przygasa do 30%. Przy ograniczonym ruchu nazwa tylko się rozjaśnia.
 - Dźwięk: głębokie uderzenie, zimny dzwonek na każdą literę i długi akord.
+
+## Etap 3: wzorzec wizualny (v0.3.0, zasady bez zmian)
+**Reżyser scenerii**
+- `scenery/director.ts` nie zna Phasera: dostaje piętro i próg combo, zwraca kolory, 4 miejsca na warstwy, drobinki i miks muzyki. Dlatego da się go testować. Strefy to dane w `scenery/zones.ts`.
+- Warstwa zawsze gaśnie, jest podmieniana w ciemności i wraca, więc nigdy nie ma ich więcej niż 4. W przejściu między strefami zmieniają się po kolei, razem 4 s.
+- Świat zależy od najwyższego piętra, więc spadanie go nie cofa. Zmiana wewnątrz strefy co 9-16 pięter. Powyżej 119 Dachy powtarzają układy co 43 piętra, razem z rozbłyskiem miasta.
+- Wieża jest teraz ażurowa: miasto widać przez ciemne szkło, które przygasza każde tło. Krawędź platformy ma ten sam kolor w każdej strefie.
+
+**Obraz**
+- Prawie wszystko z przodu jest w dwóch atlasach (`base` i `light`), bo iPhone ładuje jedną teksturę na raz. Draw calls w szczycie: z 37 do 16.
+- Wyłączone wygładzanie całego ekranu (`antialiasGL`): każda grafika ma miękkie brzegi, a telefon oszczędza pracę przy każdej klatce.
+- Zielony próg 150 jest teraz limonkowy. Miętowy na fioletowym tle wyglądał jak błękit, a błękit należy do bram.
+- Napisy combo mają najwyżej 80% jasności, żeby krawędzie platform wygrywały.
+
+**Bohater**
+- Szkielet z 10 kątów (`hero/poses.ts`), pozy łączą się płynnie. Kolizje go nie znają.
+- Kolejne loty mają różne figury: kulka, gwiazda, skłon, od wyższych progów śruba. Skok z miejsca kończy się piruetem.
+- Ślad to wstęga po prawdziwej drodze szyi, więc fikołek rysuje pętlę. Od progu 35 dochodzi druga, od stóp.
+- Papieros: pali podczas 3-2-1 i dopóki gracz nic nie naciśnie. Pierwszy ruch działa od razu, pet leci osobno.
+
+**Dźwięk**
+- Pętle powstają raz, w tle ekranu startowego (`OfflineAudioContext`). W trakcie gry zmienia się tylko głośność warstw.
+- Skok wchodzi coraz wyżej po gamie muzyki, więc nigdy nie fałszuje.
+
+**Jakość i ustawienia**
+- Poziomy: niski (1,1×, 2 warstwy, 35% cząsteczek), średni (1,5×, 3, 50%), wysoki (2×, 4, 100%). Zmiana tylko między grami albo ręcznie.
+- Automat ocenia ostatnie 900 klatek. Schodzi o poziom, gdy ponad 4% klatek jest spóźnionych, i wraca, jeśli to nie pomogło (tryb oszczędzania energii daje 30 FPS niezależnie od grafiki).
+- Limit 3 błysków na sekundę pilnuje `scenery/flash.ts`. Odmówiony efekt gra dalej, ale bez rozbłysku.
+- Wstrząs przesuwa tylko tło i litery. Platformy nigdy nie drgają, bo wyglądało to jak przycięcie.

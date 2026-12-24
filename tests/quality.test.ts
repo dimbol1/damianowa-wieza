@@ -1,0 +1,60 @@
+import { expect, it } from 'vitest';
+import { parseSave } from '../src/meta/save';
+import { pack } from '../src/view/art/atlas';
+import { firstLevel, QualityTuner } from '../src/view/quality';
+
+const feed = (t: QualityTuner, usual: number, lateEvery: number, late = 50) => { for (let i = 1; i <= 900; i++) t.add(lateEvery && i % lateEvery === 0 ? late : usual); };
+
+it('a smooth phone stays on its level, also with a late frame from time to time', () => {
+  const t = new QualityTuner('high');
+  feed(t, 16.7, 300); // about what an iPhone 16 Pro shows
+  expect(t.decide()).toBe(false);
+  expect(t.level).toBe('high');
+});
+it('goes down one level per run while it helps', () => {
+  const t = new QualityTuner('high');
+  feed(t, 16.7, 8);
+  expect([t.decide(), t.level]).toEqual([true, 'medium']);
+  feed(t, 16.7, 100);
+  expect([t.decide(), t.level]).toEqual([false, 'medium']);
+});
+it('goes back up for good when a lower level did not help: power saving mode', () => {
+  const t = new QualityTuner('high');
+  feed(t, 33.3, 0);
+  t.decide();
+  expect(t.level).toBe('medium');
+  feed(t, 33.3, 0);
+  t.decide();
+  expect(t.level).toBe('high');
+  feed(t, 33.3, 0);
+  expect(t.decide()).toBe(false);
+});
+it('does not judge from a few frames', () => {
+  const t = new QualityTuner('high');
+  for (let i = 0; i < 500; i++) t.add(60);
+  expect(t.decide()).toBe(false);
+});
+it('starts low only on phones known to be weak', () => {
+  expect(firstLevel(6, undefined)).toBe('high');
+  expect(firstLevel(8, 2)).toBe('low');
+  expect(firstLevel(4, 3)).toBe('medium');
+});
+
+it('settings survive a save, old saves and nonsense give the defaults', () => {
+  const old = parseSave('{"version":1,"records":{"score":10,"floor":1,"combo":0}}', 'pl');
+  expect(old.settings).toEqual({ music: true, effects: true, shake: true, flashes: null, calm: null, quality: 'auto', measured: null });
+  expect(old.records.score).toBe(10);
+  const own = parseSave('{"version":1,"settings":{"music":false,"calm":true,"quality":"low","measured":"huge","shake":7}}', 'pl').settings;
+  expect(own).toEqual({ music: false, effects: true, shake: true, flashes: null, calm: true, quality: 'low', measured: null });
+});
+
+it('pictures in an atlas never overlap', () => {
+  const draw = () => undefined;
+  const { width, height, placed } = pack(Array.from({ length: 60 }, (_, i) => ({ name: String(i), width: 20 + ((i * 37) % 300), height: 10 + ((i * 53) % 90), draw })));
+  placed.forEach((a, i) => {
+    expect(a.x + a.width).toBeLessThanOrEqual(width);
+    expect(a.y + a.height).toBeLessThanOrEqual(height);
+    for (const b of placed.slice(i + 1))
+      expect(a.x + a.width < b.x || b.x + b.width < a.x || a.y + a.height < b.y || b.y + b.height < a.y).toBe(true);
+  });
+});

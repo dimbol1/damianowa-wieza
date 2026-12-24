@@ -37,6 +37,17 @@ export const pl = {
   back: 'Wróć',
   devStart: 'Start od piętra…',
   devPrompt: 'Od którego piętra zacząć? Wynik się nie zapisze.',
+  settings: 'Ustawienia',
+  on: 'wł.',
+  off: 'wył.',
+  music: 'Muzyka',
+  effects: 'Efekty',
+  shake: 'Wstrząsy',
+  flashes: 'Błyski',
+  calm: 'Ograniczony ruch',
+  quality: 'Jakość obrazu',
+  levels: { auto: 'automatyczna', low: 'niska', medium: 'średnia', high: 'wysoka' },
+  qualityHint: 'Jakość nie zmienia rozgrywki. Nie słychać dźwięku? Wyłącz tryb cichy telefonu.',
   noWebgl: 'Ta przeglądarka nie obsługuje WebGL, więc gra się nie uruchomi.',
 };
 export type Texts = typeof pl;

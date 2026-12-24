@@ -28,7 +28,7 @@ describe('layout', () => {
 describe('save', () => {
   it('survives damaged, foreign and unavailable data', () => {
     for (const bad of [null, '', '{', 'null', '[]', '{"version":9}', '{"version":1,"lang":"xx"}'])
-      expect(parseSave(bad, 'pl')).toEqual({ version: 1, lang: 'pl', controls: 'slide', leftHanded: false, records: { score: 0, floor: 0, combo: 0 } });
+      expect(parseSave(bad, 'pl')).toMatchObject({ version: 1, lang: 'pl', controls: 'slide', leftHanded: false, records: { score: 0, floor: 0, combo: 0 } });
     expect(loadSave(() => { throw new Error('blocked'); }, 'en').lang).toBe('en');
     expect(parseSave('{"version":1,"lang":"en"}', 'pl').lang).toBe('en');
     expect(parseSave('{"version":1,"records":{"score":120,"floor":-4,"combo":"x"}}', 'pl').records).toEqual({ score: 120, floor: 0, combo: 0 });
@@ -39,6 +39,6 @@ describe('save', () => {
 
 it('both languages have every text', () => {
   expect(Object.keys(en).sort()).toEqual(Object.keys(pl).sort());
-  for (const v of [...Object.values(en), ...Object.values(pl)].flat()) expect(v.length).toBeGreaterThan(0);
+  for (const v of [en, pl].flatMap((t) => [...Object.values(t), ...Object.values(t.levels)]).flat().filter((v) => v !== en.levels && v !== pl.levels) as string[]) expect(v.length).toBeGreaterThan(0);
   for (const t of [en, pl]) expect([t.zones.length, t.tiers.length]).toEqual([ZONES.length, COMBO.tiers.length]);
 });

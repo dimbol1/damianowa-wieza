@@ -1,13 +1,16 @@
 import Phaser from 'phaser';
 import type { Texts } from '../../locales/pl';
 import { bake } from '../art/bake';
-import { COMBO_TITLE, drawComboTitle, drawRays } from '../art/titleArt';
+import { COMBO_TITLE, drawComboTitle } from '../art/titleArt';
 import type { Layout } from '../layout';
 import { TIER_COLORS } from '../palette';
-import { bakeGlyphs, Glyphs, type GlyphFont } from './Glyphs';
+import { Glyphs, type GlyphFont } from './Glyphs';
+import { SOFT } from '../art/lightArt';
 
 const ECHOES = 4;
 const BONUS_STEPS = 75;
+/** Even at the entrance the letters stay dimmer than the edges to land on. */
+const PEAK = 0.8;
 
 /** Combo news: huge warm letters in the middle, behind the platforms. Names of zones are cold and live in ZoneGate. */
 export class Announcer {
@@ -20,16 +23,13 @@ export class Announcer {
   private steps = 0;
   private bonusT = BONUS_STEPS;
 
-  constructor(scene: Phaser.Scene, private readonly layout: Layout, texts: Texts, private readonly calm: boolean) {
+  constructor(scene: Phaser.Scene, private readonly layout: Layout, texts: Texts, font: GlyphFont, private readonly calm: boolean, private readonly shake: boolean) {
     const { unit: u, play } = layout;
     texts.tiers.forEach((text, i) =>
       bake(scene, `combo-${i + 1}`, COMBO_TITLE.width * u, COMBO_TITLE.height * u, (c) => drawComboTitle(c, u, i + 1, text)));
-    bake(scene, 'rays', 12 * u, 12 * u, (c) => drawRays(c, 12 * u));
-    const font: GlyphFont = { key: 'big-', css: '400 $px "Tilt Neon"', size: 1.7 * u, color: '#ffffff', glow: 0.3 * u };
-    bakeGlyphs(scene, font);
 
     const x = play.x + play.width / 2, y = play.y + 6 * u;
-    this.rays = scene.add.image(x, y, 'rays').setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
+    this.rays = scene.add.image(x, y, 'light', 'rays').setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
     for (let i = 0; i < ECHOES; i++) this.echoes.push(scene.add.image(x, y, 'combo-1').setBlendMode(Phaser.BlendModes.ADD).setVisible(false));
     this.title = scene.add.image(x, y, 'combo-1').setVisible(false);
     this.bonus = new Glyphs(scene, font, 9);
@@ -80,11 +80,11 @@ export class Announcer {
     // The letters slam in from the front, harder with every threshold.
     const slam = calm ? 1 : 1 + (1 - arrive) * (1 - arrive) * (0.5 + tier * 0.35);
     // After the entrance they step back, so the edges to land on are again the brightest.
-    const calmDown = 1 - 0.45 * Math.min(1, Math.max(0, (t - 26) / 14));
+    const calmDown = PEAK - 0.36 * Math.min(1, Math.max(0, (t - 26) / 14));
     const beat = !calm && tier >= 5 ? 1 + 0.05 * Math.sin(t * 0.32) : 1;
-    const shiver = !calm && tier >= 4 && t < 34 ? (1 - t / 34) * (tier - 3) * 0.022 : 0;
+    const shiver = !calm && this.shake && tier >= 4 && t < 34 ? (1 - t / 34) * (tier - 3) * 0.022 : 0;
     this.title.setScale(slam * beat).setRotation(Math.sin(t * 1.7) * shiver).setAlpha(arrive * fade * calmDown);
-    if (tier >= 3) this.rays.setRotation(calm ? 0 : t * 0.012).setScale(0.75 + tier * 0.12).setAlpha(arrive * fade * calmDown * (0.1 + tier * 0.06));
+    if (tier >= 3) this.rays.setRotation(calm ? 0 : t * 0.012).setScale((0.75 + tier * 0.12) / SOFT).setAlpha(arrive * fade * calmDown * (0.1 + tier * 0.06));
     if (calm) return;
     for (let i = 0; i < Math.min(ECHOES, tier - 1); i++) {
       const age = (t - 9 - i * 7) / 26;

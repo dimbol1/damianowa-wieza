@@ -1,5 +1,4 @@
 import Phaser from 'phaser';
-import { bake } from '../art/bake';
 
 const WAVE_SPEED = 0.55;
 const WAVE_WIDTH = 2.6;
@@ -16,20 +15,9 @@ export class PlatformLights {
   private foreign = false;
 
   constructor(scene: Phaser.Scene, slots: number, private readonly unit: number, private readonly calm: boolean) {
-    const w = 4 * unit, h = 2.4 * unit;
-    bake(scene, 'lit', w, h, (c) => {
-      // A soft bar: bright in the middle line, gone at every side.
-      c.scale(w / 100, h / 100);
-      const g = c.createRadialGradient(50, 50, 0, 50, 50, 50);
-      g.addColorStop(0, 'rgba(255,255,255,.95)');
-      g.addColorStop(0.45, 'rgba(255,255,255,.4)');
-      g.addColorStop(1, 'rgba(255,255,255,0)');
-      c.fillStyle = g;
-      c.fillRect(0, 0, 100, 100);
-    });
     this.floors = new Int32Array(slots).fill(-1);
     this.lit = new Float64Array(slots);
-    for (let i = 0; i < slots; i++) this.images.push(scene.add.image(0, 0, 'lit').setBlendMode(Phaser.BlendModes.ADD).setVisible(false));
+    for (let i = 0; i < slots; i++) this.images.push(scene.add.image(0, 0, 'light', 'lit').setBlendMode(Phaser.BlendModes.ADD).setVisible(false));
   }
   reset(): void {
     this.floors.fill(-1);

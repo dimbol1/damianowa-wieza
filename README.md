@@ -34,5 +34,11 @@ Repozytorium jest publiczne: nie wkładaj do niego haseł ani kluczy.
 ## Na ekranie początkowym iPhone'a
 Safari → Udostępnij → Do ekranu początkowego. Tryb offline dojdzie w Etapie 6.
 
+## Ustawienia
+Ekran startowy lub pauza → Ustawienia: muzyka, efekty, wstrząsy, błyski, ograniczony ruch, jakość obrazu i sterowanie. Jakość nigdy nie zmienia rozgrywki.
+
+## Nowa strefa
+Dopisz ją w `src/view/scenery/zones.ts` (kolory, warstwy, muzyka), a jej rysunki w `src/view/art/sceneryArt.ts`. Kod rozgrywki zostaje bez zmian.
+
 ## Diagnostyka
 Pięć szybkich dotknięć numeru wersji na ekranie startowym albo F3. Pojawia się wtedy też „Start od piętra…”: gra testowa bez zapisu wyniku.

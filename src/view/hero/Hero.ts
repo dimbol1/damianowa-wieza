@@ -1,0 +1,239 @@
+import Phaser from 'phaser';
+import { BODY, MOVE } from '../../core/config';
+import { AIR } from '../../core/movement';
+import type { PlayerState } from '../../core/simulation';
+import { platformAt } from '../../core/tower';
+import { BONES, HEAD, limbOrigin, limbRadius, TORSO, type Limb } from '../art/heroArt';
+import { Cigarette } from './Cigarette';
+import { copyPose, CROUCH, FALL, flailPose, FLICK, hipHeight, J, JOINTS, PUSH, RISE, runPose, SMOKE, SMOKE_REST, STAND, teeterPose, type Pose } from './poses';
+import { Spin } from './Spin';
+import { Trail } from './Trail';
+
+/** The picture turns around the middle of the body, not around the feet. */
+const MIDDLE = BODY.height / 2;
+/** Running faster than this ends a flight with a roll on the ground. */
+const ROLL_SPEED = 7;
+/** Slower take-offs show a pirouette instead of a flip. */
+const FLIP_SPEED = 2.5;
+/** Falling faster than this below the highest floor looks like a fall and not like a landing. */
+const FLAIL_SPEED = 19;
+const CROUCH_STEPS = 9;
+const PUSH_STEPS = 9;
+const FLICK_STEPS = 12;
+/** Radians of the running step per tower unit. */
+const CADENCE = 2.35;
+/** Half of the height of a curled body. */
+const BALL = 0.46;
+const HEAD_SCALE = 0.87;
+/** The narrowest the climber gets in a twist. */
+const CARD = 0.34;
+
+type Image = Phaser.GameObjects.Image;
+
+/** The night climber: a small skeleton posed by what the player state says. Visual only. */
+export class Hero {
+  private readonly root: Phaser.GameObjects.Container;
+  private readonly parts = {} as Record<'torso' | 'head' | 'cigarette' | `${Limb}${'' | '-back'}`, Image>;
+  private readonly trail: Trail;
+  private readonly cigarette: Cigarette;
+  private readonly spin = new Spin();
+  /** Angles shown now and wanted. */
+  private readonly now: number[] = [...STAND];
+  private readonly want: number[] = [...STAND];
+  /** Vertical stretch around 1 and its speed: a small spring. */
+  private stretch = 1;
+  private stretchV = 0;
+  private facing = 1;
+  private face = 1;
+  private phase = 0;
+  private crouch = 0;
+  private push = 0;
+  private flick = 0;
+  /** 1 on the ground, 0 in the air: how firmly the feet hold the floor. */
+  private ground = 1;
+  private age = 0;
+  private oldAngle = 0;
+  /** Neck, front hand in the space of the body, tower units, y down. */
+  private readonly neck = { x: 0, y: 0 };
+  private readonly hand = { x: 0, y: 0 };
+  private readonly point = { x: 0, y: 0 };
+  private x = 0;
+  private y = 0;
+  private startY = 0;
+
+  constructor(scene: Phaser.Scene, private readonly unit: number, private readonly calm: boolean) {
+    this.trail = new Trail(scene, unit, calm);
+    this.cigarette = new Cigarette(scene, unit);
+    this.trail.buildScarf(scene);
+    const part = (name: string, ox: number, oy: number): Image => scene.add.image(0, 0, 'base', name).setOrigin(ox, oy);
+    const limb = (name: Limb, back: boolean): void => {
+      const r = limbRadius(name), key = `${name}${back ? '-back' : ''}` as const;
+      this.parts[key] = part(key, 0.5, limbOrigin(r, BONES[name]));
+    };
+    for (const back of [true, false]) for (const name of ['thigh', 'shin', 'arm', 'forearm'] as const) limb(name, back);
+    this.parts.torso = part('torso', TORSO.hipX / TORSO.width, TORSO.hipY / TORSO.height);
+    this.parts.head = part('head', HEAD.neckX / HEAD.width, HEAD.neckY / HEAD.height);
+    // Drawn a little too big for an adult, so the visor stays sharp.
+    this.parts.head.setScale(HEAD_SCALE);
+    this.parts.cigarette = part('cigarette', 0.12, 0.5);
+    const p = this.parts;
+    this.root = scene.add.container(0, 0, [
+      p['arm-back'], p['forearm-back'], p['shin-back'], p['thigh-back'], p.shin, p.thigh, p.torso, p.head, p.cigarette, p.arm, p.forearm,
+    ]);
+    this.cigarette.buildButt(scene);
+  }
+
+  /** `fresh`: a new climb, so there is time for a cigarette until the first move. */
+  reset(p: PlayerState, fresh: boolean): void {
+    this.spin.reset();
+    this.stretch = 1;
+    this.stretchV = this.crouch = this.push = this.flick = 0;
+    this.facing = this.face = 1;
+    this.ground = p.floor === AIR ? 0 : 1;
+    this.x = p.x;
+    this.y = this.startY = p.y;
+    this.cigarette.reset(fresh);
+    copyPose(this.now, fresh ? SMOKE_REST : STAND);
+    this.trail.reset(p.x, p.y + 1.2);
+  }
+  /** The higher the jump, the more flips. They end just after the top, where a landing is likely. */
+  jumped(p: PlayerState, tier: number): void {
+    this.stretchV = 5;
+    this.crouch = 0;
+    if (this.calm) return;
+    const speed = Math.abs(p.vx), seconds = (p.vy / MOVE.gravity) * 1.18;
+    if (speed < FLIP_SPEED) { this.spin.pirouette(seconds); return; }
+    const flips = (speed > 10 ? 2 : 1) + (tier >= 7 ? 3 : tier >= 5 ? 2 : tier >= 2 ? 1 : 0);
+    this.spin.flip(Math.sign(p.vx) * flips, seconds, speed > 6 ? 1 + tier : 0);
+  }
+  /** A backflip away from the wall. */
+  kicked(p: PlayerState): void {
+    this.stretchV = 6;
+    this.push = PUSH_STEPS;
+    if (!this.calm) this.spin.flip(-Math.sign(p.vx) * 2, (p.vy / MOVE.gravity) * 1.2, 3);
+  }
+  landed(fall: number, p: PlayerState): void {
+    this.stretchV = -Math.min(6, 1.5 + fall * 0.17);
+    this.crouch = CROUCH_STEPS;
+    if (this.calm) return;
+    if (Math.abs(p.vx) > ROLL_SPEED) { this.crouch = 0; this.spin.rollOver(Math.sign(p.vx), 0.36); }
+    else this.spin.settle();
+  }
+  bounced(): void { this.stretchV = 3.5; this.push = PUSH_STEPS; }
+
+  /** Once per simulation step, and also while the count-down runs. */
+  step(p: PlayerState, seed: number, tier: number): void {
+    this.age++;
+    this.oldAngle = this.spin.angle;
+    this.spin.step();
+    this.stretchV += ((1 - this.stretch) * 320 - this.stretchV * 20) / 60;
+    this.stretch = Math.max(0.7, Math.min(1.3, this.stretch + this.stretchV / 60));
+    if (p.buttons && this.cigarette.smoking) {
+      this.place();
+      this.toWorld(this.hand);
+      this.cigarette.toss(this.point.x, this.point.y, this.facing);
+      this.flick = FLICK_STEPS;
+    }
+    if (p.vx > 0.3) this.facing = 1;
+    else if (p.vx < -0.3) this.facing = -1;
+    this.face += (this.facing - this.face) * 0.35;
+    this.ground += ((p.floor === AIR ? 0 : 1) - this.ground) * (p.floor === AIR ? 0.3 : 0.6);
+    this.x = p.x;
+    this.y = p.y;
+
+    const ease = this.choose(p, seed);
+    for (let i = 0; i < JOINTS; i++) {
+      const bent = this.want[i]! + (this.spin.shape[i]! - this.want[i]!) * this.spin.tuck;
+      this.now[i]! += (bent - this.now[i]!) * Math.max(ease, this.spin.tuck * 0.5);
+    }
+    this.crouch = Math.max(0, this.crouch - 1);
+    this.push = Math.max(0, this.push - 1);
+    this.flick = Math.max(0, this.flick - 1);
+
+    this.place();
+    this.toWorld(this.neck);
+    const { x, y } = this.point;
+    // A run gives a straight line of light, only a flip in the air draws loops.
+    const steady = this.ground, tx = x + (p.x - this.facing * 0.1 - x) * steady, ty = y + (p.y + 1.15 - y) * steady;
+    this.trail.step(x, y, tx, ty, 2 * p.x - tx, 2 * (p.y + MIDDLE) - ty, this.facing, tier, this.age);
+    this.cigarette.step(x + this.facing * 0.3, y + 0.2, this.facing, this.startY);
+  }
+
+  /** Picks the pose. Returns how quickly the body takes it. */
+  private choose(p: PlayerState, seed: number): number {
+    const { want } = this, speed = Math.abs(p.vx) / MOVE.maxSpeed, set = (pose: Pose, ease: number): number => { copyPose(want, pose); return ease; };
+    if (this.calm && p.floor !== AIR && speed < 0.03) return set(this.cigarette.smoking && this.cigarette.raised ? SMOKE : STAND, 0.2);
+    if (p.floor === AIR) {
+      if (this.push > 0) return set(PUSH, 0.5);
+      if (p.vy < -FLAIL_SPEED && !this.spin.active) { flailPose(want, this.calm ? 0 : this.age); return 0.3; }
+      return p.vy > 3 ? set(RISE, 0.35) : set(FALL, 0.16);
+    }
+    if (speed > 0.04) {
+      this.phase += (Math.abs(p.vx) * CADENCE) / 60;
+      runPose(want, this.phase, speed);
+      return 0.55;
+    }
+    if (this.crouch > 0) return set(CROUCH, 0.5);
+    if (this.flick > 0) return set(FLICK, 0.5);
+    if (this.cigarette.smoking) return set(this.cigarette.raised ? SMOKE : SMOKE_REST, 0.13);
+    const { left, right } = platformAt(seed, p.floor);
+    if (p.x < left + 0.12 || p.x > right - 0.12) {
+      // Facing the drop.
+      this.facing = p.x > (left + right) / 2 ? 1 : -1;
+      teeterPose(want, this.age);
+      return 0.35;
+    }
+    copyPose(want, STAND);
+    want[J.Torso]! += Math.sin(this.age * 0.05) * 0.03;
+    want[J.ArmF]! += Math.sin(this.age * 0.05) * 0.06;
+    return 0.25;
+  }
+
+  /** Puts every part in its place around the middle of the body. */
+  private place(): void {
+    const a = this.now, u = this.unit, { parts, spin } = this;
+    // On the ground the lower foot decides where the hip is. In the air the hip stays near the middle.
+    const inAir = 0.02 + 0.1 * spin.tuck, onGround = spin.roll ? MIDDLE - BALL + 0.1 : MIDDLE - hipHeight(a);
+    const hipY = inAir + (onGround - inAir) * this.ground, hipX = -0.04 - 0.1 * spin.tuck;
+    const limb = (upper: Image, lower: Image, x: number, y: number, first: number, second: number, long: number): void => {
+      upper.setPosition(x * u, y * u).setRotation(-first);
+      lower.setPosition((x + long * Math.sin(first)) * u, (y + long * Math.cos(first)) * u).setRotation(-second);
+    };
+    limb(parts.thigh, parts.shin, hipX + 0.03, hipY, a[J.LegF]!, a[J.LegF]! - a[J.KneeF]!, BONES.thigh);
+    limb(parts['thigh-back'], parts['shin-back'], hipX - 0.03, hipY, a[J.LegB]!, a[J.LegB]! - a[J.KneeB]!, BONES.thigh);
+    const lean = a[J.Torso]!, sin = Math.sin(lean), cos = Math.cos(lean);
+    parts.torso.setPosition(hipX * u, hipY * u).setRotation(lean);
+    const nx = hipX + (BONES.torso + BONES.neck) * sin, ny = hipY - (BONES.torso + BONES.neck) * cos;
+    parts.head.setPosition(nx * u, ny * u).setRotation(lean + a[J.Head]!);
+    const sx = hipX + BONES.torso * 0.84 * sin, sy = hipY - BONES.torso * 0.84 * cos;
+    // Arms hang from the shoulders, so they follow the lean of the body.
+    const f = a[J.ArmF]! - lean * 0.5, b = a[J.ArmB]! - lean * 0.5, fore = f + a[J.ElbowF]!;
+    limb(parts.arm, parts.forearm, sx, sy, f, fore, BONES.arm);
+    limb(parts['arm-back'], parts['forearm-back'], sx + 0.02, sy, b, b + a[J.ElbowB]!, BONES.arm);
+    this.neck.x = nx - 0.08; this.neck.y = ny + 0.02;
+    this.hand.x = sx + BONES.arm * Math.sin(f) + BONES.forearm * Math.sin(fore);
+    this.hand.y = sy + BONES.arm * Math.cos(f) + BONES.forearm * Math.cos(fore);
+    parts.cigarette.setVisible(this.cigarette.smoking).setPosition(this.hand.x * u, this.hand.y * u).setRotation(-0.15);
+  }
+  /** From the space of the body to the tower. The result is in `point`. */
+  private toWorld(v: { x: number; y: number }): void {
+    const { angle } = this.spin, x = v.x * this.facing, sin = Math.sin(angle), cos = Math.cos(angle);
+    this.point.x = this.x + x * cos - v.y * sin;
+    this.point.y = this.y + MIDDLE - (x * sin + v.y * cos);
+  }
+
+  /** x, y: interpolated feet in tower units; toX, toY convert to the screen. */
+  draw(p: PlayerState, tier: number, x: number, y: number, k: number, toX: (x: number) => number, toY: (y: number) => number): void {
+    const { spin, unit: u } = this;
+    const sy = this.calm ? 1 : this.stretch, turned = Math.cos(spin.twist);
+    // Never thinner than a card, so the climber does not vanish in the middle of a turn.
+    const flat = this.face * turned, sx = (Math.abs(flat) < CARD ? CARD * (Math.sign(flat) || 1) : flat) / Math.sqrt(sy);
+    const jump = spin.angle - this.oldAngle, angle = Math.abs(jump) > 2 ? spin.angle : this.oldAngle + jump * k;
+    this.root.setPosition(toX(x), toY(y + MIDDLE * sy)).setScale(sx, sy).setRotation(angle);
+    const speed = Math.min(1, (Math.abs(p.vx) + Math.abs(p.vy) * 0.5) / MOVE.maxSpeed);
+    this.trail.draw(tier, speed, x - this.x, y - this.y, toX, toY);
+    this.point.x = toX(x + (this.hand.x + 0.2) * this.facing);
+    this.point.y = toY(y + MIDDLE - this.hand.y) + 0.02 * u;
+    this.cigarette.draw(this.point, toX, toY);
+  }
+}

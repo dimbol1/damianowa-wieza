@@ -2,6 +2,7 @@ import type { Texts } from '../locales/pl';
 import { el } from './dom';
 import { Hud } from './hud';
 import { EndPanel, RecordsPanel } from './panels';
+import { SettingsPanel } from './settingsPanel';
 
 /** Menus and overlays in plain DOM: crisp, accessible, and alive even when WebGL is not. */
 export class Ui {
@@ -16,6 +17,9 @@ export class Ui {
   readonly numbers: Hud;
   readonly end: EndPanel;
   readonly recordsPanel: RecordsPanel;
+  readonly settingsPanel: SettingsPanel;
+  /** Shown both on the start screen and in the pause menu. */
+  readonly settings: HTMLButtonElement[] = [];
   readonly pause: HTMLButtonElement;
   /** Shown both on the start screen and in the pause menu. */
   readonly controls: HTMLButtonElement[] = [];
@@ -40,7 +44,7 @@ export class Ui {
     this.lang = el('button', 'lang', this.menu);
     this.records = el('button', 'records', this.menu);
     this.devStart = el('button', 'dev', this.menu);
-    this.addOptions(this.menu);
+    this.addOptions(this.menu, false);
     this.version = el('button', 'version', this.menu);
     this.hud = el('div', 'hud', root);
     this.numbers = new Hud(this.hud);
@@ -51,10 +55,13 @@ export class Ui {
     this.pauseTitle = el('h2', '', this.pauseVeil);
     this.pauseHint = el('p', '', this.pauseVeil);
     this.resume = el('button', '', this.pauseVeil);
-    this.addOptions(this.pauseVeil);
+    this.addOptions(this.pauseVeil, true);
     this.toMenu = el('button', '', this.pauseVeil);
     this.end = new EndPanel(root);
     this.recordsPanel = new RecordsPanel(root);
+    this.settingsPanel = new SettingsPanel(root);
+    this.controls.push(el('button', '', this.settingsPanel.list));
+    this.hand.push(el('button', '', this.settingsPanel.list));
     this.errorVeil = el('div', 'veil', root);
     this.errorBody = el('p', '', this.errorVeil);
     this.reload = el('button', '', this.errorVeil);
@@ -72,6 +79,7 @@ export class Ui {
     this.version.textContent = version;
     this.records.textContent = t.records;
     this.devStart.textContent = t.devStart;
+    for (const b of this.settings) b.textContent = t.settings;
     this.numbers.setTexts(t);
     this.end.setTexts(t);
     this.recordsPanel.setTexts(t);
@@ -85,10 +93,12 @@ export class Ui {
     this.reload.textContent = t.reload;
   }
 
-  private addOptions(parent: HTMLElement): void {
+  /** The start screen has room for one row only. */
+  private addOptions(parent: HTMLElement, all: boolean): void {
     const box = el('div', 'options', parent);
     this.controls.push(el('button', '', box));
-    this.hand.push(el('button', '', box));
+    if (all) this.hand.push(el('button', '', box));
+    this.settings.push(el('button', '', box));
   }
 
   setOptions(t: Texts, buttons: boolean, leftHanded: boolean): void {

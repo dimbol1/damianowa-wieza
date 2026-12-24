@@ -5,20 +5,21 @@ import { exportBackup, importBackup } from '../meta/backup';
 import { loadSave, writeSave, type SaveData } from '../meta/save';
 import { LocalLeaderboard } from '../services/leaderboard';
 import { LocalMatchService } from '../services/match';
-import { Synth } from './audio';
+import { Synth } from './audio/synth';
 import { Diagnostics } from './diagnostics';
 import { giveFile } from './files';
 import { FrameTime } from './frameTime';
 import { computeLayout, type Layout } from './layout';
 import { GameScene } from './scenes/GameScene';
 import { StartScene } from './scenes/StartScene';
+import { firstLevel, LEVELS, QUALITY, QualityTuner, type Level, type Quality } from './quality';
 import { ScreenInput } from './screenInput';
 import { padLayout } from './padLayout';
 import { RunKeeper } from './runKeeper';
 import { Session, type Phase } from './session';
 import { Ui } from './ui';
 
-const VERSION = 'v0.2.5 · Etap 2';
+const VERSION = 'v0.3.0 · Etap 3';
 const KEEP_RUN_MS = 5000;
 /** Longer than this, a frame is visibly late. */
 const LATE_MS = 25;
@@ -27,9 +28,10 @@ const BUSY_MS = 12;
 /** The end screen ignores taps for a moment: they were meant as jumps. */
 const END_GUARD_MS = 400;
 const TOP_FLOOR = 9999;
-const MAX_DPR = 2; // TEMPORARY: replaced by quality levels
 const store = () => window.localStorage;
 
+/** What the player wants to see. */
+export interface Look { calm: boolean; flashes: boolean; shake: boolean }
 export interface ViewSize { width: number; height: number; dpr: number; layout: Layout }
 
 /** Owns the browser side: screen size, pausing, menus. Scenes only read from it. */
@@ -37,6 +39,8 @@ export class App {
   view!: ViewSize;
   stepsThisFrame = 0;
   onLayout: () => void = () => undefined;
+  /** Zone, layers and lights, for diagnostics. */
+  describeView: () => string = () => '';
   readonly session = new Session();
   readonly audio = new Synth();
   readonly input: ScreenInput;
@@ -55,6 +59,10 @@ export class App {
   private readonly frameTime = new FrameTime();
   /** Late frames of the current run, for diagnostics. */
   private late = 0;
+  private frames = 0;
+  /** Late frames per 1000 in the last run on every level: shows whether a lower one helps this phone. */
+  private readonly lateShare: Partial<Record<Level, string>> = {};
+  private readonly tuner: QualityTuner;
   private worst = 0;
   /** Our own part of the last frame, and what the worst frame looked like: tells our work from pauses of the phone. */
   private frameStart = 0;
@@ -75,17 +83,32 @@ export class App {
     this.ui = new Ui(byId('ui'));
     this.input = new ScreenInput(this.host);
     this.save = loadSave(store, navigator.language.toLowerCase().startsWith('pl') ? 'pl' : 'en');
+    const nav = navigator as Navigator & { deviceMemory?: number };
+    this.tuner = new QualityTuner(this.save.settings.measured ?? firstLevel(nav.hardwareConcurrency || 4, nav.deviceMemory));
     this.applyLanguage();
+    this.applySettings();
   }
 
   get texts(): Texts { return this.save.lang === 'pl' ? pl : en; }
-  get reducedMotion(): boolean { return this.motion.matches; }
+  get look(): Look {
+    const { calm, flashes, shake } = this.save.settings;
+    return { calm: calm ?? this.motion.matches, flashes: flashes ?? !this.motion.matches, shake };
+  }
+  get level(): Level { const { quality } = this.save.settings; return quality === 'auto' ? this.tuner.level : quality; }
+  get quality(): Quality { return QUALITY[this.level]; }
 
   /** Called by the game scene after a fall. */
   runEnded(): void {
     const run = this.runs.finish(Date.now());
     if (!run) return;
     this.endedAt = performance.now();
+    if (this.frames > 0) this.lateShare[this.level] = ((this.late * 1000) / this.frames).toFixed(1);
+    // The end screen covers the moment in which the picture is drawn anew.
+    if (this.save.settings.quality === 'auto' && this.tuner.decide()) {
+      this.save.settings.measured = this.tuner.level;
+      writeSave(store, this.save);
+      this.applyQuality();
+    }
     this.ui.end.show(run, this.save.records, this.texts);
     this.session.end();
   }
@@ -93,15 +116,15 @@ export class App {
     if (this.session.phase !== 'over' || this.session.blocked || performance.now() - this.endedAt < END_GUARD_MS) return;
     this.audio.unlock();
     this.runs.again();
-    this.late = this.worst = this.lateOwn = 0;
+    this.late = this.worst = this.lateOwn = this.frames = 0;
     this.session.again();
   }
   private play(startFloor: number): void {
     this.audio.unlock();
-    this.audio.tone(110, 0.35, 'sawtooth', 440);
+    this.audio.start();
     this.input.release();
     this.runs.begin(startFloor);
-    this.late = this.worst = this.lateOwn = 0;
+    this.late = this.worst = this.lateOwn = this.frames = 0;
     this.game.scene.stop('start').start('game');
     this.session.begin();
   }
@@ -128,23 +151,28 @@ export class App {
       audio: { noAudio: true },
       input: { mouse: false, touch: false, keyboard: false, gamepad: false },
       scale: { mode: Phaser.Scale.NONE, zoom: 1 / this.view.dpr },
-      render: { powerPreference: 'high-performance' },
+      // Every picture has soft edges of its own, so smoothing the whole screen again would only cost time.
+      render: { powerPreference: 'high-performance', antialiasGL: false },
       callbacks: { preBoot: (game) => game.registry.set('app', this) },
       scene: [StartScene, GameScene],
     });
     this.game.events.once('ready', () => this.wire());
+    // The music is drawn up in the background while the sign flickers.
+    window.setTimeout(() => void this.audio.music.prepare(), 1200);
   }
 
   private wire(): void {
     const { ui, session, game } = this;
     const diag = new Diagnostics(game, ui.diag, () =>
-      `${this.view.width}×${this.view.height} @${this.view.dpr}\naudio ${this.audio.state}\n${this.describeRun()}${VERSION}`);
+      `${this.view.width}×${this.view.height} @${this.view.dpr}\naudio ${this.audio.state}\nquality ${this.level}${this.save.settings.quality === 'auto' ? ' (auto)' : ''}\n${this.describeRun()}${VERSION}`);
 
     // The time comes from the screen, not from the moment the code happens to run.
     game.events.on('prestep', (now: number) => {
       this.frameStart = performance.now();
       const measured = this.lastFrame ? Math.max(0, now - this.lastFrame) : 0;
       if (session.phase === 'running') {
+        this.frames++;
+        this.tuner.add(measured);
         if (measured > this.worst) {
           this.worst = measured;
           this.worstNote = `own ${this.ownMs.toFixed(0)} @${this.runs.sim?.players[0]?.topFloor ?? 0}`;
@@ -171,6 +199,7 @@ export class App {
     ui.end.again.addEventListener('click', () => this.playAgain());
     ui.end.toMenu.addEventListener('click', () => { if (performance.now() - this.endedAt > END_GUARD_MS) this.leaveRun(); });
     this.wireRecords();
+    this.wireSettings();
     ui.pause.addEventListener('click', () => session.pause());
     ui.resume.addEventListener('click', () => { this.audio.unlock(); session.resume(); });
     ui.toMenu.addEventListener('click', () => this.leaveRun());
@@ -200,7 +229,8 @@ export class App {
     window.addEventListener('keydown', (e) => {
       if (e.code === 'F3') { e.preventDefault(); toggleDiag(); }
       if ((e.code === 'Space' || e.code === 'Enter') && !e.repeat && !(e.target instanceof HTMLButtonElement)) this.playAgain();
-      if (e.code === 'Escape') { if (session.phase === 'paused') session.resume(); else session.pause(); }
+      if (e.code === 'Escape' && !ui.settingsPanel.veil.hidden) ui.settingsPanel.veil.hidden = true;
+      else if (e.code === 'Escape') { if (session.phase === 'paused') session.resume(); else session.pause(); }
     });
 
     this.guardPage();
@@ -231,12 +261,48 @@ export class App {
       const save = await importBackup(text, this.save, this.board);
       if (save) {
         this.save = save;
+        this.applySettings();
+        this.applyQuality();
         this.applyControls();
         this.applyLanguage();
       }
       await fill();
       panel.message.textContent = save ? this.texts.imported : this.texts.importFailed;
     })());
+  }
+
+  private wireSettings(): void {
+    const { settingsPanel: panel, settings } = this.ui;
+    for (const b of settings) b.addEventListener('click', () => { this.applySettings(); panel.veil.hidden = false; b.blur(); });
+    panel.onSwitch = (key) => {
+      const s = this.save.settings;
+      if (key === 'calm' || key === 'flashes') s[key] = !this.look[key];
+      else s[key] = !s[key];
+      this.applySettings();
+      writeSave(store, this.save);
+      if (key === 'effects' && s.effects) this.audio.points();
+      if (key !== 'music' && key !== 'effects') this.onLayout();
+    };
+    panel.onQuality = (choice) => {
+      this.save.settings.quality = choice;
+      writeSave(store, this.save);
+      this.applyQuality();
+    };
+  }
+  private applySettings(): void {
+    const { music, effects, quality } = this.save.settings, { calm, flashes, shake } = this.look;
+    this.audio.set(music, effects);
+    this.root.classList.toggle('calm', calm);
+    this.ui.settingsPanel.show({ music, effects, shake, flashes, calm }, quality, this.level, this.texts);
+  }
+  /** Draws everything again in the resolution of the level. Never during a climb. */
+  private applyQuality(): void {
+    this.applySettings();
+    if (!this.game) return;
+    this.measure();
+    this.game.scale.setZoom(1 / this.view.dpr);
+    this.game.scale.resize(this.view.width, this.view.height);
+    if (!this.graphicsLost) this.onLayout();
   }
 
   /** Browser habits that would break a game: zoom, menus, sleeping sound, hidden tabs. */
@@ -274,6 +340,7 @@ export class App {
   private applyLanguage(): void {
     document.documentElement.lang = this.save.lang;
     this.ui.setTexts(this.texts, VERSION);
+    this.applySettings();
     this.showControls();
   }
   private applyControls(): void {
@@ -294,13 +361,13 @@ export class App {
   }
   private describeRun(): string {
     const { sim, lastCheck } = this.runs, p = sim?.players[0];
-    return p ? `seed ${sim!.seed}\nfloor ${p.topFloor}  v ${Math.abs(p.vx).toFixed(1)}  cam ${p.scrollV.toFixed(2)}\nrun: late ${this.late} (own ${this.lateOwn})\nworst ${this.worst.toFixed(0)} ms, ${this.worstNote}\nreplay ${lastCheck}\n` : '';
+    return p ? `seed ${sim!.seed}\nfloor ${p.topFloor}  v ${Math.abs(p.vx).toFixed(1)}  cam ${p.scrollV.toFixed(2)}\n${this.describeView()}\nrun: late ${this.late} (own ${this.lateOwn}) of ${this.frames}\nlate/1000: ${LEVELS.map((v) => `${v[0]!.toUpperCase()} ${this.lateShare[v] ?? '-'}`).join('  ')}\nworst ${this.worst.toFixed(0)} ms, ${this.worstNote}\nreplay ${lastCheck}\n` : '';
   }
 
   private measure(): void {
     const box = this.root.getBoundingClientRect();
     const safe = document.getElementById('safe')!.getBoundingClientRect();
-    const dpr = Math.min(MAX_DPR, window.devicePixelRatio || 1);
+    const dpr = Math.min(this.quality.dpr, window.devicePixelRatio || 1);
     const width = Math.max(1, Math.round(box.width * dpr)), height = Math.max(1, Math.round(box.height * dpr));
     const layout = computeLayout(width, height, {
       left: (safe.left - box.left) * dpr, top: (safe.top - box.top) * dpr,
@@ -338,7 +405,7 @@ export class App {
     if (session.phase === 'running' && this.shownPhase !== 'running') this.input.settle();
     this.shownPhase = session.phase;
     const beep = session.phase === 'countdown' ? session.count : 0;
-    if (beep && beep !== this.beeped) this.audio.tone(beep === 1 ? 660 : 440, 0.1, 'sine');
+    if (beep && beep !== this.beeped) this.audio.tone(beep === 1 ? 880 : 440, 0.12, 'sine');
     this.beeped = beep;
     if (session.phase === 'paused') { this.input.release(); this.runs.keep(Date.now()); }
     ui.menu.hidden = session.phase !== 'menu';

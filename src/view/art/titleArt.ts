@@ -5,7 +5,7 @@ export const COMBO_TITLE = { width: 11, height: 6.4 } as const;
 const FILLS = [
   ['#ff9d86', '#ff7a5c'], ['#ff8fa3', '#ff3d63'], ['#ff9bd0', '#ff3f9e'],
   ['#e7a6ff', '#b14bff'], ['#fff0a8', '#ff9d2e'], ['#ffffff', '#ff5470'],
-  ['#f2ffe0', '#2fe07a'], ['#ffffff', '#ffb400'],
+  ['#f6ffd8', '#7fdc1e'], ['#ffffff', '#ffb400'],
 ] as const;
 
 function neon(c: Ctx, text: string, x: number, y: number, size: number, most: number, fill: string | CanvasGradient, glow: string, blur: number): void {

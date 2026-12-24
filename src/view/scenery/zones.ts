@@ -1,0 +1,105 @@
+/** Zones are data. A new zone needs an entry here and the drawings it names (`art/sceneryArt.ts`), nothing else. */
+
+export interface Palette { main: number; accent: number; night: number }
+/** Loudness of every layer of the music, 0-1. */
+export interface Mix { pad: number; beat: number; bass: number; arp: number; lead: number }
+
+export type LayerMode =
+  /** One tall picture that slowly sinks. */
+  | 'still'
+  /** Repeats upwards without end. */
+  | 'tile'
+  /** Repeats and also falls by itself: rain. */
+  | 'fall'
+  /** Few small lights flying across. */
+  | 'drones'
+  /** Two slow searchlights. */
+  | 'beams';
+
+export interface LayerSpec {
+  readonly art: string;
+  readonly mode: LayerMode;
+  /** Share of the movement of the tower: 0 stands still, 1 moves with the tower. */
+  readonly depth: number;
+  readonly alpha: number;
+  /** Own speed, tower units per second. */
+  readonly speed?: number;
+  /** Light added to what is behind it. */
+  readonly glow?: boolean;
+}
+
+export type Slots = readonly [LayerSpec | null, LayerSpec | null, LayerSpec | null, LayerSpec | null];
+
+/** What the world looks like from this floor of the zone on. */
+export interface Beat {
+  readonly from: number;
+  /** From the back to the front. The first ones stay on slow phones. */
+  readonly layers: Slots;
+  /** Floating specks of light, 0-1. */
+  readonly dust: number;
+  readonly palette?: Partial<Palette>;
+  readonly mix: Mix;
+}
+
+export interface ZoneSpec {
+  readonly id: string;
+  /** Set of music loops. */
+  readonly song: 'street' | 'roofs';
+  readonly palette: Palette;
+  readonly beats: readonly Beat[];
+  /** When the climber stays longer than the beats last, they come back from this one. */
+  readonly loop: { readonly beat: number; readonly floors: number };
+  /** The big moment: floor of the zone, and after how many floors it comes back (0: never). */
+  readonly climax: { readonly floor: number; readonly again: number };
+}
+
+const layer = (art: string, mode: LayerMode, depth: number, alpha: number, more: Partial<LayerSpec> = {}): LayerSpec => ({ art, mode, depth, alpha, ...more });
+
+const L = {
+  streetSky: layer('street-sky', 'still', 0.05, 1),
+  blocks: layer('street-blocks', 'tile', 0.22, 1),
+  ground: layer('street-ground', 'still', 0.8, 1),
+  signs: layer('street-signs', 'tile', 0.42, 1),
+  garlands: layer('street-garlands', 'tile', 0.42, 1),
+  rain: layer('rain', 'fall', 0.7, 0.55, { speed: 26, glow: true }),
+  drizzle: layer('rain', 'fall', 0.7, 0.26, { speed: 19, glow: true }),
+  roofSky: layer('roofs-sky', 'still', 0.035, 1),
+  roofLit: layer('roofs-lit', 'still', 0.035, 1, { glow: true }),
+  tops: layer('roofs-tops', 'still', 0.17, 1),
+  masts: layer('roofs-masts', 'tile', 0.4, 1),
+  drones: layer('drone', 'drones', 0.3, 1),
+  beams: layer('beam', 'beams', 0, 0.5, { glow: true }),
+} as const;
+
+export const ZONE_SPECS: readonly ZoneSpec[] = [
+  {
+    id: 'street',
+    song: 'street',
+    palette: { main: 0xff5470, accent: 0xffc46b, night: 0x0b0a1f },
+    beats: [
+      { from: 0, layers: [L.streetSky, L.blocks, L.ground, L.rain], dust: 0, mix: { pad: 0.8, beat: 0, bass: 0.35, arp: 0, lead: 0 } },
+      { from: 9, layers: [L.streetSky, L.blocks, L.signs, L.rain], dust: 0.2, mix: { pad: 0.8, beat: 0.35, bass: 0.5, arp: 0, lead: 0 } },
+      { from: 22, layers: [L.streetSky, L.blocks, L.garlands, L.rain], dust: 0.45, palette: { main: 0xff5f8a }, mix: { pad: 0.8, beat: 0.45, bass: 0.6, arp: 0.2, lead: 0 } },
+      { from: 35, layers: [L.streetSky, L.blocks, L.signs, L.drizzle], dust: 0.8, palette: { main: 0xff5fa8, night: 0x130c2b }, mix: { pad: 0.9, beat: 0.5, bass: 0.6, arp: 0.35, lead: 0 } },
+    ],
+    loop: { beat: 1, floors: 40 },
+    climax: { floor: 0, again: 0 },
+  },
+  {
+    id: 'roofs',
+    song: 'roofs',
+    palette: { main: 0xa06bff, accent: 0xff7ad1, night: 0x140a33 },
+    beats: [
+      { from: 0, layers: [L.roofSky, L.tops, L.masts, L.drizzle], dust: 0.3, mix: { pad: 0.9, beat: 0.3, bass: 0.5, arp: 0.3, lead: 0 } },
+      { from: 13, layers: [L.roofSky, L.tops, L.masts, L.drones], dust: 0.5, mix: { pad: 0.9, beat: 0.5, bass: 0.6, arp: 0.4, lead: 0 } },
+      { from: 27, layers: [L.roofSky, L.beams, L.masts, L.drones], dust: 0.6, palette: { main: 0xb45cff }, mix: { pad: 0.9, beat: 0.5, bass: 0.65, arp: 0.5, lead: 0.15 } },
+      { from: 40, layers: [L.roofSky, L.roofLit, L.masts, L.drones], dust: 1, palette: { main: 0xd45cff, accent: 0xffb0a0 }, mix: { pad: 1, beat: 0.6, bass: 0.7, arp: 0.55, lead: 0.3 } },
+      { from: 55, layers: [L.roofSky, L.roofLit, L.beams, L.drones], dust: 0.8, palette: { main: 0xff62c8, accent: 0xffd08a }, mix: { pad: 1, beat: 0.6, bass: 0.7, arp: 0.6, lead: 0.3 } },
+    ],
+    loop: { beat: 1, floors: 57 },
+    climax: { floor: 41, again: 57 },
+  },
+];
+
+/** Every picture any beat may ask for, so all of them can be ready before the climb. */
+export const LAYER_ARTS: readonly string[] = [...new Set(Object.values(L).map((l) => l.art))];
