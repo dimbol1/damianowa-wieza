@@ -189,7 +189,7 @@
 **Rytm klatek**
 - Klatka 25 ms dostaje 16,7 ms, a brakujące 8,3 ms to dług, który oddaje następna klatka 8 ms. Bez niej dług spłaca się po najwyżej 0,4 ms. Działa też w odwrotnej kolejności. Obraz spóźnia się najwyżej o jedno odświeżenie.
 - Tylko wtedy, gdy ostatnie klatki naprawdę szły w 60 Hz. Gra w stałych 40 lub 120 Hz zachowuje swoje czasy.
-- Domyślnie włączone, bo to hipoteza lepiej pasująca do pomiarów. O tym, co zostanie, zdecyduje oko Damiana.
+- Domyślnie włączone. Pomiar na iPhonie potwierdził pary: po 465 z 476 klatek 25 ms od razu przyszło 8 ms, odwrotna kolejność nie zdarzyła się ani razu. O tym, co zostanie, zdecyduje oko Damiana.
 - Pierwsza klatka gry nie wchodzi już do pomiaru: mierzyła też koniec odliczania (najpewniej stąd „own 46 @0”).
 
 **Panel** zapamiętuje ustawienia w chwili ruszenia gry. Zmiana w pauzie dopisuje drugi wiersz.

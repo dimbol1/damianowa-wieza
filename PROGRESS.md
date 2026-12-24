@@ -30,12 +30,23 @@ Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` n
 | niska, na stronie | 2749 | 49,8 | 55 | 36 / 68 | 34 ms, own 1 |
 | wysoka, w grze | 8897 | 33,8 | 40 | **102** / 54 | 52 ms, own 46, piętro 0 |
 | wysoka, na stronie | 3567 | 40,9 | 51 | 71 / 64 | 29 ms, own 2 |
-- Jakość obrazu nie zmienia liczby spóźnień. Klatek dłuższych niż 29 ms jest 14 na 8897, a 25 ms tyle samo co 8 ms.
-- Na wysokiej jakości klatki spóźniają się częściej tuż po lądowaniu, na niskiej nie. Do sprawdzenia: drobinki i światło lądowania.
+
+v0.4.1, wysoka jakość (auto):
+
+| Rytm, piętro | Klatki | Późne na 1000 | Po lądowaniu / dotyku | Pary 25+8 | 33 ms | Najgorsza |
+|---|---|---|---|---|---|---|
+| równy, 281 | 3983 | 34 | 94 / 40 | 134 z 134 | 1 | 30 ms |
+| równy, 494 (test) | 1204 | 63 | 78 / 78 | 68 z 73 | 3 | 34 ms |
+| surowy, 288 | 3874 | 38 | 53 / 49 | 138 z 141 | 5 | 36 ms |
+| surowy, 1262 (test) | 4492 | 30 | 41 / 37 | 125 z 128 | 6 | 35 ms |
+- **Hipoteza potwierdzona:** po 465 z 476 klatek 25 ms od razu przychodzi 8 ms, odwrotnie nigdy. Naprawdę zgubionych jest 15 na 13 553, żadna powyżej 36 ms.
+- Ostrzejsze niebo nie pogorszyło płynności: razem 36 późnych na 1000 (v0.4.0 na wysokiej: 43). Jakość obrazu też nie zmienia liczby spóźnień.
+- Po lądowaniu klatki spóźniają się częściej niż średnio we wszystkich 6 grach na wysokiej jakości, na niskiej nie. Do sprawdzenia: `Track.land`, `PlatformLights`.
 
 ## Niesprawdzone (tylko iPhone)
-- Który rytm klatek wygląda płynniej i czy 25 i 8 ms to naprawdę sąsiednie klatki (`pairs 25+8`). Potem usunąć przełącznik.
-- Płynność z ostrzejszym niebem. Czytelność krawędzi na jasnym tle. Dźwięk. Android i starszy iPhone.
+- Który rytm klatek wygląda płynniej: ocena Damiana. Pomiar tego nie pokaże, bo wyrównywanie zmienia ruch, a nie czasy klatek. Potem usunąć przełącznik.
+- Czytelność krawędzi na jasnym tle (ok. 440. piętra). Dźwięk. Android i starszy iPhone.
+- W rogach u góry cień kończy się w połowie filaru twardą krawędzią (`GameScene`, `dark('fog', …)`).
 
 ## Znane ograniczenia
 - Phaser tworzy ok. 70 KB śmieci na klatkę (pomiar w Chrome), głównie własne macierze i kolory.
