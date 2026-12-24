@@ -4,7 +4,7 @@ import { Rng } from '../../core/rng';
 import { floorY } from '../../core/tower';
 import { bake } from '../art/bake';
 import { SOFT, GLOW_SIZE } from '../art/lightArt';
-import { SCENERY_ARTS, WALL_ARTS, WALL_HEIGHT } from '../art/sceneryArt';
+import { SCENERY_ARTS } from '../art/sceneryArt';
 import { drawSign, SIGN } from '../art/signArt';
 import type { Layout } from '../layout';
 import { TIER_COLORS } from '../palette';
@@ -31,10 +31,9 @@ const { ADD, NORMAL } = Phaser.BlendModes;
 
 interface SlotView { images: Image[]; shown: LayerSpec | null; fallen: number }
 
-/** Draws what the director decides: up to four layers, the frame of the tower, specks of light, the glow of the combo. */
+/** Draws what the director decides: up to four layers, specks of light, the glow of the combo. */
 export class Scenery {
   private readonly slots: SlotView[] = [];
-  private readonly walls: { images: Image[]; share: number }[] = [];
   private readonly drones: Image[] = [];
   private readonly beams: Image[] = [];
   private readonly fireworks: Image[] = [];
@@ -53,13 +52,12 @@ export class Scenery {
     scene: Phaser.Scene, private readonly layout: Layout, private readonly width: number, private readonly height: number,
     private readonly look: Director, private readonly calm: boolean, particles: number,
   ) {
-    const u = layout.unit, { tower } = layout;
+    const u = layout.unit;
     for (const [key, art] of Object.entries(SCENERY_ARTS)) {
       const s = art.detail;
       const wide = art.width ? art.width * u : width;
       bake(scene, key, wide * s, art.height * u * s, (c) => art.draw(c, Math.round(wide * s), Math.round(art.height * u * s), u * s, new Rng(2024)));
     }
-    WALL_ARTS.forEach((draw, i) => bake(scene, `wall-${i}`, tower.width, WALL_HEIGHT * u, (c) => draw(c, Math.round(tower.width), Math.round(WALL_HEIGHT * u), u)));
     bake(scene, 'game-sign', SIGN.width * u * SIGN_SCALE, SIGN.height * u * SIGN_SCALE, (c) => {
       for (const part of ['off', 'name', 'tower', 'frame'] as const) drawSign(c, u * SIGN_SCALE, part);
     });
@@ -76,12 +74,6 @@ export class Scenery {
     for (const color of FIRE_COLORS) this.fireworks.push(scene.add.image(0, 0, 'light', 'firework').setBlendMode(ADD).setTint(color).setVisible(false));
     for (let i = 0; i < DRONES; i++) this.drones.push(scene.add.image(0, 0, 'base', 'drone').setVisible(false));
 
-    WALL_ARTS.forEach((_, i) => {
-      const images: Image[] = [];
-      for (let n = 0; n < Math.ceil(height / (WALL_HEIGHT * u)) + 1; n++) images.push(scene.add.image(tower.x, 0, `wall-${i}`).setOrigin(0, 1));
-      this.walls.push({ images, share: 0 });
-    });
-
     this.bloom = scene.add.image(width / 2, 0, 'light', 'glow').setBlendMode(ADD).setVisible(false);
     for (const side of [0, 1]) this.sides.push(scene.add.image(side * width, 0, 'light', 'side').setOrigin(0).setBlendMode(ADD).setDisplaySize((side ? -1 : 1) * 2.6 * u, height).setVisible(false));
     this.dustCount = Math.round(DUST * particles);
@@ -93,7 +85,6 @@ export class Scenery {
   }
 
   reset(): void {
-    this.walls.forEach((w, i) => { w.share = i === this.look.zone ? 1 : 0; });
     this.thump = 0;
     this.signT = Infinity;
   }
@@ -108,7 +99,6 @@ export class Scenery {
     else if (this.signT < 1e6) this.signT += 1000 / STEP_HZ;
     this.thump *= 0.9;
     for (const s of this.slots) if (s.shown?.speed && !this.calm) s.fallen += (s.shown.speed * look.pace) / STEP_HZ;
-    this.walls.forEach((w, i) => { w.share += Math.max(-1 / 150, Math.min(1 / 150, (i === look.zone ? 1 : 0) - w.share)); });
     for (let i = 0; i < this.dustCount * 3; i += 3) {
       this.specks[i + 1]! += (this.specks[i + 2]! * look.pace) / STEP_HZ - rise * 0.55;
       if (this.specks[i + 1]! < -1) this.specks[i + 1]! += VIEW_HEIGHT + 2;
@@ -160,9 +150,6 @@ export class Scenery {
     this.drawDrones(drones, droneFade, cameraY);
     this.drawSign(cameraY, start);
 
-    const wall = WALL_HEIGHT * u, from = ((base + cameraY * u) % wall + wall) % wall;
-    for (const { images, share } of this.walls)
-      images.forEach((image, n) => { const y = from + n * wall; image.setVisible(share > 0 && y - wall < this.height).setY(y).setAlpha(share); });
     this.drawLight(tier, toY, cameraY);
   }
 

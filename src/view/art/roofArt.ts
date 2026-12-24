@@ -170,21 +170,6 @@ export function drawMasts(c: Ctx, w: number, h: number, u: number): void {
   });
 }
 
-export function drawRoofWall(c: Ctx, w: number, h: number, u: number): void {
-  c.fillStyle = 'rgba(14,6,36,.32)';
-  c.fillRect(0, 0, w, h);
-  // Light steel cross-bracing: the tower is open here.
-  const bays = 2, tall = h / 2;
-  for (let r = 0; r < 2; r++)
-    for (let i = 0; i < bays; i++) {
-      const x = (i * w) / bays, y = r * tall;
-      line(c, 0.09 * u, 'rgba(178,140,255,.1)', x, y, x + w / bays, y + tall);
-      line(c, 0.09 * u, 'rgba(178,140,255,.1)', x + w / bays, y, x, y + tall);
-    }
-  for (let i = 0; i <= bays; i++) { c.fillStyle = 'rgba(190,150,255,.13)'; c.fillRect((i * w) / bays - 0.08 * u, 0, 0.16 * u, h); }
-  c.fillStyle = 'rgba(255,150,220,.09)';
-  for (let r = 0; r < 2; r++) for (let i = 0; i <= bays; i++) { c.beginPath(); c.arc((i * w) / bays, r * tall, 0.3 * u, 0, TAU); c.fill(); }
-}
 
 /** An airship with a glowing board on its side. Flies right. */
 export function drawAirship(c: Ctx, w: number, _h: number, u: number): void {

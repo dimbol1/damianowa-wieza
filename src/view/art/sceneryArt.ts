@@ -1,4 +1,4 @@
-import { TOWER, VIEW_HEIGHT } from '../../core/config';
+import { VIEW_HEIGHT } from '../../core/config';
 import type { Rng } from '../../core/rng';
 import type { Ctx } from './paint';
 import * as roof from './roofArt';
@@ -30,7 +30,3 @@ export const SCENERY_ARTS: Readonly<Record<string, SceneryArt>> = {
   'roofs-tops': { height: 22, detail: 0.75, draw: roof.drawTops },
   'roofs-masts': { height: 26, detail: 0.75, draw: roof.drawMasts },
 };
-
-export const WALL_HEIGHT = 4 * TOWER.floorGap;
-/** The frame of the tower in every described zone. */
-export const WALL_ARTS: readonly ((c: Ctx, w: number, h: number, u: number) => void)[] = [street.drawStreetWall, roof.drawRoofWall];

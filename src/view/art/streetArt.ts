@@ -1,5 +1,5 @@
 import type { Rng } from '../../core/rng';
-import { css, glow, gradient, line, neonText, TAU, wrapped, type Ctx } from './paint';
+import { glow, gradient, line, neonText, TAU, wrapped, type Ctx } from './paint';
 import { STREET } from '../palette';
 
 /** Height of the pavement in the picture of the ground, from its lower edge, tower units. */
@@ -203,25 +203,6 @@ export function drawRain(c: Ctx, w: number, h: number, u: number, rng: Rng): voi
   });
 }
 
-/** Steel frame of the tower. Dark glass in it keeps every background dimmer than the platforms. */
-export function drawStreetWall(c: Ctx, w: number, h: number, u: number): void {
-  c.fillStyle = 'rgba(12,6,26,.3)';
-  c.fillRect(0, 0, w, h);
-  const bays = 4;
-  for (let i = 0; i <= bays; i++) {
-    c.fillStyle = 'rgba(160,130,225,.1)';
-    c.fillRect((i * w) / bays - 0.07 * u, 0, 0.14 * u, h);
-  }
-  c.fillStyle = 'rgba(160,130,225,.06)';
-  for (let r = 0; r < 4; r++) c.fillRect(0, ((r + 0.55) * h) / 4, w, 0.1 * u);
-  // Some panes are lit from inside: they show how fast the tower moves.
-  for (const [i, r] of [[0, 0], [2, 1], [3, 2], [1, 3]] as const) {
-    c.fillStyle = css(0xb090ff);
-    c.globalAlpha = 0.075;
-    c.fillRect((i * w) / bays + 0.35 * u, ((r + 0.62) * h) / 4 - 0.3 * u + 0.4 * u, w / bays - 0.7 * u, h / 4 - 0.55 * u);
-  }
-  c.globalAlpha = 1;
-}
 
 /** A night train on the elevated line: long, warm, full of people. Drawn going right. */
 export function drawTrain(c: Ctx, w: number, _h: number, u: number, rng: Rng): void {

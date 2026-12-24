@@ -4,6 +4,7 @@ import { bakeAtlas, type Drawing } from './atlas';
 import { drawPad, type PadIcon } from './gameArt';
 import { cutPlatforms, platformDrawings } from './platformArt';
 import { heroDrawings } from './heroArt';
+import { pillarDrawings } from './trackArt';
 import { gradient, TAU } from './paint';
 
 export const PADS: readonly PadIcon[] = ['ring', 'left', 'right', 'jump', 'knob'];
@@ -13,7 +14,7 @@ export const DARK = '7,6,23';
 /** Everything solid in front of the scenery, in one texture. */
 export function bakeBase(scene: Phaser.Scene, u: number, padSize: number, fonts: readonly GlyphFont[]): void {
   const list: Drawing[] = [...heroDrawings(u), ...fonts.flatMap(glyphDrawings)];
-  list.push(...platformDrawings(u));
+  list.push(...platformDrawings(u), ...pillarDrawings(u));
   for (const icon of PADS) list.push({ name: `pad-${icon}`, width: padSize, height: padSize, draw: (c) => drawPad(c, padSize, icon) });
   list.push({ name: 'solid', width: 8, height: 8, inset: 2, draw: (c) => { c.fillStyle = `rgb(${DARK})`; c.fillRect(0, 0, 8, 8); } });
   list.push({ name: 'fog', width: 8, height: 64, inset: 1, draw: (c) => { c.fillStyle = gradient(c, 0, 0, 0, 64, [[0, `rgba(${DARK},1)`], [1, `rgba(${DARK},0)`]]); c.fillRect(0, 0, 8, 64); } });
@@ -28,5 +29,5 @@ export function bakeBase(scene: Phaser.Scene, u: number, padSize: number, fonts:
     for (const [x, color] of [[0.24, '#ff7ad1'], [1.26, '#ff7ad1'], [0.75, '#ffd08a']] as const) { c.fillStyle = color; c.beginPath(); c.arc(x, x === 0.75 ? 0.52 : 0.38, 0.07, 0, TAU); c.fill(); }
   } });
   bakeAtlas(scene, 'base', list);
-  cutPlatforms(scene, u);
+  cutPlatforms(scene, u, 'base');
 }

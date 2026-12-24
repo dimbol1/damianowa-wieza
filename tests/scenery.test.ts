@@ -4,7 +4,10 @@ import { comboTier } from '../src/core/combo';
 import { SCENERY_ARTS } from '../src/view/art/sceneryArt';
 import { Director, MAX_LAYERS, beatAt, sceneryZone } from '../src/view/scenery/director';
 import { FlashGuard, MAX_FLASHES, SIGN_FLICKER } from '../src/view/scenery/flash';
-import { platformStyle, PLATFORM_STYLES } from '../src/view/art/platformArt';
+import { floorY } from '../src/core/tower';
+import { HALFWAY } from '../src/view/art/platformArt';
+import { PIECE } from '../src/view/art/trackArt';
+import { TRACKS } from '../src/view/art/trackColours';
 import { ZONE_SPECS } from '../src/view/scenery/zones';
 import { play } from './bot';
 
@@ -32,9 +35,19 @@ describe('zones as data', () => {
   });
 });
 
-it('platforms get a new look with height and shine more every time a new part of the tower begins', () => {
-  expect([0, 24, 25, 50, 85, 120, 200, 300, 450, 650, 900, 9999].map(platformStyle)).toEqual([0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 9]);
-  expect(PLATFORM_STYLES[9]!.power).toBeGreaterThan(PLATFORM_STYLES[0]!.power * 3);
+describe('track', () => {
+  it('every zone has its own look, and borders of zones fit the pieces of the pillars', () => {
+    expect(TRACKS.length).toBe(ZONES.length);
+    expect(new Set(TRACKS.map((t) => t.a)).size).toBe(ZONES.length);
+    for (const z of ZONES) expect(floorY(z) % PIECE).toBe(0);
+    HALFWAY.forEach((f, i) => { expect(f).toBeGreaterThan(ZONES[i]!); expect(f).toBeLessThan(ZONES[i + 1] ?? Infinity); });
+  });
+  it('no tube is cold blue: that light belongs to the gates', () => {
+    for (const t of TRACKS) for (const c of [t.a, t.b]) {
+      const [r, , b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+      expect(b! > 180 && r! < 110, c).toBe(false);
+    }
+  });
 });
 
 describe('director', () => {

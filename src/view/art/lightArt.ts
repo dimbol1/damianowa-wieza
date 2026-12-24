@@ -1,6 +1,8 @@
 import type Phaser from 'phaser';
 import { bakeAtlas, type Drawing } from './atlas';
 import { gradient, type Ctx } from './paint';
+import { cutPlatforms, neonDrawings } from './platformArt';
+import { pillarNeon } from './trackArt';
 import { drawRays } from './titleArt';
 import { drawBeam, drawCurtain, drawSpark } from './zoneArt';
 
@@ -16,8 +18,9 @@ function radial(c: Ctx, size: number, stops: readonly (readonly [number, number]
   c.fillRect(0, 0, size, size);
 }
 
-/** All additive lights in one texture. White ones are tinted by those who use them. */
-export function bakeLights(scene: Phaser.Scene, u: number): void {
+/** `track`: also the tubes of platforms and pillars, which the start screen does not need.
+ * All additive lights in one texture. White ones are tinted by those who use them. */
+export function bakeLights(scene: Phaser.Scene, u: number, track: boolean): void {
   const list: Drawing[] = [];
   const add = (name: string, width: number, height: number, draw: (c: Ctx) => void, inset = 0) => list.push({ name, width, height, draw, inset });
   const spark = 0.5 * u, ring = RING * u * 0.5, rays = RAYS * u * SOFT, soft = GLOW_SIZE * u * SOFT;
@@ -83,5 +86,7 @@ export function bakeLights(scene: Phaser.Scene, u: number): void {
       c.fillRect(48 - half, y, half * 2, 1);
     }
   });
+  if (track) list.push(...neonDrawings(u), ...pillarNeon(u));
   bakeAtlas(scene, 'light', list);
+  if (track) cutPlatforms(scene, u, 'light');
 }

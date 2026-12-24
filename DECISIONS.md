@@ -133,3 +133,12 @@
 - Szkło wieży jaśniejsze (Ulica 46% → 30%, Dachy 52% → 32%). Ulica jest teraz ciepła i bordowa, żeby odcinała się od fioletowych Dachów.
 - W tle przejeżdża i przelatuje coś dużego: pociąg (18. i 38. piętro), karp-hologram (27.), sterowiec (50.) i fajerwerki nad rozświetlonym miastem (90.).
 - Osobna sceneria stref od 120. piętra zostaje w Etapie 4.
+
+## Tor gry dopasowany do stref (v0.3.2, zasady bez zmian)
+- Damian: tło jest dobre, platformy mają pasować do konkretnej strefy, a neon ma być przyjemny. 10 wyglądów z v0.3.1 zastąpiło **8, po jednym na strefę**: markiza kina, ramię dźwigu, obłok, cewka, lód z zorzą, moduł stacji, planety, wzór bez końca.
+- Każda platforma to ciemna bryła i osobno rurki neonu, więc rurki mogą zgasnąć, oddychać i rozbłysnąć. W drugiej połowie strefy dwa kolory zamieniają się miejscami.
+- **Filary** po bokach i wzór na szkle też należą do strefy. Filary stoją poza torem, więc nie zabierają miejsca. Granica stref jest prawdziwym miejscem w wieży.
+- **Wejście do strefy:** przed przebiciem bramy rurki nowej strefy są zgaszone. Po przebiciu światło biegnie od bramy w górę i zapala platformy i filary po kolei. Krawędzie do lądowania świecą cały czas.
+- **Każde lądowanie** rozjaśnia platformę i wyrzuca drobinki, które w każdej strefie poruszają się inaczej: spadają, unoszą się albo płyną.
+- Kolory rurek omijają zimny błękit, pilnuje tego test.
+- Sceneria w tle od 120. piętra nadal czeka na Etap 4.

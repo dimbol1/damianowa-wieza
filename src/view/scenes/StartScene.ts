@@ -72,7 +72,7 @@ export class StartScene extends BaseScene {
     for (let i = 0; i < RAIN; i++)
       this.rain.push(this.add.image(rng.float() * width, rng.float() * height, 'drop').setAlpha(0.1 + rng.float() * 0.22).setRotation(0.08));
     const big = u * CLOSER, p = this.idle.players[0]!;
-    bakeLights(this, big);
+    bakeLights(this, big, false);
     bakeAtlas(this, 'base', heroDrawings(big));
     this.toX = (x) => width / 2 - 2.9 * u + (x - p.x) * big;
     this.toY = (y) => street + 0.12 * u - (y - p.y) * big;
