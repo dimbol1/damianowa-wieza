@@ -1,6 +1,6 @@
 # Stan prac
 
-**Etapy 0-3** zatwierdzone. **Etap 4: Wielka wspinaczka** gotowy, z poprawkami w v0.4.1 (24.12.2026). Czeka na ocenę Damiana na iPhonie. Etap 5 dopiero po jego zgodzie, w nowej rozmowie z plikiem `PROMPT_Etap_5.md`.
+**Etapy 0-4** zatwierdzone (Etap 4 w v0.4.1, 24.12.2026). Następny: **Etap 5: Zawartość**, w nowej rozmowie z plikiem `PROMPT_Etap_5.md`.
 
 Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` na `main`). Rekordy Damiana: 654 piętra, combo 632.
 
@@ -37,8 +37,8 @@ Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` n
 - Po lądowaniu klatki spóźniają się częściej niż średnio we wszystkich 6 grach na wysokiej jakości, na niskiej nie. Do sprawdzenia: `Track.land`, `PlatformLights`.
 
 ## Niesprawdzone (tylko iPhone)
-- Który rytm klatek wygląda płynniej: ocena Damiana. Pomiar tego nie pokaże, bo wyrównywanie zmienia ruch, a nie czasy klatek. Potem usunąć przełącznik.
-- Czytelność krawędzi na jasnym tle (ok. 440. piętra). Dźwięk. Android i starszy iPhone.
+- **Rytm klatek, ocena Damiana:** oba czasem przycinają, surowy trochę lepszy, różnica trudna do oceny. Do zrobienia na początku Etapu 5: zostawić surowy, usunąć przełącznik i wyrównywanie par, poszukać przyczyny przycięć.
+- Dźwięk. Android i starszy iPhone. (Krawędzie na jasnym tle: Damian potwierdził, że są w porządku.)
 - W rogach u góry cień kończy się w połowie filaru twardą krawędzią (`GameScene`, `dark('fog', …)`).
 
 ## Znane ograniczenia
