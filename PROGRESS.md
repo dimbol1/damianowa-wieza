@@ -1,6 +1,6 @@
 # Stan prac
 
-**Etapy 0 i 1** zatwierdzone. **Etap 2: Pętla gry** ukończony (v0.2.5). Damian: trudność w porządku (rekordy: 400 pięter, combo 378), czeka na sprawdzenie i zatwierdzenie. **Etap 3: Wzorzec wizualny** zaczyna się dopiero na jego polecenie.
+**Etapy 0, 1 i 2** zatwierdzone przez Damiana (v0.2.5). Rekordy Damiana: 400 pięter, combo 378. Następny: **Etap 3: Wzorzec wizualny**, zaczyna się w nowej rozmowie z plikiem `PROMPT_Etap_3.md`.
 
 Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` na `main`)
 
@@ -35,7 +35,7 @@ Premia do skoku i wybicie od ściany w rękach człowieka, płynność przy duż
 Wysłać Damianowi plik `PROMPT_Etap_N.md` dla następnego etapu (nowa część A + aktualna część B) i krótki prompt do nowego okna.
 
 ## Następny krok
-Uwagi Damiana do trudności i combo, potem Etap 3: postać, logo, reżyser scenerii, Ulica i Dachy z przejściem, dźwięk.
+Etap 3: postać, logo, reżyser scenerii, Ulica i Dachy z przejściem, dźwięk.
 - Zmiana zasad lub kształtu stanu: zwiększyć `RULES_VERSION` i sumę wzorcową w `tests/core.test.ts`. Stare powtórki znikają wtedy z listy, rekordy zostają.
 - Pomysł Damiana na Etap 4: przesuwające się platformy na wyższych piętrach. Ustalić z nim piętro początkowe (specyfikacja: od Dachów, 50+).
 
@@ -47,4 +47,4 @@ Uwagi Damiana do trudności i combo, potem Etap 3: postać, logo, reżyser scene
 - `tests/bot.ts`: bot grający według prawdziwych zasad, do strojenia trudności
 
 ## Zrzuty ekranu bez telefonu
-Playwright (poza projektem) + Chrome z flagami `--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist`. Podmień `performance.now` i `requestAnimationFrame` na ręczny zegar po 1/60 s, a co 5 klatek wywołaj `readPixels`, inaczej zrzut się zawiesza. Wejścia bota można podać jako zdarzenia klawiatury. FPS z takiego środowiska nic nie mówi o telefonie.
+Playwright (poza projektem) + Chrome z flagami `--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist`. Podmień `performance.now` i `requestAnimationFrame` na ręczny zegar po 1/60 s, a co 5 klatek wywołaj `readPixels`, inaczej zrzut się zawiesza. Najprościej dopisać w locie `window.app=` do `src/main.ts` (przechwycenie żądania do `vite dev`) i podmienić `app.input.sample` na zapis bota według `sim.tick`. Poza klatkami do zrzutu wyłączyć `drawElements` i `drawArrays`. Draw calls liczyć z user agentem iPhone'a: Phaser używa tam 1 tekstury na raz. FPS z takiego środowiska nic nie mówi o telefonie.
