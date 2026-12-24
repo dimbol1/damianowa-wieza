@@ -5,6 +5,8 @@ import { drawPad, type PadIcon } from './gameArt';
 import { moverDrawings } from './elementArt';
 import { cutPlatforms, markDrawings, platformDrawings } from './platformArt';
 import { heroDrawings } from './heroArt';
+import { ghostDrawings } from './heroPicture';
+import type { Skin, TrailLook } from '../../meta/looks';
 import { pillarDrawings } from './trackArt';
 import { drawSatellite } from './orbitArt';
 import { gradient, TAU } from './paint';
@@ -13,9 +15,12 @@ export const PADS: readonly PadIcon[] = ['ring', 'left', 'right', 'jump', 'knob'
 /** Darkness outside the shared 9:16 slice. */
 export const DARK = '7,6,23';
 
+/** What the climber wears. */
+export interface Dress { skin: Skin; trail: TrailLook }
+
 /** Everything solid in front of the scenery, in one texture. */
-export function bakeBase(scene: Phaser.Scene, u: number, padSize: number, fonts: readonly GlyphFont[], more: readonly Drawing[] = []): void {
-  const list: Drawing[] = [...heroDrawings(u), ...fonts.flatMap(glyphDrawings), ...more];
+export function bakeBase(scene: Phaser.Scene, u: number, dress: Dress, padSize: number, fonts: readonly GlyphFont[], more: readonly Drawing[] = []): void {
+  const list: Drawing[] = [...heroDrawings(u, dress.skin, dress.trail), ...ghostDrawings(u), ...fonts.flatMap(glyphDrawings), ...more];
   list.push(...platformDrawings(u), ...markDrawings(u), ...moverDrawings(u), ...pillarDrawings(u));
   for (const icon of PADS) list.push({ name: `pad-${icon}`, width: padSize, height: padSize, draw: (c) => drawPad(c, padSize, icon) });
   list.push({ name: 'solid', width: 8, height: 8, inset: 2, draw: (c) => { c.fillStyle = `rgb(${DARK})`; c.fillRect(0, 0, 8, 8); } });
@@ -38,5 +43,5 @@ export function bakeBase(scene: Phaser.Scene, u: number, padSize: number, fonts:
     for (const [x, color] of [[0.24, '#ff7ad1'], [1.26, '#ff7ad1'], [0.75, '#ffd08a']] as const) { c.fillStyle = color; c.beginPath(); c.arc(x, x === 0.75 ? 0.52 : 0.38, 0.07, 0, TAU); c.fill(); }
   } });
   list.push({ name: 'satellite', width: 2.2 * u, height: u, draw: (c) => drawSatellite(c, u) });
-  if (bakeAtlas(scene, 'base', list)) cutPlatforms(scene, u, 'base');
+  if (bakeAtlas(scene, 'base', list, `${dress.skin} ${dress.trail}`)) cutPlatforms(scene, u, 'base');
 }

@@ -4,3 +4,5 @@ export function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, p
   parent.append(node);
   return node;
 }
+/** A number the way people write it in the language of the page. */
+export const count = (v: number): string => v.toLocaleString(document.documentElement.lang);

@@ -1,4 +1,10 @@
 import type { RunResult } from '../core/combo';
+import { RULES_VERSION } from '../core/config';
+import { PERK_LEVELS, PERKS, type Perk } from '../core/perks';
+import { isInputLog, MAX_TICKS, type Replay } from '../services/replay';
+import { daySeed } from './day';
+import { freshMissions, parseMissions, type MissionState } from './missions';
+import { isSkin, isTrail, SKINS, TRAILS, type Skin, type TrailLook } from './looks';
 
 export type Lang = 'pl' | 'en';
 /** Scheme A: sliding thumb. Scheme B: direction buttons. */
@@ -10,21 +16,46 @@ export interface Settings {
   /** null: as the phone is set. */
   flashes: boolean | null;
   calm: boolean | null;
+  /** The best climb on the same tower runs along. */
+  ghost: boolean;
   quality: 'auto' | 'low' | 'medium' | 'high';
   /** What the automatic choice came to last time. */
   measured: 'low' | 'medium' | 'high' | null;
 }
-export const DEFAULT_SETTINGS: Settings = { music: true, effects: true, shake: true, flashes: null, calm: null, quality: 'auto', measured: null };
+export const DEFAULT_SETTINGS: Settings = { music: true, effects: true, shake: true, flashes: null, calm: null, ghost: true, quality: 'auto', measured: null };
 const LEVELS: readonly unknown[] = ['low', 'medium', 'high'];
 
+/** The best climbs on one tower: of a day, or of an accepted challenge. The replay is the one with the most points, for the ghost. */
+export interface TowerBest { best: RunResult; replay: Replay | null }
+export interface DayBest extends TowerBest { day: number }
+export interface DuelBest extends TowerBest { seed: number; target: number }
+
 export interface SaveData {
-  version: 1;
+  version: 2;
   lang: Lang;
   controls: Controls;
   leftHanded: boolean;
-  /** Three separate records, not one best run. */
+  /** Three separate records, not one best run. Only climbs without abilities. */
   records: RunResult;
+  /** The same for climbs with abilities. */
+  boosted: RunResult;
   settings: Settings;
+  /** Points from all runs together. */
+  total: number;
+  /** Sparks from runs and missions. Those from achievements follow from the records, those spent from what is owned. */
+  gathered: number;
+  missions: MissionState;
+  skins: Skin[];
+  trails: TrailLook[];
+  skin: Skin;
+  trail: TrailLook;
+  /** Levels of abilities, and whether the next climb uses them. */
+  perks: Partial<Record<Perk, number>>;
+  boost: boolean;
+  daily: DayBest | null;
+  duel: DuelBest | null;
+  /** Hints during the climb: on until they are finished or skipped. */
+  tips: boolean;
 }
 export interface TextStore {
   getItem(key: string): string | null;
@@ -32,36 +63,76 @@ export interface TextStore {
 }
 
 const KEY = 'damianowa-wieza';
+/** The last save of the first version stays here untouched, in case anything goes wrong. */
+export const OLD_KEY = 'damianowa-wieza-v1';
 
 const count = (v: unknown): number => (Number.isSafeInteger(v) && (v as number) > 0 ? (v as number) : 0);
+export const noRecords = (): RunResult => ({ score: 0, floor: 0, combo: 0 });
 
 /** The higher of both, field by field. Anything that is not a sensible number is ignored. */
 export function betterRecords(a: RunResult, b: Partial<RunResult> | null | undefined): RunResult {
   return { score: Math.max(a.score, count(b?.score)), floor: Math.max(a.floor, count(b?.floor)), combo: Math.max(a.combo, count(b?.combo)) };
 }
+/** With or without abilities. */
+export const bestOf = (save: SaveData): RunResult => betterRecords(save.records, save.boosted);
 
 function parseSettings(raw: Partial<Settings> | null | undefined): Settings {
   const s = { ...DEFAULT_SETTINGS };
   if (!raw || typeof raw !== 'object') return s;
-  for (const key of ['music', 'effects', 'shake', 'flashes', 'calm'] as const) if (typeof raw[key] === 'boolean') s[key] = raw[key];
+  for (const key of ['music', 'effects', 'shake', 'flashes', 'calm', 'ghost'] as const) if (typeof raw[key] === 'boolean') s[key] = raw[key];
   if (LEVELS.includes(raw.quality)) s.quality = raw.quality!;
   if (LEVELS.includes(raw.measured)) s.measured = raw.measured!;
   return s;
 }
 
+/** Only the shape. Whether it is true is checked where it comes from outside. */
+function parseTower(raw: Partial<TowerBest> | null | undefined, seed: (r: Replay) => boolean): TowerBest {
+  const r = raw?.replay;
+  const fine = !!r && r.rules === RULES_VERSION && isInputLog(r.inputs) && Number.isInteger(r.ticks) && r.ticks >= 0 && r.ticks <= MAX_TICKS && Number.isInteger(r.seed) && !r.perks && seed(r);
+  return { best: betterRecords(noRecords(), raw?.best), replay: fine ? { rules: r.rules, seed: r.seed, ticks: r.ticks, inputs: r.inputs, result: betterRecords(noRecords(), r.result) } : null };
+}
+
+export function freshSave(lang: Lang): SaveData {
+  return {
+    version: 2, lang, controls: 'slide', leftHanded: false, records: noRecords(), boosted: noRecords(), settings: { ...DEFAULT_SETTINGS },
+    total: 0, gathered: 0, missions: freshMissions(), skins: [], trails: [], skin: SKINS[0], trail: TRAILS[0], perks: {}, boost: false, daily: null, duel: null, tips: true,
+  };
+}
+
 export function parseSave(text: string | null, fallbackLang: Lang): SaveData {
-  const clean: SaveData = { version: 1, lang: fallbackLang, controls: 'slide', leftHanded: false, records: { score: 0, floor: 0, combo: 0 }, settings: { ...DEFAULT_SETTINGS } };
+  const clean = freshSave(fallbackLang);
   if (!text) return clean;
   try {
-    const raw = JSON.parse(text) as Partial<SaveData> | null;
-    if (!raw || raw.version !== 1) return clean;
+    const raw = JSON.parse(text) as (Partial<Omit<SaveData, 'version'>> & { version?: number }) | null;
+    if (!raw || (raw.version !== 1 && raw.version !== 2)) return clean;
     if (raw.lang === 'pl' || raw.lang === 'en') clean.lang = raw.lang;
     if (raw.controls === 'buttons') clean.controls = 'buttons';
     if (raw.leftHanded === true) clean.leftHanded = true;
     clean.records = betterRecords(clean.records, raw.records);
     clean.settings = parseSettings(raw.settings);
+    if (raw.version === 1) {
+      // The first version did not add up points: the best run is all that is known. Who has climbed before needs no hints.
+      clean.total = clean.records.score;
+      clean.tips = clean.records.floor === 0;
+      clean.missions = freshMissions(clean.records.floor);
+      return clean;
+    }
+    clean.boosted = betterRecords(clean.boosted, raw.boosted);
+    clean.total = count(raw.total);
+    clean.gathered = count(raw.gathered);
+    clean.missions = parseMissions(raw.missions);
+    if (Array.isArray(raw.skins)) clean.skins = [...new Set(raw.skins.filter((s) => isSkin(s) && s !== SKINS[0]))];
+    if (Array.isArray(raw.trails)) clean.trails = [...new Set(raw.trails.filter((s) => isTrail(s) && s !== TRAILS[0]))];
+    if (isSkin(raw.skin) && clean.skins.includes(raw.skin)) clean.skin = raw.skin;
+    if (isTrail(raw.trail) && clean.trails.includes(raw.trail)) clean.trail = raw.trail;
+    for (const p of PERKS) { const level = Math.min(PERK_LEVELS, count(raw.perks?.[p])); if (level) clean.perks[p] = level; }
+    clean.boost = raw.boost === true;
+    clean.tips = raw.tips !== false;
+    const { daily, duel } = raw;
+    if (daily && Number.isSafeInteger(daily.day)) clean.daily = { day: daily.day, ...parseTower(daily, (r) => r.seed === daySeed(daily.day)) };
+    if (duel && Number.isSafeInteger(duel.seed) && duel.seed >= 0 && duel.seed <= 0xffffffff) clean.duel = { seed: duel.seed, target: count(duel.target), ...parseTower(duel, (r) => r.seed === duel.seed) };
   } catch {
-    // Damaged data: start clean rather than crash.
+    // Damaged data: what could be read is kept, the rest starts clean.
   }
   return clean;
 }
@@ -69,7 +140,9 @@ export function parseSave(text: string | null, fallbackLang: Lang): SaveData {
 /** Storage may be missing or throw (private mode, embedded frame). */
 export function loadSave(store: () => TextStore, fallbackLang: Lang): SaveData {
   try {
-    return parseSave(store().getItem(KEY), fallbackLang);
+    const text = store().getItem(KEY);
+    if (text && (JSON.parse(text) as { version?: number } | null)?.version === 1) store().setItem(OLD_KEY, text);
+    return parseSave(text, fallbackLang);
   } catch {
     return parseSave(null, fallbackLang);
   }

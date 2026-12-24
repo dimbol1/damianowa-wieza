@@ -1,5 +1,6 @@
 import { resultOf, type RunResult } from '../core/combo';
 import { RULES_VERSION, STEP_HZ } from '../core/config';
+import { isPerks } from '../core/perks';
 import type { InputFrame, InputSource } from '../core/input';
 import { createSim, stepSim, type SimState } from '../core/simulation';
 
@@ -11,6 +12,8 @@ export interface Replay {
   /** Changes of the buttons: steps since the last change in base 36, then the buttons (0-7). "k2,1b6" */
   inputs: string;
   result: RunResult;
+  /** Abilities of the climber. Left out when there were none. */
+  perks?: number;
 }
 
 /** Two hours. Longer logs are damaged or made up, and would freeze the game while checking. */
@@ -65,12 +68,14 @@ export class ReplayInput implements InputSource {
 }
 
 export function makeReplay(sim: SimState, log: InputLog): Replay {
-  return { rules: RULES_VERSION, seed: sim.seed, ticks: sim.tick, inputs: log.toString(), result: resultOf(sim.players[0]!) };
+  const p = sim.players[0]!, replay: Replay = { rules: RULES_VERSION, seed: sim.seed, ticks: sim.tick, inputs: log.toString(), result: resultOf(p) };
+  if (p.perks > 0) replay.perks = p.perks;
+  return replay;
 }
 
 /** Runs the whole game again without drawing it. */
 export function playReplay(replay: Replay): SimState {
-  const sim = createSim(replay.seed, [0]);
+  const sim = createSim(replay.seed, [0], 0, replay.perks ?? 0);
   const input = new ReplayInput(replay.inputs);
   while (sim.tick < replay.ticks && sim.players[0]!.alive) stepSim(sim, [input.sample(sim.tick, 0)]);
   return sim;
@@ -80,7 +85,7 @@ export function playReplay(replay: Replay): SimState {
 export function verifyReplay(value: unknown): value is Replay {
   const r = value as Partial<Replay> | null | undefined;
   if (!r || r.rules !== RULES_VERSION || !isInputLog(r.inputs) || !r.result) return false;
-  if (!Number.isInteger(r.seed) || !Number.isInteger(r.ticks) || r.ticks! < 0 || r.ticks! > MAX_TICKS) return false;
+  if (!Number.isInteger(r.seed) || !Number.isInteger(r.ticks) || r.ticks! < 0 || r.ticks! > MAX_TICKS || (r.perks !== undefined && !isPerks(r.perks))) return false;
   const sim = playReplay(r as Replay);
   const real = resultOf(sim.players[0]!);
   return sim.tick === r.ticks && real.score === r.result.score && real.floor === r.result.floor && real.combo === r.result.combo;

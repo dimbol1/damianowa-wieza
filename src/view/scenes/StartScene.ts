@@ -81,10 +81,11 @@ export class StartScene extends BaseScene {
       this.rain.push(this.add.image(rng.float() * width, rng.float() * height, 'drop').setAlpha(0.1 + rng.float() * 0.22).setRotation(0.08));
     const big = u * CLOSER, p = this.idle.players[0]!;
     bakeLights(this, big, false);
-    bakeAtlas(this, 'base', heroDrawings(big));
+    const { skin, trail } = this.app.dress;
+    bakeAtlas(this, 'base', heroDrawings(big, skin, trail), `${skin} ${trail}`);
     this.toX = (x) => width / 2 - 2.9 * u + (x - p.x) * big;
     this.toY = (y) => street + 0.12 * u - (y - p.y) * big;
-    this.hero = new Hero(this, big, this.app.look.calm);
+    this.hero = new Hero(this, big, this.app.look.calm, trail);
     this.hero.reset(p, true);
     this.light();
   }

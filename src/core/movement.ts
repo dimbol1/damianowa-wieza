@@ -2,6 +2,7 @@ import { comboTier, countDown, finishCombo, landedOn } from './combo';
 import { BODY, CAMERA, COMBO, CRUMBLE, ICE, MOVE, SCROLL, SPRING, STEP_HZ, STEP_S, TOWER, WALL_KICK } from './config';
 import { isGone, Kind, offsetAt } from './elements';
 import { Button } from './input';
+import { PERK, perkLevel, RESCUE_SPEED, wallsLit } from './perks';
 import type { PlayerState } from './simulation';
 import { floorY, platformAt, zoneStart } from './tower';
 
@@ -21,7 +22,7 @@ export const runAcceleration = (tier: number): number => MOVE.acceleration + COM
 
 /** Can a press of jump right now push the player off the wall? */
 export const canKick = (p: PlayerState): boolean =>
-  p.floor === AIR && p.wallTicks > 0 && p.kicked === 0 && comboTier(p.comboFloors) >= WALL_KICK.fromTier;
+  p.floor === AIR && p.wallTicks > 0 && p.kicked === 0 && wallsLit(p.perks, p.comboFloors);
 
 /** `tick`: the step after which the platforms are where they are now looked at. */
 function supports(p: PlayerState, seed: number, floor: number, tick: number): boolean {
@@ -53,7 +54,7 @@ function steer(p: PlayerState, seed: number): void {
     return;
   }
   const turning = dir * p.vx < 0;
-  const rate = turning ? (!grounded ? MOVE.airTurn : ice ? ICE.turn : MOVE.groundTurn) : grounded ? runAcceleration(comboTier(p.comboFloors)) : MOVE.acceleration;
+  const rate = turning ? (!grounded ? MOVE.airTurn : ice ? ICE.turn : MOVE.groundTurn) : grounded ? runAcceleration(comboTier(p.comboFloors)) + PERK.run[perkLevel(p.perks, 'run')]! : MOVE.acceleration;
   p.vx = Math.max(-MOVE.maxSpeed, Math.min(MOVE.maxSpeed, p.vx + dir * rate * STEP_S));
 }
 
@@ -130,6 +131,7 @@ export function stepPlayer(p: PlayerState, buttons: number, seed: number, tick: 
   let carry = carried(p, seed, tick);
   if (p.buffer > 0 && (p.floor !== AIR || p.coyote > 0)) {
     p.vy = jumpSpeed(p.vx, comboTier(p.comboFloors));
+    if (p.perks > 0) p.vy = Math.min(SPRING.most, p.vy + PERK.jump[perkLevel(p.perks, 'jump')]!);
     // The last floor stood on: also right for a late jump after leaving an edge.
     if (platformAt(seed, p.lastFloor).kind === Kind.Spring) p.vy = Math.min(SPRING.most, p.vy + SPRING.add);
     // Somebody standing on a moving platform keeps moving with it in the air. A runner feels nothing.
@@ -152,6 +154,15 @@ export function stepPlayer(p: PlayerState, buttons: number, seed: number, tick: 
   moveUpDown(p, seed, tick);
   moveCamera(p, tick);
   if (p.y + BODY.height >= p.cameraY) return;
+  if (p.rescues < PERK.rescue[perkLevel(p.perks, 'rescue')]!) {
+    // The rope throws the player up from the lower edge, and the camera takes a breath.
+    p.rescues++;
+    p.y = p.cameraY - BODY.height;
+    p.vy = RESCUE_SPEED;
+    p.floor = AIR;
+    p.kicked = p.scrollV = 0;
+    return;
+  }
   p.alive = 0;
   finishCombo(p);
 }

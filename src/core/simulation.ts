@@ -42,6 +42,9 @@ export interface PlayerState {
   crackTicks: number;
   /** 0 after falling below the lower edge. */
   alive: number;
+  /** Levels of abilities (`perks.ts`), 0 for a clean run, and how often the rope has already helped. */
+  perks: number;
+  rescues: number;
 }
 
 export interface SimState {
@@ -51,13 +54,13 @@ export interface SimState {
   players: PlayerState[];
 }
 
-function createPlayer(id: number, seed = 0, floor = 0): PlayerState {
+function createPlayer(id: number, seed = 0, floor = 0, perks = 0): PlayerState {
   const start = platformAt(seed, floor), y = floorY(floor);
   return {
     id, buttons: 0, x: (start.left + start.right) / 2 + offsetAt(start, 0), y, vx: 0, vy: 0, floor, topFloor: floor,
     coyote: 0, buffer: 0, wallTicks: 0, kicked: 0, cameraY: y - CAMERA.rest, cameraV: 0, scrollV: 0,
     lastFloor: floor, comboFloors: 0, comboJumps: 0, comboTicks: 0, bestCombo: 0, bonus: 0,
-    crackFloor: start.kind === Kind.Crumble ? floor : -1, crackTicks: 0, alive: 1,
+    crackFloor: start.kind === Kind.Crumble ? floor : -1, crackTicks: 0, alive: 1, perks, rescues: 0,
   };
 }
 
@@ -65,9 +68,9 @@ function createPlayer(id: number, seed = 0, floor = 0): PlayerState {
 export const PLAYER_KEYS = Object.keys(createPlayer(0)) as (keyof PlayerState)[];
 
 /** `startFloor` above 0 is for training and development only: such runs never count. */
-export function createSim(seed: number, playerIds: readonly number[], startFloor = 0): SimState {
+export function createSim(seed: number, playerIds: readonly number[], startFloor = 0, perks = 0): SimState {
   const s = seed >>> 0;
-  return { tick: 0, seed: s, rng: s, players: playerIds.map((id) => createPlayer(id, s, startFloor)) };
+  return { tick: 0, seed: s, rng: s, players: playerIds.map((id) => createPlayer(id, s, startFloor, perks)) };
 }
 
 /** Advances the state by exactly one fixed step, in place. */

@@ -2,7 +2,7 @@ import type { Settings } from '../meta/save';
 import type { Texts } from '../locales/pl';
 import { el } from './dom';
 
-const SWITCHES = ['music', 'effects', 'shake', 'flashes', 'calm'] as const;
+const SWITCHES = ['music', 'effects', 'shake', 'flashes', 'calm', 'ghost', 'tips'] as const;
 export type Switch = (typeof SWITCHES)[number];
 const CHOICES = ['auto', 'high', 'medium', 'low'] as const;
 
@@ -23,7 +23,7 @@ export class SettingsPanel {
   constructor(root: HTMLElement) {
     this.veil = el('div', 'veil settings-panel', root);
     this.title = el('h2', '', this.veil);
-    const list = (this.list = el('div', 'switches', this.veil));
+    const list = (this.list = el('div', 'switches scroll', this.veil));
     for (const key of SWITCHES) {
       const b = (this.switches[key] = el('button', 'switch', list));
       b.setAttribute('role', 'switch');

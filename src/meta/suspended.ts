@@ -1,10 +1,11 @@
 import { RULES_VERSION } from '../core/config';
 import { PLAYER_KEYS, type SimState } from '../core/simulation';
+import { isPlan, trainingPlan, climbPlan, type Plan } from './plans';
 import { isInputLog } from '../services/replay';
 import type { TextStore } from './save';
 
 /** A run interrupted by the phone closing or reloading the page. */
-export interface OpenRun { sim: SimState; startFloor: number; inputs: string }
+export interface OpenRun { sim: SimState; plan: Plan; inputs: string }
 
 const KEY = 'damianowa-wieza-run';
 const MAX_AGE_MS = 60 * 60 * 1000;
@@ -27,14 +28,18 @@ export function clearRun(store: () => TextStore): void {
 
 export function restoreRun(store: () => TextStore, now: number): OpenRun | null {
   try {
-    const raw = JSON.parse(store().getItem(KEY) || 'null') as (Partial<OpenRun> & { rules?: number; at?: number }) | null;
+    const raw = JSON.parse(store().getItem(KEY) || 'null') as (Partial<OpenRun> & { rules?: number; at?: number; startFloor?: number }) | null;
     if (!raw?.sim || raw.rules !== RULES_VERSION || typeof raw.at !== 'number'
-      || !Number.isInteger(raw.startFloor) || !isInputLog(raw.inputs)) return null;
+      || !isInputLog(raw.inputs)) return null;
+    // A run interrupted in v0.4.1 had only a floor to start from, and nobody had abilities.
+    const plan = raw.plan ?? (raw.startFloor ? trainingPlan(raw.startFloor) : climbPlan(0));
+    if (!isPlan(plan)) return null;
     const age = now - raw.at;
     const { tick, seed, rng, players } = raw.sim;
+    if (Array.isArray(players)) for (const p of players) { p.perks ??= 0; p.rescues ??= 0; }
     const valid = [tick, seed, rng].every(Number.isInteger) && Array.isArray(players) && players.length > 0
       && players.every((p) => PLAYER_KEYS.every((key) => Number.isFinite(p[key])) && Number.isInteger(p.floor));
-    return valid && age >= 0 && age < MAX_AGE_MS ? { sim: raw.sim, startFloor: raw.startFloor!, inputs: raw.inputs } : null;
+    return valid && age >= 0 && age < MAX_AGE_MS ? { sim: raw.sim, plan, inputs: raw.inputs } : null;
   } catch {
     return null;
   }

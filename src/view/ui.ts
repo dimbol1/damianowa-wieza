@@ -1,8 +1,11 @@
 import type { Texts } from '../locales/pl';
 import { el } from './dom';
+import { DuelPanel } from './duelPanel';
 import { GalleryPanel } from './galleryPanel';
+import { MissionsPanel } from './missionsPanel';
 import { EndPanel, RecordsPanel } from './panels';
 import { SettingsPanel } from './settingsPanel';
+import { ShopPanel } from './shopPanel';
 
 /** Menus and overlays in plain DOM: crisp, accessible, and alive even when WebGL is not. */
 export class Ui {
@@ -12,6 +15,15 @@ export class Ui {
   readonly lang: HTMLButtonElement;
   readonly version: HTMLButtonElement;
   readonly records: HTMLButtonElement;
+  readonly missions: HTMLButtonElement;
+  readonly shop: HTMLButtonElement;
+  /** Sparks the player has. Leads to the shop too. */
+  readonly purse: HTMLElement;
+  readonly daily: HTMLButtonElement;
+  readonly dailyName: HTMLElement;
+  readonly dailyNote: HTMLElement;
+  /** Abilities on or off for the next climb. Only for those who have any. */
+  readonly boost: HTMLButtonElement;
   /** Visible only together with the diagnostics. */
   readonly devStart: HTMLButtonElement;
   readonly gallery: HTMLButtonElement;
@@ -19,13 +31,17 @@ export class Ui {
   readonly end: EndPanel;
   readonly recordsPanel: RecordsPanel;
   readonly settingsPanel: SettingsPanel;
+  readonly missionsPanel: MissionsPanel;
+  readonly shopPanel: ShopPanel;
+  readonly duelPanel: DuelPanel;
   /** Shown both on the start screen and in the pause menu. */
   readonly settings: HTMLButtonElement[] = [];
   readonly pause: HTMLButtonElement;
-  /** Shown both on the start screen and in the pause menu. */
+  /** In the pause menu and in the settings. */
   readonly controls: HTMLButtonElement[] = [];
   readonly hand: HTMLButtonElement[] = [];
   readonly resume: HTMLButtonElement;
+  readonly skipTips: HTMLButtonElement;
   readonly toMenu: HTMLButtonElement;
   readonly reload: HTMLButtonElement;
   readonly pauseVeil: HTMLElement;
@@ -41,12 +57,21 @@ export class Ui {
 
   constructor(root: HTMLElement) {
     this.menu = el('div', 'menu', root);
-    this.start = el('button', 'start', this.menu);
-    this.lang = el('button', 'lang', this.menu);
-    this.records = el('button', 'records', this.menu);
-    this.gallery = el('button', 'zones', this.menu);
+    this.purse = el('div', 'purse', this.menu);
     this.devStart = el('button', 'dev', this.menu);
-    this.addOptions(this.menu, false);
+    // From the most important one downwards: start, the challenge of the day, then one row for the rest.
+    const stack = el('div', 'stack', this.menu);
+    this.boost = el('button', 'boost', this.menu);
+    this.boost.setAttribute('role', 'switch');
+    this.start = el('button', 'start', stack);
+    this.daily = el('button', 'daily', stack);
+    this.dailyName = el('b', '', this.daily);
+    this.dailyNote = el('small', '', this.daily);
+    const row = el('div', 'row', stack);
+    this.missions = el('button', '', row);
+    this.shop = el('button', '', row);
+    this.records = el('button', '', row);
+    this.settings.push(el('button', '', row));
     this.version = el('button', 'version', this.menu);
     this.hud = el('div', 'hud', root);
     this.pause = el('button', 'pause', this.hud);
@@ -56,16 +81,25 @@ export class Ui {
     this.pauseTitle = el('h2', '', this.pauseVeil);
     this.pauseHint = el('p', '', this.pauseVeil);
     this.resume = el('button', '', this.pauseVeil);
-    this.addOptions(this.pauseVeil, true);
+    this.skipTips = el('button', '', this.pauseVeil);
+    const options = el('div', 'options', this.pauseVeil);
+    this.controls.push(el('button', '', options));
+    this.hand.push(el('button', '', options));
+    this.settings.push(el('button', '', options));
     this.toMenu = el('button', '', this.pauseVeil);
     this.end = new EndPanel(root);
     // Panels opened from the menu cover it.
     this.diag = el('pre', 'diag', root);
+    this.missionsPanel = new MissionsPanel(root);
+    this.shopPanel = new ShopPanel(root);
     this.recordsPanel = new RecordsPanel(root);
+    this.gallery = this.recordsPanel.gallery;
     this.settingsPanel = new SettingsPanel(root);
     this.galleryPanel = new GalleryPanel(root);
     this.controls.push(el('button', '', this.settingsPanel.list));
     this.hand.push(el('button', '', this.settingsPanel.list));
+    this.lang = el('button', '', this.settingsPanel.list);
+    this.duelPanel = new DuelPanel(root);
     this.errorVeil = el('div', 'veil', root);
     this.errorBody = el('p', '', this.errorVeil);
     this.reload = el('button', '', this.errorVeil);
@@ -78,7 +112,10 @@ export class Ui {
 
   setTexts(t: Texts, version: string): void {
     this.start.textContent = t.tapToStart;
-    this.lang.textContent = t.language;
+    this.missions.textContent = t.missions;
+    this.shop.textContent = t.shop;
+    this.skipTips.textContent = t.skipTips;
+    this.lang.textContent = `${t.languageName}: ${t.language}`;
     this.version.textContent = version;
     this.records.textContent = t.records;
     this.devStart.textContent = t.devStart;
@@ -95,14 +132,6 @@ export class Ui {
     this.rotateTitle.textContent = t.rotateTitle;
     this.rotateBody.textContent = t.rotateBody;
     this.reload.textContent = t.reload;
-  }
-
-  /** The start screen has room for one row only. */
-  private addOptions(parent: HTMLElement, all: boolean): void {
-    const box = el('div', 'options', parent);
-    this.controls.push(el('button', '', box));
-    if (all) this.hand.push(el('button', '', box));
-    this.settings.push(el('button', '', box));
   }
 
   setOptions(t: Texts, buttons: boolean, leftHanded: boolean): void {

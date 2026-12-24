@@ -3,11 +3,15 @@ import { zoneIndex } from '../core/tower';
 import { en } from '../locales/en';
 import { pl, type Texts } from '../locales/pl';
 import { exportBackup, importBackup } from '../meta/backup';
-import { loadSave, writeSave, type SaveData } from '../meta/save';
+import { climbPlan, planAgain, trainingPlan, type Plan } from '../meta/plans';
+import { bestOf, loadSave, writeSave, type SaveData } from '../meta/save';
+import { packedPerks } from '../meta/shop';
+import { Tips } from '../meta/tips';
 import { LocalLeaderboard } from '../services/leaderboard';
 import { LocalMatchService } from '../services/match';
 import { Synth } from './audio/synth';
 import { Diagnostics } from './diagnostics';
+import { Extras, type Host } from './extras';
 import { giveFile } from './files';
 import { FrameLog } from './frameLog';
 import { FrameTime } from './frameTime';
@@ -23,7 +27,7 @@ import { Stock } from './scenery/stock';
 import { Session, type Phase } from './session';
 import { Ui } from './ui';
 
-const VERSION = 'v0.4.1 · Etap 4';
+const VERSION = 'v0.5.0 · Etap 5';
 const KEEP_RUN_MS = 5000;
 /** Longer than this, a frame is visibly late. */
 const LATE_MS = 25;
@@ -39,7 +43,7 @@ export interface Look { calm: boolean; flashes: boolean; shake: boolean }
 export interface ViewSize { width: number; height: number; dpr: number; layout: Layout; /** Part of the screen taken by the notch, picture pixels. */ safe: { left: number; top: number } }
 
 /** Owns the browser side: screen size, pausing, menus. Scenes only read from it. */
-export class App {
+export class App implements Host {
   view!: ViewSize;
   stepsThisFrame = 0;
   onLayout: () => void = () => undefined;
@@ -54,6 +58,8 @@ export class App {
     new LocalMatchService(() => (Math.random() * 4294967296) >>> 0), this.board, store, () => this.save);
   readonly ui: Ui;
   readonly frameLog = new FrameLog();
+  /** Hints of the present climb. */
+  tips = new Tips(false);
   /** Pictures, skies and music of the zones. */
   stock!: Stock;
   /** The zone shown in the gallery, -1: a hidden one, null: no gallery. */
@@ -72,6 +78,7 @@ export class App {
   /** Late frames per 1000 in the last run on every level: shows whether a lower one helps this phone. */
   private readonly lateShare: Partial<Record<Level, string>> = {};
   private readonly tuner: QualityTuner;
+  private extras!: Extras;
   private worst = 0;
   /** Our own part of the last frame, and what the worst frame looked like: tells our work from pauses of the phone. */
   private frameStart = 0;
@@ -86,6 +93,8 @@ export class App {
   private beeped = 0;
   private shownPhase: Phase = 'menu';
   private keptAt = 0;
+  /** Points of the run that has just ended. */
+  private ended = 0;
   private endedAt = 0;
 
   constructor() {
@@ -101,6 +110,10 @@ export class App {
     this.applySettings();
   }
 
+  /** Read it, change it only through the menus. */
+  get saved(): SaveData { return this.save; }
+  get dress(): { skin: SaveData['skin']; trail: SaveData['trail'] } { return this.save; }
+  get byTouch(): boolean { return this.coarse.matches; }
   get texts(): Texts { return this.save.lang === 'pl' ? pl : en; }
   get look(): Look {
     const { calm, flashes, shake } = this.save.settings;
@@ -115,6 +128,8 @@ export class App {
   runEnded(): void {
     const run = this.runs.finish(Date.now());
     if (!run) return;
+    this.ended = run.result.score;
+    this.forgetTips();
     this.endedAt = performance.now();
     if (this.frames > 0) this.lateShare[this.level] = ((this.late * 1000) / this.frames).toFixed(1);
     // The end screen covers the moment in which the picture is drawn anew.
@@ -123,22 +138,37 @@ export class App {
       writeSave(store, this.save);
       this.applyQuality();
     }
-    this.ui.end.show(run, this.save.records, this.texts);
+    this.ui.end.show(run, bestOf(this.save), this.texts);
     this.session.end();
   }
   private playAgain(): void {
     if (this.session.phase !== 'over' || this.session.blocked || performance.now() - this.endedAt < END_GUARD_MS) return;
     this.audio.unlock();
-    this.runs.again();
+    this.runs.begin(planAgain(this.runs.plan, this.save, Date.now()));
+    this.tips = this.freshTips();
     this.clearMeasures();
     this.session.again();
   }
-  private play(startFloor: number): void {
+  private freshTips(): Tips { return new Tips(this.save.tips && this.runs.startFloor === 0); }
+  /** Learned or skipped: they do not come back by themselves. */
+  private forgetTips(): void {
+    if (!this.save.tips || !this.tips.finished || this.runs.startFloor > 0) return;
+    this.save.tips = false;
+    this.write();
+    this.applySettings();
+  }
+  write(): void { writeSave(store, this.save); }
+  chime(): void { this.audio.points(); }
+  redress(): void { this.onLayout(); }
+  play(plan: Plan): void {
     this.audio.unlock();
     this.audio.start();
     this.input.release();
     this.showcase = null;
-    this.runs.begin(startFloor);
+    this.runs.begin(plan);
+    this.tips = this.freshTips();
+    const { missionsPanel, shopPanel, recordsPanel } = this.ui;
+    for (const p of [missionsPanel, shopPanel, recordsPanel]) p.veil.hidden = true;
     this.clearMeasures();
     this.game.scene.stop('start').start('game');
     this.session.begin();
@@ -156,6 +186,7 @@ export class App {
   /** Leaving a paused run ends it, so its records are not lost. */
   private leaveRun(): void {
     this.runs.finish(Date.now());
+    this.forgetTips();
     this.session.leave();
     this.game.scene.stop('game').start('start');
   }
@@ -223,10 +254,10 @@ export class App {
     this.input.onTouch = () => this.frameLog.mark('touch');
     session.onChange = () => this.refresh();
 
-    ui.start.addEventListener('click', () => this.play(0));
+    ui.start.addEventListener('click', () => this.play(climbPlan(packedPerks(this.save))));
     ui.devStart.addEventListener('click', () => {
       const floor = Math.floor(Number(window.prompt(this.texts.devPrompt, '50') || NaN));
-      if (floor >= 0) this.play(Math.min(TOP_FLOOR, floor));
+      if (floor >= 0) this.play(trainingPlan(Math.min(TOP_FLOOR, floor)));
     });
     ui.end.again.addEventListener('click', () => this.playAgain());
     ui.end.toMenu.addEventListener('click', () => { if (performance.now() - this.endedAt > END_GUARD_MS) this.leaveRun(); });
@@ -235,12 +266,17 @@ export class App {
     ui.pause.addEventListener('click', () => session.pause());
     ui.resume.addEventListener('click', () => { this.audio.unlock(); session.resume(); });
     ui.toMenu.addEventListener('click', () => this.leaveRun());
+    ui.skipTips.addEventListener('click', () => { this.tips.skip(); this.forgetTips(); this.refresh(); });
+    ui.end.share.addEventListener('click', () => void (async () => {
+      const { sim } = this.runs, score = this.ended;
+      if (sim) ui.end.share.textContent = (await this.extras.share(sim.seed, score)) || this.texts.shareRun;
+    })());
     ui.lang.addEventListener('click', () => {
       this.save.lang = this.save.lang === 'pl' ? 'en' : 'pl';
       writeSave(store, this.save);
       this.applyLanguage();
     });
-    ui.gallery.addEventListener('click', () => ui.galleryPanel.open(this.highestZone));
+    ui.gallery.addEventListener('click', () => { ui.recordsPanel.veil.hidden = true; ui.galleryPanel.open(this.highestZone); });
     ui.galleryPanel.onShow = (zone) => { this.showcase = zone; this.onLayout(); this.refresh(); };
     ui.galleryPanel.back.addEventListener('click', () => { ui.galleryPanel.veil.hidden = true; this.showcase = null; this.onLayout(); this.refresh(); });
     const switchControls = (e: Event) => {
@@ -268,10 +304,12 @@ export class App {
       else if (e.code === 'Escape') { if (session.phase === 'paused') session.resume(); else session.pause(); }
     });
 
+    this.extras = new Extras(ui, this);
     this.guardPage();
     this.guardGraphics();
     new ResizeObserver(() => this.queueResize()).observe(this.root);
     if (this.runs.restore(Date.now())) {
+      this.tips = this.freshTips();
       game.scene.stop('start').start('game');
       session.restore();
     }
@@ -281,7 +319,8 @@ export class App {
 
   private wireRecords(): void {
     const { recordsPanel: panel, records } = this.ui;
-    const fill = async () => panel.fill(this.save.records, await this.board.top(5), this.texts);
+    const fill = async () => panel.fill(this.save, await this.board.top(5), this.texts);
+    panel.onChase = ({ replay }) => this.extras.accept({ seed: replay.seed, target: replay.result.score }, { best: replay.result, replay });
     records.addEventListener('click', () => { panel.message.textContent = ''; void fill(); panel.veil.hidden = false; });
     panel.back.addEventListener('click', () => { panel.veil.hidden = true; });
     panel.exportSave.addEventListener('click', () => void (async () => {
@@ -297,9 +336,11 @@ export class App {
       if (save) {
         this.save = save;
         this.applySettings();
-        this.applyQuality();
         this.applyControls();
         this.applyLanguage();
+        // Also draws the climber in his new clothes.
+        this.applyQuality();
+        this.refresh();
       }
       await fill();
       panel.message.textContent = save ? this.texts.imported : this.texts.importFailed;
@@ -311,7 +352,8 @@ export class App {
     for (const b of settings) b.addEventListener('click', () => { this.applySettings(); panel.veil.hidden = false; b.blur(); });
     panel.onSwitch = (key) => {
       const s = this.save.settings;
-      if (key === 'calm' || key === 'flashes') s[key] = !this.look[key];
+      if (key === 'tips') { this.save.tips = !this.save.tips; if (!this.save.tips) this.tips.skip(); }
+      else if (key === 'calm' || key === 'flashes') s[key] = !this.look[key];
       else s[key] = !s[key];
       this.applySettings();
       writeSave(store, this.save);
@@ -328,7 +370,7 @@ export class App {
     const { music, effects, quality } = this.save.settings, { calm, flashes, shake } = this.look;
     this.audio.set(music, effects);
     this.root.classList.toggle('calm', calm);
-    this.ui.settingsPanel.show({ music, effects, shake, flashes, calm }, quality, this.level, this.texts);
+    this.ui.settingsPanel.show({ music, effects, shake, flashes, calm, ghost: this.save.settings.ghost, tips: this.save.tips }, quality, this.level, this.texts);
   }
   /** Draws everything again in the resolution of the level. Never during a climb. */
   private applyQuality(): void {
@@ -344,7 +386,8 @@ export class App {
   private guardPage(): void {
     for (const type of ['gesturestart', 'gesturechange', 'contextmenu', 'dblclick', 'selectstart'])
       document.addEventListener(type, (e) => e.preventDefault(), { passive: false });
-    document.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+    // Only long lists in the menus may be moved with a finger.
+    document.addEventListener('touchmove', (e) => { if (!(e.target as Element).closest?.('.scroll')) e.preventDefault(); }, { passive: false });
     for (const type of ['touchend', 'mouseup', 'keydown'])
       window.addEventListener(type, () => { if (this.session.phase !== 'paused') this.audio.unlock(); });
     const away = () => { this.input.release(); this.session.pause(); this.runs.keep(Date.now()); this.audio.suspend(); };
@@ -380,8 +423,9 @@ export class App {
     this.ui.setTexts(this.texts, VERSION);
     this.applySettings();
     this.showControls();
+    this.extras?.refresh();
   }
-  get highestZone(): number { return zoneIndex(this.save.records.floor); }
+  get highestZone(): number { return zoneIndex(bestOf(this.save).floor); }
   private applyControls(): void {
     writeSave(store, this.save);
     this.input.release();
@@ -439,7 +483,7 @@ export class App {
     this.refresh();
   }
 
-  private refresh(): void {
+  refresh(): void {
     const { ui, session } = this;
     session.blocked = this.graphicsLost || !ui.rotateVeil.hidden;
     // A jump pressed during 3-2-1 must not fire by itself at zero.
@@ -456,5 +500,8 @@ export class App {
     ui.pauseVeil.hidden = session.phase !== 'paused';
     ui.count.hidden = session.phase !== 'countdown';
     ui.count.textContent = String(session.count);
+    ui.skipTips.hidden = this.tips.finished;
+    this.extras?.show(session.phase === 'menu' && this.showcase === null);
+    if (session.phase === 'menu') this.extras?.refresh();
   }
 }

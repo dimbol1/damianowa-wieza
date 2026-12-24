@@ -1,11 +1,12 @@
+import type { Skin, TrailLook } from '../../meta/looks';
 import type { Drawing } from './atlas';
+import { SKIN_LOOKS, TRAIL_STYLES, type SkinLook } from './skins';
 import { gradient, TAU, type Ctx } from './paint';
 
 /** Lengths of the bones, tower units. Proportions of an adult: legs make half of the height. */
 export const BONES = { thigh: 0.39, shin: 0.39, torso: 0.46, arm: 0.28, forearm: 0.27, neck: 0.05 } as const;
 const PAD = 0.12;
 const OUTLINE = '#150a2c';
-const JACKET = ['#ffffff', '#cdbbff'], JACKET_BACK = ['#a08ad8', '#7a64b8'], TROUSERS = ['#7f68d6', '#5a45a8'], TROUSERS_BACK = ['#54419a', '#3e2f74'];
 
 /** Where the joint lies in the picture of a limb: middle of the width, `PAD` + radius from the top. */
 export const limbOrigin = (radius: number, length: number): number => (PAD + radius) / (length + 2 * (PAD + radius));
@@ -35,7 +36,7 @@ const LIMBS = {
 export type Limb = keyof typeof LIMBS;
 export const limbRadius = (l: Limb): number => Math.max(LIMBS[l].top, LIMBS[l].bottom);
 
-function boot(c: Ctx, u: number, back: boolean): void {
+function boot(c: Ctx, u: number, back: boolean, look: SkinLook): void {
   // The end of the shin, pointing to the right.
   const x = (PAD + limbRadius('shin')) * u, y = x + BONES.shin * u;
   const shape = (g: number) => {
@@ -49,9 +50,9 @@ function boot(c: Ctx, u: number, back: boolean): void {
   };
   c.fillStyle = OUTLINE;
   shape(0.04 * u);
-  c.fillStyle = back ? '#a04862' : '#ff5470';
+  c.fillStyle = back ? look.bootBack : look.boot;
   shape(0);
-  c.fillStyle = back ? '#c9a27a' : '#ffe3b0';
+  c.fillStyle = back ? look.soleBack : look.sole;
   c.fillRect(x - 0.1 * u, y + 0.025 * u, 0.29 * u, 0.045 * u);
 }
 
@@ -59,7 +60,7 @@ function boot(c: Ctx, u: number, back: boolean): void {
 export const TORSO = { width: 0.9, height: 1.0, hipX: 0.45, hipY: 0.66 } as const;
 export const HEAD = { width: 1.1, height: 0.95, neckX: 0.58, neckY: 0.7 } as const;
 
-function torso(c: Ctx, u: number): void {
+function torso(c: Ctx, u: number, look: SkinLook): void {
   c.scale(u, u);
   const { hipX: x, hipY: y } = TORSO, up = y - BONES.torso;
   // A short coat: its tail flies a little behind the legs.
@@ -75,10 +76,10 @@ function torso(c: Ctx, u: number): void {
   };
   c.fillStyle = OUTLINE;
   shape(0.045);
-  c.fillStyle = gradient(c, x - 0.22, 0, x + 0.2, 0, [[0, '#8f74d8'], [0.5, '#dccfff'], [1, '#ffffff']]);
+  c.fillStyle = gradient(c, x - 0.22, 0, x + 0.2, 0, [[0, look.coat[0]], [0.5, look.coat[1]], [1, look.coat[2]]]);
   shape(0);
-  // Zip, belt, strap of the climbing harness.
-  c.fillStyle = '#ff5470';
+  // Belt, strap of the climbing harness.
+  c.fillStyle = look.belt;
   c.fillRect(x - 0.17, y - 0.03, 0.32, 0.055);
   c.strokeStyle = 'rgba(90,64,160,.75)';
   c.lineWidth = 0.035;
@@ -86,28 +87,40 @@ function torso(c: Ctx, u: number): void {
   c.moveTo(x - 0.16, up + 0.1);
   c.lineTo(x + 0.14, y - 0.06);
   c.stroke();
+  c.translate(x, y);
+  look.chest?.(c);
 }
 
 /** A deep pointed hood with nothing inside but the thin line of the visor. */
-function head(c: Ctx, u: number): void {
+function head(c: Ctx, u: number, look: SkinLook): void {
   c.scale(u, u);
   const { neckX: x, neckY: y } = HEAD;
+  const extra = (draw?: (c: Ctx) => void): void => { c.save(); c.translate(x, y); draw?.(c); c.restore(); };
+  extra(look.behind);
   const shape = (g: number) => {
     c.beginPath();
     c.moveTo(x - 0.2 - g, y + 0.09 + g);
     c.quadraticCurveTo(x - 0.25 - g, y - 0.1, x - 0.24 - g, y - 0.24);
     // The point falls to the back.
-    c.quadraticCurveTo(x - 0.27 - g, y - 0.37, x - 0.42 - g * 1.5, y - 0.44 - g * 0.6);
-    c.quadraticCurveTo(x - 0.16, y - 0.58 - g, x + 0.06, y - 0.5 - g);
+    if (look.hood === 'point') {
+      c.quadraticCurveTo(x - 0.27 - g, y - 0.37, x - 0.42 - g * 1.5, y - 0.44 - g * 0.6);
+      c.quadraticCurveTo(x - 0.16, y - 0.58 - g, x + 0.06, y - 0.5 - g);
+    } else c.quadraticCurveTo(x - 0.24 - g, y - 0.5 - g, x + 0.03, y - 0.51 - g);
     c.quadraticCurveTo(x + 0.25 + g, y - 0.42 - g, x + 0.25 + g, y - 0.2);
     c.quadraticCurveTo(x + 0.24 + g, y + 0.02, x + 0.14 + g, y + 0.09 + g);
     c.closePath();
     c.fill();
   };
+  const [headBack, headMiddle, headFront] = look.head ?? look.coat;
   c.fillStyle = OUTLINE;
   shape(0.045);
-  c.fillStyle = gradient(c, x - 0.3, 0, x + 0.25, 0, [[0, '#8f74d8'], [0.45, '#e3d8ff'], [1, '#ffffff']]);
+  c.fillStyle = gradient(c, x - 0.3, 0, x + 0.25, 0, [[0, headBack], [0.45, headMiddle], [1, headFront]]);
   shape(0);
+  if (look.face !== 'bare') visor(c, x, y, look);
+  extra(look.front);
+}
+
+function visor(c: Ctx, x: number, y: number, look: SkinLook): void {
   // The opening: from the forehead to the chin, darker than the night.
   c.fillStyle = '#0d0522';
   c.beginPath();
@@ -116,9 +129,9 @@ function head(c: Ctx, u: number): void {
   c.quadraticCurveTo(x + 0.22, y - 0.02, x + 0.12, y + 0.04);
   c.quadraticCurveTo(x - 0.05, y - 0.16, x + 0.04, y - 0.4);
   c.fill();
-  c.shadowColor = '#ff9d2e';
-  c.shadowBlur = 0.12 * u;
-  for (const [color, width] of [['#ffab3d', 0.075], ['#fff0c4', 0.04]] as const) {
+  c.shadowColor = look.visor[0];
+  c.shadowBlur = 0.12 * c.getTransform().a;
+  for (const [color, width] of [[look.visor[1], 0.075], [look.visor[2], 0.04]] as const) {
     c.strokeStyle = color;
     c.lineWidth = width;
     c.beginPath();
@@ -129,22 +142,23 @@ function head(c: Ctx, u: number): void {
 }
 
 /** All parts of the climber, drawn facing right. */
-export function heroDrawings(u: number): Drawing[] {
+export function heroDrawings(u: number, skin: Skin = 'night', trail: TrailLook = 'ribbon'): Drawing[] {
+  const look = SKIN_LOOKS[skin], [scarfLight, scarfDeep] = TRAIL_STYLES[trail].scarf;
   const list: Drawing[] = [];
   for (const limb of Object.keys(LIMBS) as Limb[])
     for (const back of [false, true]) {
       const { length, top, bottom } = LIMBS[limb], r = limbRadius(limb), leg = limb === 'thigh' || limb === 'shin';
       list.push({
         name: `${limb}${back ? '-back' : ''}`, width: 2 * (PAD + r) * u, height: (length + 2 * (PAD + r)) * u,
-        draw: (c) => { bone(c, u, length, top, bottom, leg ? (back ? TROUSERS_BACK : TROUSERS) : back ? JACKET_BACK : JACKET); if (limb === 'shin') boot(c, u, back); },
+        draw: (c) => { bone(c, u, length, top, bottom, leg ? (back ? look.trousersBack : look.trousers) : back ? look.jacketBack : look.jacket); if (limb === 'shin') boot(c, u, back, look); },
       });
     }
-  list.push({ name: 'torso', width: TORSO.width * u, height: TORSO.height * u, draw: (c) => torso(c, u) });
-  list.push({ name: 'head', width: HEAD.width * u, height: HEAD.height * u, draw: (c) => head(c, u) });
+  list.push({ name: 'torso', width: TORSO.width * u, height: TORSO.height * u, draw: (c) => torso(c, u, look) });
+  list.push({ name: 'head', width: HEAD.width * u, height: HEAD.height * u, draw: (c) => head(c, u, look) });
   // A piece of the scarf.
   list.push({ name: 'scarf', width: 0.26 * u, height: 0.2 * u, draw: (c) => {
     c.fillStyle = OUTLINE; c.fillRect(0, 0, u, u);
-    c.fillStyle = gradient(c, 0, 0, 0, 0.2 * u, [[0, '#ff8a9c'], [1, '#ff3d63']]);
+    c.fillStyle = gradient(c, 0, 0, 0, 0.2 * u, [[0, scarfLight], [1, scarfDeep]]);
     c.fillRect(0, 0.03 * u, u, 0.14 * u);
   } });
   list.push({ name: 'cigarette', width: 0.42 * u, height: 0.3 * u, draw: (c) => {

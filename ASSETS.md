@@ -11,6 +11,7 @@
 | Element | Gdzie |
 |---|---|
 | Bohater, szalik, papieros | `view/art/heroArt.ts`, `view/hero/` |
+| Skórki, ślady, duch | `view/art/skins.ts`, `heroPicture.ts` |
 | Szyld | `view/art/signArt.ts` |
 | Ulica, Dachy, rama wieży | `view/art/streetArt.ts`, `roofArt.ts` |
 | Obiekty stref 120+ | `view/art/cloudArt.ts`, `stormArt.ts`, `auroraArt.ts`, `orbitArt.ts`, `nebulaArt.ts`, `beyondArt.ts` |
@@ -18,7 +19,7 @@
 | Znaki platform specjalnych | `view/art/elementArt.ts` |
 | Światła, iskry, smugi | `view/art/lightArt.ts` |
 | Muzyka: 8 utworów po 5 warstw, 8 taktów, 118 BPM, a-moll | `view/audio/score.ts`, `loops.ts` |
-| Efekty dźwiękowe | `view/audio/synth.ts` |
+| Efekty dźwiękowe | `view/audio/synth.ts`, `voices.ts`, `clips.ts` |
 
 ## Do podmiany, jeśli pojawią się nagrania
 | Element | Format |

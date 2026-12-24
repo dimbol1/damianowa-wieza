@@ -1,11 +1,45 @@
+import { PERKS } from '../core/perks';
 import type { Entry, LeaderboardService } from '../services/leaderboard';
-import { betterRecords, parseSave, type SaveData } from './save';
+import { verifyReplay } from '../services/replay';
+import { betterRecords, parseSave, type SaveData, type TowerBest } from './save';
 
 const GAME = 'damianowa-wieza';
 const MOST_RUNS = 10;
 
 export async function exportBackup(save: SaveData, board: LeaderboardService): Promise<string> {
   return JSON.stringify({ game: GAME, version: 1, save, runs: await board.top(MOST_RUNS) });
+}
+
+/** A ghost from a file must really be able to climb like that. */
+function checked<T extends TowerBest>(tower: T | null): T | null {
+  if (tower?.replay && !verifyReplay(tower.replay)) tower.replay = null;
+  return tower;
+}
+function joined<T extends TowerBest>(a: T | null, b: T | null, same: (a: T, b: T) => boolean, later: (a: T, b: T) => T): T | null {
+  if (!a || !b) return a ?? b;
+  if (!same(a, b)) return later(a, b);
+  const replay = (a.replay?.result.score ?? -1) >= (b.replay?.result.score ?? -1) ? a.replay : b.replay;
+  return { ...a, best: betterRecords(a.best, b.best), replay };
+}
+
+/** The settings of the file, and of everything gathered the better of both: nothing is lost and nothing counts twice. */
+export function mergeSaves(file: SaveData, here: SaveData): SaveData {
+  const perks: SaveData['perks'] = {};
+  for (const p of PERKS) { const level = Math.max(file.perks[p] ?? 0, here.perks[p] ?? 0); if (level) perks[p] = level; }
+  return {
+    ...file,
+    records: betterRecords(file.records, here.records),
+    boosted: betterRecords(file.boosted, here.boosted),
+    total: Math.max(file.total, here.total),
+    gathered: Math.max(file.gathered, here.gathered),
+    missions: here.missions.next >= file.missions.next ? here.missions : file.missions,
+    skins: [...new Set([...file.skins, ...here.skins])],
+    trails: [...new Set([...file.trails, ...here.trails])],
+    perks,
+    daily: joined(checked(file.daily), here.daily, (a, b) => a.day === b.day, (a, b) => (a.day > b.day ? a : b)),
+    duel: joined(checked(file.duel), here.duel, (a, b) => a.seed === b.seed, (_, b) => b),
+    tips: file.tips && here.tips,
+  };
 }
 
 /** Adds a backup to what is already here, so an old file never lowers a record. Returns null for a foreign file. */
@@ -17,8 +51,7 @@ export async function importBackup(text: string, current: SaveData, board: Leade
     return null;
   }
   if (raw?.game !== GAME || raw.version !== 1) return null;
-  const save = parseSave(JSON.stringify(raw.save ?? null), current.lang);
-  save.records = betterRecords(save.records, current.records);
+  const save = mergeSaves(parseSave(JSON.stringify(raw.save ?? null), current.lang), current);
   // The board plays every run again, so an edited file cannot put a false one there.
   if (Array.isArray(raw.runs)) for (const run of raw.runs.slice(0, MOST_RUNS)) await board.submit(run);
   return save;

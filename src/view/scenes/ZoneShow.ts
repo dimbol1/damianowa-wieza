@@ -50,7 +50,7 @@ export class ZoneShow {
     if (!climber) return;
     this.platform = makePlatforms(scene, 1, layout.unit)[0]!;
     this.platform.dress(1, still(0, WIDE), zone, false);
-    this.hero = new Hero(scene, layout.unit, calm);
+    this.hero = new Hero(scene, layout.unit, calm, app.dress.trail);
     this.hero.reset(this.idle.players[0]!, true);
   }
 

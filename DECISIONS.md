@@ -193,3 +193,30 @@
 - Pierwsza klatka gry nie wchodzi już do pomiaru: mierzyła też koniec odliczania (najpewniej stąd „own 46 @0”).
 
 **Panel** zapamiętuje ustawienia w chwili ruszenia gry. Zmiana w pauzie dopisuje drugi wiersz.
+
+## Etap 5: zawartość (v0.5.0, zasady bez zmian: 8)
+**Umiejętności** (życzenie Damiana z 24.12.2026, zmienia zapis „waluta wyłącznie kosmetyczna”)
+- Gry z umiejętnościami mają osobne rekordy (wybór Damiana). Lista najlepszych wspinaczek, wyzwanie dnia i linki są zawsze bez nich, żeby wyniki dało się porównać.
+- Każdy poziom wymaga Iskier, sumy punktów ze wszystkich gier i osiągniętej strefy. Im lepszy, tym trudniej.
+- `RULES_VERSION` zostaje 8, bo gra bez umiejętności daje identyczny stan co do bitu. Umiejętności są jedną liczbą w stanie gracza i w powtórce. Suma kontrolna uwzględnia je tylko wtedy, gdy są.
+- Najszybszy skok ma ten sam limit co sprężyna (41,2 j./s), więc postać nie wylatuje poza ekran.
+- Lepsze postacie z własnymi umiejętnościami: w następnym etapie (wybór Damiana).
+
+**Iskry i zapis**
+- Zapis trzyma tylko Iskry z gier i misji. Te z osiągnięć wynikają z rekordów, a wydane z posiadanych rzeczy. Dzięki temu import tego samego pliku dwa razy niczego nie podwaja.
+- Osiągnięcia nie są zapisywane: rekord nigdy nie spada, więc zawsze da się je policzyć, a stare zaliczają się od razu.
+- Suma punktów po przejściu z v0.4.1 zaczyna się od rekordu, bo starsze gry nie były sumowane. Lista misji pomija wtedy te banalne dla gracza z takim rekordem.
+- Misje i osiągnięcia liczą się też w grach z umiejętnościami. Trening nie daje nic.
+
+**Wyzwania i duch**
+- Dzień zmienia się o 00:00 UTC (1:00 zimą, 2:00 latem w Polsce): jedna chwila dla wszystkich, bez ustawień strefy. Gra zaczęta przed zmianą liczy się do swojego dnia.
+- Czyste wyniki z wyzwań liczą się też do zwykłych rekordów. To uczciwe wspinaczki od Ulicy.
+- Wyzwanie jest po `#` w adresie, więc nie trafia na serwer. Ma sumę kontrolną, która wykrywa ucięty link, a nie oszustwo.
+- Duch to jeden blady obraz w kilku pozach, za platformami. Stara gra jest liczona krok po kroku obok obecnej, więc nie trzeba zapisywać jego drogi.
+
+**Podpowiedzi** wiszą w wieży, w luce między piętrami. Platforma nigdy ich nie zasłania, a one jej. Podpowiedź znika, gdy gracz zrobi to, o czym mówi.
+
+**Płynność**
+- Pomiar w Chrome wykluczył drobinki i światło lądowania: te same draw calls i do 0,1 ms pracy. Obrazy stref malowały się paskami po 120 wierszy, a rysunki z dużym rozmyciem zajmowały do 13 ms. Teraz wysokość paska dopasowuje się do czasu (cel 1,5 ms).
+- Lądowanie ze skokiem tworzyło 10 węzłów dźwięku z 6 zmiennymi parametrami w jednej klatce. Teraz to 4 węzły z gotowym nagraniem. Czy to było przyczyną, pokaże iPhone: panel porównuje głośne i ciche lądowania.
+- Wyrównywanie par 25 + 8 ms usunięte, zgodnie z oceną Damiana.

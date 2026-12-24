@@ -76,6 +76,14 @@ export class ComboFx {
     if (this.calm) return;
     for (let i = 0; i < 14; i++) this.spark(x, y + 0.3 + Math.random(), Math.sign(vx) * Math.random() * 10, (Math.random() - 0.6) * 14);
   }
+  /** The rope has caught a falling player. */
+  rescue(x: number, y: number): void {
+    if (this.calm) return;
+    this.ringLeft = RING_LIFE;
+    this.ringX = x;
+    this.ringY = y + 1;
+    for (let i = 0; i < 26; i++) this.spark(x + (Math.random() - 0.5) * 0.4, y + Math.random(), (Math.random() - 0.5) * 5, 8 + Math.random() * 22);
+  }
   private spark(x: number, y: number, vx: number, vy: number): void {
     if (!this.count) return;
     const d = this.data, at = this.next * 5;
@@ -100,7 +108,8 @@ export class ComboFx {
       if (d[i]! < 0 || d[i]! > TOWER.width) d[i + 2]! *= -0.6;
     }
   }
-  draw(tier: number, calmColor: number, toX: (x: number) => number, toY: (y: number) => number): void {
+  /** `lit`: the walls throw a jump back now. */
+  draw(tier: number, lit: boolean, calmColor: number, toX: (x: number) => number, toY: (y: number) => number): void {
     if (tier !== this.tier || (!tier && calmColor !== this.calmColor)) {
       this.tier = tier;
       this.calmColor = calmColor;
@@ -109,8 +118,8 @@ export class ComboFx {
       if (tier) for (const s of [this.ring, ...this.sparks]) s.setTint(color);
     }
     // Lit walls can be kicked off, so they must look different from dark ones at a glance.
-    const wide = this.thick * ((tier ? 5 + Math.min(6, tier) * 0.7 : 2.2) + this.pulse * 7);
-    for (const e of this.edges) e.setDisplaySize(wide, this.height).setAlpha(tier ? 0.95 : 0.55);
+    const wide = this.thick * ((lit ? 5 + Math.min(6, tier) * 0.7 : 2.2) + this.pulse * 7);
+    for (const e of this.edges) e.setDisplaySize(wide, this.height).setAlpha(lit ? 0.95 : 0.55);
     this.ring.setVisible(this.ringLeft > 0);
     if (this.ringLeft > 0) {
       const age = 1 - this.ringLeft / RING_LIFE;

@@ -86,6 +86,12 @@ export class Synth {
     this.tone(90, 0.16, 'sine', 45, 0, 0.3);
     this.air(1200, 0.26, 0.2, 5200);
   }
+  /** The rope pulls: a whip and a long way up. */
+  rescue(): void {
+    this.tone(180, 0.5, 'sawtooth', 1080, 0, 0.09);
+    this.tone(70, 0.3, 'sine', 40, 0, 0.35);
+    this.air(800, 0.55, 0.24, 6000);
+  }
   /** Steps of a run, only heard when the music is quiet. */
   step(now: number): void {
     if (now - this.lastStep < 9) return;

@@ -9,14 +9,14 @@ function mix(hash: number, value: number): number {
   return h >>> 0;
 }
 
-/** FNV-1a over the exact bits of every number in the state. */
+/** FNV-1a over the exact bits of every number in the state. A clean run gives the same sum as before there were abilities. */
 export function checksum(state: SimState): number {
   let h = 0x811c9dc5;
   h = mix(h, state.tick);
   h = mix(h, state.seed);
   h = mix(h, state.rng);
   for (const p of state.players) {
-    for (const key of PLAYER_KEYS) h = mix(h, p[key]);
+    for (const key of PLAYER_KEYS) if (p.perks > 0 || (key !== 'perks' && key !== 'rescues')) h = mix(h, p[key]);
   }
   return h;
 }

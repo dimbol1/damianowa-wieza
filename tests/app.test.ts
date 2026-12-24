@@ -28,7 +28,7 @@ describe('layout', () => {
 describe('save', () => {
   it('survives damaged, foreign and unavailable data', () => {
     for (const bad of [null, '', '{', 'null', '[]', '{"version":9}', '{"version":1,"lang":"xx"}'])
-      expect(parseSave(bad, 'pl')).toMatchObject({ version: 1, lang: 'pl', controls: 'slide', leftHanded: false, records: { score: 0, floor: 0, combo: 0 } });
+      expect(parseSave(bad, 'pl')).toMatchObject({ version: 2, lang: 'pl', controls: 'slide', leftHanded: false, records: { score: 0, floor: 0, combo: 0 } });
     expect(loadSave(() => { throw new Error('blocked'); }, 'en').lang).toBe('en');
     expect(parseSave('{"version":1,"lang":"en"}', 'pl').lang).toBe('en');
     expect(parseSave('{"version":1,"records":{"score":120,"floor":-4,"combo":"x"}}', 'pl').records).toEqual({ score: 120, floor: 0, combo: 0 });
@@ -38,7 +38,12 @@ describe('save', () => {
 });
 
 it('both languages have every text', () => {
-  expect(Object.keys(en).sort()).toEqual(Object.keys(pl).sort());
-  for (const v of [en, pl].flatMap((t) => [...Object.values(t), ...Object.values(t.levels)]).flat().filter((v) => v !== en.levels && v !== pl.levels) as string[]) expect(v.length).toBeGreaterThan(0);
+  /** Every text with the way to it. */
+  const texts = (v: unknown, way = ''): [string, string][] => (typeof v === 'string' ? [[way, v]] : Object.entries(v as object).flatMap(([k, x]) => texts(x, `${way}.${k}`)));
+  const [a, b] = [pl, en].map((t) => texts(t).sort(([x], [y]) => (x < y ? -1 : 1))) as [[string, string][], [string, string][]];
+  expect(b.map(([way]) => way)).toEqual(a.map(([way]) => way));
+  for (const [way, text] of [...a, ...b]) expect(text.length, way).toBeGreaterThan(way.startsWith('.tip.') ? 5 : 1);
+  // What is filled in later has its place in both.
+  a.forEach(([way, text], i) => expect(b[i]![1].includes('$'), way).toBe(text.includes('$')));
   for (const t of [en, pl]) expect([t.zones.length, t.tiers.length]).toEqual([ZONES.length, COMBO.tiers.length]);
 });

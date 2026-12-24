@@ -1,7 +1,6 @@
-import { COMBO, POINTS_PER_FLOOR, STEP_HZ } from './config';
+import { COMBO, POINTS_PER_FLOOR } from './config';
+import { comboTicks } from './perks';
 import type { PlayerState } from './simulation';
-
-export const COMBO_TICKS = COMBO.timeS * STEP_HZ;
 
 /** What a run is worth. A combo that is still running counts too. */
 export interface RunResult { score: number; floor: number; combo: number }
@@ -44,5 +43,5 @@ export function landedOn(p: PlayerState, floor: number): void {
   if (gained < COMBO.minFloors) { finishCombo(p); return; }
   p.comboFloors += gained;
   p.comboJumps++;
-  p.comboTicks = COMBO_TICKS;
+  p.comboTicks = comboTicks(p.perks);
 }

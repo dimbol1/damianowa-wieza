@@ -5,7 +5,7 @@ import { parseSave } from '../src/meta/save';
 import { LocalLeaderboard } from '../src/services/leaderboard';
 import { LocalMatchService } from '../src/services/match';
 import { InputLog, isInputLog, makeReplay, playReplay, verifyReplay, type Replay } from '../src/services/replay';
-import { stepSim } from '../src/core/simulation';
+import { climbPlan, planAgain, trainingPlan } from '../src/meta/plans';
 import { RunKeeper } from '../src/view/runKeeper';
 import { play } from './bot';
 
@@ -75,12 +75,11 @@ describe('run keeper', () => {
     let seed = 7;
     const make = () => new RunKeeper(new LocalMatchService(() => seed++), board, store, () => save);
     const k = make();
-    k.begin(startFloor);
+    k.begin(startFloor ? trainingPlan(startFloor) : climbPlan(0));
     const steps = (runs: RunKeeper, n: number) => {
       for (let i = 0; i < n; i++) {
         const sim = runs.sim!, f = { tick: sim.tick, playerId: 0, buttons: sim.tick % 40 < 5 ? 4 : 0 };
-        runs.record(f);
-        stepSim(sim, [f]);
+        runs.step(f);
       }
     };
     return { k, make, save, board, steps };
@@ -99,7 +98,7 @@ describe('run keeper', () => {
     expect(again.finish(3000)).toBeNull();
     expect(make().restore(3000)).toBe(false);
     const seed = again.sim!.seed;
-    again.again();
+    again.begin(planAgain(again.plan, save, 0));
     expect(again.sim!.seed).not.toBe(seed);
   });
   it('a run from a chosen floor changes nothing', async () => {
@@ -108,7 +107,7 @@ describe('run keeper', () => {
     expect(k.finish(1)!.counts).toBe(false);
     expect(save.records).toEqual({ score: 0, floor: 0, combo: 0 });
     expect(await board.top(1)).toEqual([]);
-    k.again();
+    k.begin(planAgain(k.plan, save, 0));
     expect(k.sim!.players[0]!.floor).toBe(120);
   });
 });

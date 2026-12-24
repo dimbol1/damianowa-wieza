@@ -4,7 +4,7 @@ import { verifyReplay, type Replay } from './replay';
 
 export interface Entry { at: number; replay: Replay }
 
-/** Asynchronous, because a later version will ask a server. */
+/** Only climbs without abilities. Asynchronous, because a later version will ask a server. */
 export interface LeaderboardService {
   /** Checks the run by playing it again. Returns its place (from 1), 0 when it is too low, -1 when it is not true. */
   submit(entry: Entry): Promise<number>;
@@ -18,7 +18,7 @@ export class LocalLeaderboard implements LeaderboardService {
   constructor(private readonly store: () => TextStore) {}
 
   async submit(entry: Entry): Promise<number> {
-    if (!Number.isFinite(entry?.at) || !verifyReplay(entry.replay)) return -1;
+    if (!Number.isFinite(entry?.at) || entry.replay?.perks || !verifyReplay(entry.replay)) return -1;
     const { seed, ticks, inputs } = entry.replay;
     const list = this.read().filter(({ replay: r }) => r.seed !== seed || r.ticks !== ticks || r.inputs !== inputs);
     list.push(entry);

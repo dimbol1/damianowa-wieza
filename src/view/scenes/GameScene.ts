@@ -2,9 +2,12 @@ import Phaser from 'phaser';
 import { comboTier } from '../../core/combo';
 import { COMBO, CRUMBLE, MOVE, STEP_HZ, TOWER, VIEW_HEIGHT } from '../../core/config';
 import { AIR } from '../../core/movement';
-import { stepSim, type PlayerState, type SimState } from '../../core/simulation';
+import { wallsLit } from '../../core/perks';
+import type { PlayerState, SimState } from '../../core/simulation';
 import { Kind, moves, offsetAt, type Platform } from '../../core/elements';
 import { floorY, platformAt, zoneIndex, zoneStart } from '../../core/tower';
+import { ghostFor } from '../../meta/plans';
+import { Ghost } from '../hero/Ghost';
 import { Hero } from '../hero/Hero';
 import { TIER_COLORS, ZONE_LIGHT } from '../palette';
 import { Director } from '../scenery/director';
@@ -16,6 +19,7 @@ import { ComboFx } from './ComboFx';
 import { ControlsOverlay } from './ControlsOverlay';
 import { bakeAtlases, bigFont, smallFont } from './atlases';
 import { Glyphs } from './Glyphs';
+import { Hints } from './Hints';
 import { Numbers } from './Numbers';
 import { PILLAR } from '../art/trackArt';
 import { Overdrive } from './Overdrive';
@@ -64,6 +68,8 @@ export class GameScene extends BaseScene {
   private path!: PlatformLights;
   private overdrive!: Overdrive;
   private numbers!: Numbers;
+  private ghost!: Ghost;
+  private hints!: Hints;
   private shownTier = 0;
   private frame = 0;
   /** The zone whose neighbours are being made, and frames until the stock changes. */
@@ -87,6 +93,8 @@ export class GameScene extends BaseScene {
     this.app.describeView = () => `${ZONE_SPECS[this.look.zone]!.id}/${this.look.beat}  layers ${this.look.active}  lights ${this.countLights()}`;
   }
 
+  /** The best climb on this tower comes along, if there is one. */
+  private chase(): void { this.ghost.follow(ghostFor(this.app.runs.plan, this.app.saved), this.sim.tick); }
   private get player(): PlayerState { return this.sim.players[0]!; }
   private readonly toX = (x: number): number => this.app.view.layout.tower.x + x * this.app.view.layout.unit;
   private readonly toY = (y: number): number => {
@@ -116,6 +124,10 @@ export class GameScene extends BaseScene {
     this.news = new Announcer(this, l, this.app.texts, big, calm, shake);
     this.path = new PlatformLights(this, SLOTS, u, calm);
 
+    // Both behind the platforms, so they never hide an edge.
+    this.hints = new Hints(this, this.app);
+    this.ghost = new Ghost(this);
+    this.chase();
     this.track.buildPlatforms(this);
     this.track.reset(this.player.y);
     this.labels = [];
@@ -125,7 +137,7 @@ export class GameScene extends BaseScene {
 
     this.overdrive.buildAura(this);
     this.shownTier = 0;
-    this.hero = new Hero(this, u, calm);
+    this.hero = new Hero(this, u, calm, this.app.dress.trail);
     this.hero.reset(this.player, this.sim.tick === 0);
 
     // Extra screen above and below the shared slice must not show more of the tower. The city beside it may go on.
@@ -176,6 +188,8 @@ export class GameScene extends BaseScene {
   private restart(): void {
     this.sim = this.app.runs.sim!;
     this.remember();
+    this.chase();
+    this.hints.reset();
     this.look.reset(this.player.topFloor);
     this.drop = this.dropV = 0;
     this.scenery.reset();
@@ -200,10 +214,10 @@ export class GameScene extends BaseScene {
     const { audio, input, runs, frameLog } = this.app;
     const p = this.player;
     this.remember();
-    const { floor, vx, vy, wallTicks, comboFloors, bonus, kicked, crackFloor, crackTicks, lastFloor } = p;
-    const frame = input.sample(this.sim.tick, 0);
-    runs.record(frame);
-    stepSim(this.sim, [frame]);
+    const { floor, vx, vy, wallTicks, comboFloors, bonus, kicked, crackFloor, crackTicks, lastFloor, rescues } = p;
+    runs.step(input.sample(this.sim.tick, 0));
+    this.ghost.step(this.sim.tick);
+    this.app.tips.step(p);
     if (p.alive === 0) {
       audio.over();
       this.dropV = -p.vy;
@@ -212,7 +226,11 @@ export class GameScene extends BaseScene {
       return false;
     }
     const oldTier = comboTier(comboFloors);
-    if (p.kicked > kicked) {
+    if (p.rescues > rescues) {
+      audio.rescue();
+      this.hero.kicked(p);
+      this.fx.rescue(p.x, p.y);
+    } else if (p.kicked > kicked) {
       audio.kick();
       this.hero.kicked(p);
       this.fx.kick(p.x, p.y, p.vx);
@@ -319,10 +337,12 @@ export class GameScene extends BaseScene {
       slot.shade.setVisible(!gate).setPosition(x, y).setDisplaySize(3 * unit, 1.5 * unit).setTint(this.look.night).setAlpha(0.55);
     }
 
+    this.ghost.draw(k, this.toX, this.toY);
+    this.hints.draw(this.app.tips, this.cameraY, this.toX, this.toY);
     const tier = comboTier(p.comboFloors);
     this.scenery.draw(this.cameraY, tier, k, this.toY);
     this.track.draw(this.cameraY, this.look.energy, this.toX, this.toY);
-    this.fx.draw(tier, this.look.main, this.toX, this.toY);
+    this.fx.draw(tier, wallsLit(p.perks, p.comboFloors), this.look.main, this.toX, this.toY);
     if (tier && tier !== this.shownTier) {
       this.shownTier = tier;
       this.path.tint(TIER_COLORS[tier - 1]!);

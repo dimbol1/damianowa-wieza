@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { COMBO_TICKS, comboTier, countDown, finishCombo, landedOn, resultOf } from '../src/core/combo';
+import { comboTier, countDown, finishCombo, landedOn, resultOf } from '../src/core/combo';
+import { comboTicks } from '../src/core/perks';
+
+const COMBO_TICKS = comboTicks(0);
 import { createSim, stepSim } from '../src/core/simulation';
 
 const player = () => createSim(1, [0]).players[0]!;

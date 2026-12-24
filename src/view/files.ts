@@ -21,3 +21,18 @@ export async function giveFile(name: string, text: string, preferShare: boolean)
     return false;
   }
 }
+
+/** Sends a link: the share sheet where there is one, otherwise it is copied. */
+export async function shareLink(url: string, text: string): Promise<'shared' | 'copied' | 'failed'> {
+  try {
+    if (navigator.share) { await navigator.share({ text, url }); return 'shared'; }
+  } catch (e) {
+    if ((e as Error).name === 'AbortError') return 'shared';
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    return 'copied';
+  } catch {
+    return 'failed';
+  }
+}

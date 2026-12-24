@@ -4,6 +4,7 @@ import { AIR } from '../../core/movement';
 import type { PlayerState } from '../../core/simulation';
 import { platformAt } from '../../core/tower';
 import { BONES, HEAD, limbOrigin, limbRadius, TORSO, type Limb } from '../art/heroArt';
+import type { TrailLook } from '../../meta/looks';
 import { Cigarette } from './Cigarette';
 import { copyPose, CROUCH, FALL, flailPose, FLICK, hipHeight, J, JOINTS, PUSH, RISE, runPose, SMOKE, SMOKE_REST, STAND, teeterPose, type Pose } from './poses';
 import { Spin } from './Spin';
@@ -61,8 +62,8 @@ export class Hero {
   private y = 0;
   private startY = 0;
 
-  constructor(scene: Phaser.Scene, private readonly unit: number, private readonly calm: boolean) {
-    this.trail = new Trail(scene, unit, calm);
+  constructor(scene: Phaser.Scene, private readonly unit: number, private readonly calm: boolean, trail: TrailLook) {
+    this.trail = new Trail(scene, unit, calm, trail);
     this.cigarette = new Cigarette(scene, unit);
     this.trail.buildScarf(scene);
     const part = (name: string, ox: number, oy: number): Image => scene.add.image(0, 0, 'base', name).setOrigin(ox, oy);

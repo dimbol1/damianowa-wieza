@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { COMBO_TICKS } from '../../core/combo';
+import { comboTicks } from '../../core/perks';
 import { COMBO, POINTS_PER_FLOOR } from '../../core/config';
 import type { PlayerState } from '../../core/simulation';
 import type { Texts } from '../../locales/pl';
@@ -144,7 +144,7 @@ export class Numbers {
     this.combo.place(start + (wide.get('word-combo')! + 6 * dpr + (this.comboLength * step) / 2) * size, y, size);
     const w = BAR.width * dpr, h = BAR.height * dpr, barY = top + 38 * dpr;
     this.back.setPosition(middle, barY).setDisplaySize(w + 3 * dpr, h + 3 * dpr);
-    this.fill.setPosition(middle - w / 2, barY).setDisplaySize(Math.max(1, (w * p.comboTicks) / COMBO_TICKS), h);
+    this.fill.setPosition(middle - w / 2, barY).setDisplaySize(Math.max(1, (w * p.comboTicks) / comboTicks(p.perks)), h);
     this.worth.place(middle, top + 57 * dpr, 0.86);
   }
 }
