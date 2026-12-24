@@ -80,6 +80,13 @@
 ## Najwyższe combo (v0.2.3, zasady 6)
 - Nowe progi: **150 JESTEŚ NIEMOŻLIWY!** i **200 JESTEŚ BOGIEM!** (po angielsku YOU ARE IMPOSSIBLE! / YOU ARE A GOD!). Damian doszedł do 209, więc oba są osiągalne. Co 50 pięter wraca teraz napis najwyższego progu, a nie INSANE.
 - Premia do skoku: +8 przy 150 (9 pięter) i +11 przy 200 (**10 pięter**). Test pilnuje, że postać nie wylatuje poza ekran, także po wybiciu od ściany.
-- **Zwolnienie czasu** (od progu 100, 0,65 s): spowalnia tylko tempo kroków, więc zasady, powtórka i wynik się nie zmieniają. Wyłączone przy ograniczonym ruchu.
+- **Zwolnienie czasu** (usunięte w v0.2.4; od progu 100, 0,65 s): spowalnia tylko tempo kroków, więc zasady, powtórka i wynik się nie zmieniają. Wyłączone przy ograniczonym ruchu.
 - **Świecąca ścieżka:** platformy użyte w combo zostają podświetlone, a na każdym progu przez wieżę przechodzi fala światła.
 - **Smugi światła** w tle od progu 50, **aura** wokół postaci od 150, **korona** od 200.
+
+## Rytm, rozpęd i bramy stref (v0.2.4, zasady 7)
+- **Bez zwolnienia czasu:** Damianowi wybijało rytm. Nie wracać do niego. Progi od 100 wyróżniają napis, fala, iskry i aura.
+- **Szybszy rozpęd na platformie:** progi combo dodają 1 / 2 / 4 / 6 / 8 / 10 / 11 / 12 j./s² do bazowych 12. Od combo 200 pełna prędkość wymaga 3 j. zamiast 6. Działa tylko na ziemi, więc lądowanie i zawracanie zostają po staremu. Spod stóp lecą iskry.
+- Wybór siły botami: +20 na najwyższym progu podniosło medianę combo dobrego bota ze 136 do 607, a +32 do 1076. Przy +12 jest 310, a przeciętny bot zostaje na 193. piętrze.
+- **Brama strefy** zastąpiła tabliczkę z boku i numer piętra: nazwa wypełnia całe piętro pod pierwszą platformą strefy. Z daleka ciemna, zapala się, gdy postać ją mija: litery od środka, dwie linie światła, blask po literach, światło w górę, echa. Wyższe strefy mają wyższe światło i więcej ech.
+- Gdy brama za szybko ucieka z ekranu, nazwa czeka nisko do końca pokazu (2,8 s). Wszystko jest za platformami i w błękicie, po pokazie przygasa do 50%.

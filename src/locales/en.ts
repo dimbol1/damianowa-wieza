@@ -26,7 +26,6 @@ export const en: Texts = {
   again: 'Play again',
   notSaved: 'Test mode: this score does not count',
   zones: ['The Street', 'Rooftops', 'Above the Clouds', 'The Storm', 'Aurora', 'Orbit', 'Nebula', 'Beyond Time'],
-  zone: 'Zone',
   tiers: ['COMBO', 'DOUBLE COMBO', 'TRIPLE COMBO', 'QUADRA COMBO', 'PENTA COMBO', 'INSANE COMBO!', 'YOU ARE IMPOSSIBLE!', 'YOU ARE A GOD!'],
   records: 'Records',
   bestRuns: 'Best climbs',

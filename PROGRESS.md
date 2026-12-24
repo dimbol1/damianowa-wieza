@@ -1,6 +1,6 @@
 # Stan prac
 
-**Etapy 0 i 1** zatwierdzone. **Etap 2: Pętla gry** ukończony (v0.2.3). Damian: trudność i płynność w porządku (294 piętra, combo 209), combo, napisy i kamera poprawione po jego uwagach, czeka na sprawdzenie i zatwierdzenie. **Etap 3: Wzorzec wizualny** zaczyna się dopiero na jego polecenie.
+**Etapy 0 i 1** zatwierdzone. **Etap 2: Pętla gry** ukończony (v0.2.4). Damian: trudność w porządku (rekordy: 400 pięter, combo 378), czeka na sprawdzenie i zatwierdzenie. **Etap 3: Wzorzec wizualny** zaczyna się dopiero na jego polecenie.
 
 Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` na `main`)
 
@@ -8,8 +8,9 @@ Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` n
 - Core: ruch, generator z falami trudności i stref, kamera ruszająca sama od 5. piętra, combo z progami, punkty, start od dowolnego piętra.
 - Widok: wynik, piętro, pasek combo, pauza, nazwy progów z dźwiękiem i iskrami, ekran końcowy, natychmiastowe „Jeszcze raz” z nową wieżą.
 - Od v0.2.1: dłuższe combo podnosi skok, od combo 10 można wybić się od świecącej ściany, fikołki i przewroty (`scenes/Spin.ts`), fala i iskry, wartość combo pod paskiem.
-- Od v0.2.2: napisy COMBO … INSANE COMBO! za platformami i zimna tabliczka strefy z boku (`scenes/Announcer.ts`), szybsza kamera, równy zegar klatek (`frameTime.ts`).
-- Od v0.2.3: progi 150 i 200, skok do 10 pięter, zwolnienie czasu, świecąca ścieżka (`PlatformLights.ts`), smugi światła i aura (`Overdrive.ts`).
+- Od v0.2.2: napisy COMBO … INSANE COMBO! za platformami (`scenes/Announcer.ts`), szybsza kamera, równy zegar klatek (`frameTime.ts`).
+- Od v0.2.3: progi 150 i 200, skok do 10 pięter, świecąca ścieżka (`PlatformLights.ts`), smugi światła i aura (`Overdrive.ts`).
+- Od v0.2.4: szybszy rozpęd na platformach przy combo, brama strefy na całą szerokość wieży (`scenes/ZoneGate.ts`, `art/zoneArt.ts`), bez zwolnienia czasu.
 - Trzy osobne rekordy, 10 najlepszych wspinaczek z powtórkami, eksport i import zapisu do pliku (menu → Rekordy).
 - Każda rozgrywka jest po zakończeniu odtwarzana i porównywana. Wynik widać w diagnostyce: `replay ok` albo `ERROR`.
 - Tryb deweloperski: 5× numer wersji, potem „Start od piętra…”. Bez zapisu wyników.
@@ -17,9 +18,9 @@ Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` n
 
 ## Pomiary
 - 1000 wież po 1000 pięter: każde następne piętro osiągalne (prawdziwa fizyka, start z miejsca z lewej, środka i prawej).
-- Boty (60 gier, mediana piętra): początkujący 63, przeciętny 193, dobry 336 (bez wybijania się od ścian). To symulacja, nie ludzie.
+- Boty (60 gier, do 400 s, mediana piętra, v0.2.4 / te same gry na zasadach v0.2.3): początkujący {8,14,2} 115 / 134, przeciętny {5,9,3} 193 / 193, dobry {1,2,5} 532 / 491. W nawiasach jitter, lag, reach z `tests/bot.ts`. To symulacja, nie ludzie.
 - Powtórka w Chrome i w Node: identyczny wynik. Rozgrywka ok. 10 draw calls, build 1,8 MB.
-- iPhone 16 Pro, v0.2.1: 60 FPS na ekranie rekordów (praca 1 ms, 9 draw calls), `replay ok`. W grze ok. 60 FPS, ale z widocznymi mikroprzycięciami przy dużym combo. Poprawka w v0.2.2 do potwierdzenia: linia `run: late` w diagnostyce.
+- iPhone 16 Pro, v0.2.1: 60 FPS na ekranie rekordów (praca 1 ms, 9 draw calls), `replay ok`. W grze ok. 60 FPS, ale z widocznymi mikroprzycięciami przy dużym combo. v0.2.3: 61 spóźnionych klatek i najgorsza 94 ms w grze na 253 piętra, przy pracy 2 ms (95%). W trakcie gry nic się nie kompiluje ani nie wczytuje na GPU (sprawdzone w Chrome). Od v0.2.4 diagnostyka pokazuje `own`: ile spóźnionych klatek to nasza praca i na którym piętrze była najgorsza.
 
 ## Niesprawdzone
 Premia do skoku i wybicie od ściany w rękach człowieka, płynność przy dużym combo po poprawce, arkusz udostępniania i import na iPhonie, starszy iPhone, jakikolwiek Android.

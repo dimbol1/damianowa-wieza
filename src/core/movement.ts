@@ -15,6 +15,9 @@ export const AIR = -1;
 export const jumpSpeed = (vx: number, tier = 0): number =>
   MOVE.jumpBase + Math.abs(vx) * (MOVE.jumpPerSpeed + COMBO.jumpBonus[tier]! / MOVE.maxSpeed);
 
+/** A long combo also shortens the run-up. In the air nothing changes, so landings stay as precise as before. */
+export const runAcceleration = (tier: number): number => MOVE.acceleration + COMBO.runBonus[tier]!;
+
 /** Can a press of jump right now push the player off the wall? */
 export const canKick = (p: PlayerState): boolean =>
   p.floor === AIR && p.wallTicks > 0 && p.kicked === 0 && comboTier(p.comboFloors) >= WALL_KICK.fromTier;
@@ -39,7 +42,7 @@ function steer(p: PlayerState): void {
     return;
   }
   const turning = dir * p.vx < 0;
-  const rate = turning ? (grounded ? MOVE.groundTurn : MOVE.airTurn) : MOVE.acceleration;
+  const rate = turning ? (grounded ? MOVE.groundTurn : MOVE.airTurn) : grounded ? runAcceleration(comboTier(p.comboFloors)) : MOVE.acceleration;
   p.vx = Math.max(-MOVE.maxSpeed, Math.min(MOVE.maxSpeed, p.vx + dir * rate * STEP_S));
 }
 

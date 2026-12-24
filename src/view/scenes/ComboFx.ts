@@ -72,6 +72,11 @@ export class ComboFx {
     if (this.calm) return;
     for (let i = 0; i < 3 + tier * 2; i++) this.spark(x, y + 0.1, -vx * Math.random() * 0.5 + (Math.random() - 0.5) * 5, Math.random() * 5);
   }
+  /** Sparks behind the feet while a combo speeds up the run. */
+  runUp(tier: number, tick: number, x: number, y: number, vx: number): void {
+    if (this.calm || tick % (tier >= 5 ? 2 : 4) !== 0) return;
+    this.spark(x - Math.sign(vx) * 0.3, y + 0.08, -vx * 0.35 + (Math.random() - 0.5) * 2, 1.5 + Math.random() * 3.5);
+  }
   /** Sparks from the wall, away from it. */
   kick(x: number, y: number, vx: number): void {
     this.pulse = 1;

@@ -1,40 +1,29 @@
 import Phaser from 'phaser';
-import { ZONES } from '../../core/config';
 import type { Texts } from '../../locales/pl';
 import { bake } from '../art/bake';
-import { COMBO_TITLE, drawComboTitle, drawRays, drawZonePlate, ZONE_PLATE } from '../art/titleArt';
+import { COMBO_TITLE, drawComboTitle, drawRays } from '../art/titleArt';
 import type { Layout } from '../layout';
 import { TIER_COLORS } from '../palette';
 import { bakeGlyphs, Glyphs, type GlyphFont } from './Glyphs';
 
 const ECHOES = 4;
-const ZONE_STEPS = 170;
 const BONUS_STEPS = 75;
-const COLD = 0x7fe9ff;
 
-/**
- * Two kinds of news that must never be mistaken for each other.
- * Combo: huge warm letters in the middle, behind the platforms. Zone: a cold, see-through plate sliding in from the side, low.
- */
+/** Combo news: huge warm letters in the middle, behind the platforms. Names of zones are cold and live in ZoneGate. */
 export class Announcer {
   private readonly title: Phaser.GameObjects.Image;
   private readonly echoes: Phaser.GameObjects.Image[] = [];
   private readonly rays: Phaser.GameObjects.Image;
   private readonly bonus: Glyphs;
-  private plate!: Phaser.GameObjects.Image;
-  private readonly sweep: Phaser.GameObjects.Rectangle;
   private tier = 0;
   private t = 0;
   private steps = 0;
-  private zoneT = ZONE_STEPS;
   private bonusT = BONUS_STEPS;
 
   constructor(scene: Phaser.Scene, private readonly layout: Layout, texts: Texts, private readonly calm: boolean) {
-    const { unit: u, tower, play } = layout;
+    const { unit: u, play } = layout;
     texts.tiers.forEach((text, i) =>
       bake(scene, `combo-${i + 1}`, COMBO_TITLE.width * u, COMBO_TITLE.height * u, (c) => drawComboTitle(c, u, i + 1, text)));
-    for (let i = 1; i < ZONES.length; i++)
-      bake(scene, `zone-${i}`, ZONE_PLATE.width * u, ZONE_PLATE.height * u, (c) => drawZonePlate(c, u, `${texts.zone} ${i + 1}`, texts.zones[i]!));
     bake(scene, 'rays', 12 * u, 12 * u, (c) => drawRays(c, 12 * u));
     const font: GlyphFont = { key: 'big-', css: '400 $px "Tilt Neon"', size: 1.7 * u, color: '#ffffff', glow: 0.3 * u };
     bakeGlyphs(scene, font);
@@ -44,17 +33,10 @@ export class Announcer {
     for (let i = 0; i < ECHOES; i++) this.echoes.push(scene.add.image(x, y, 'combo-1').setBlendMode(Phaser.BlendModes.ADD).setVisible(false));
     this.title = scene.add.image(x, y, 'combo-1').setVisible(false);
     this.bonus = new Glyphs(scene, font, 9);
-    this.sweep = scene.add.rectangle(tower.x, 0, tower.width, 0.12 * u, COLD).setOrigin(0, 0.5).setVisible(false);
-  }
-  /** Call after the platforms: the name of a zone stays readable, and they show through it. */
-  buildFront(scene: Phaser.Scene): void {
-    const { play, unit } = this.layout;
-    this.plate = scene.add.image(0, play.y + play.height - 5 * unit, 'zone-1').setOrigin(0, 0.5).setVisible(false);
   }
 
   reset(): void {
     this.t = this.steps = 0;
-    this.zoneT = ZONE_STEPS;
     this.bonusT = BONUS_STEPS;
   }
   combo(tier: number): void {
@@ -73,20 +55,14 @@ export class Announcer {
     this.bonus.set(`+${points}`);
     this.bonus.tint(TIER_COLORS[tier - 1]!);
   }
-  zone(index: number): void {
-    this.zoneT = 0;
-    this.plate.setTexture(`zone-${index}`);
-  }
   /** Once per simulation step. */
   step(): void {
     if (this.t < this.steps) this.t++;
-    if (this.zoneT < ZONE_STEPS) this.zoneT++;
     if (this.bonusT < BONUS_STEPS) this.bonusT++;
   }
 
   draw(): void {
     this.drawCombo();
-    this.drawZone();
     const { play, unit } = this.layout;
     if (this.bonusT >= BONUS_STEPS) { this.bonus.hide(); return; }
     const k = this.bonusT / BONUS_STEPS, pop = this.calm ? 1 : 1 + 0.5 * Math.max(0, 1 - k * 6);
@@ -113,18 +89,5 @@ export class Announcer {
       const age = (t - 9 - i * 7) / 26;
       if (age > 0 && age < 1) this.echoes[i]!.setVisible(true).setScale(1 + age * 0.8).setAlpha((1 - age) * 0.4);
     }
-  }
-
-  private drawZone(): void {
-    const { play, unit: u, tower } = this.layout, t = this.zoneT, on = t < ZONE_STEPS;
-    this.plate.setVisible(on);
-    const passing = on && !this.calm && t < 48;
-    this.sweep.setVisible(passing);
-    if (!on) return;
-    const come = Math.min(1, t / 16), go = Math.max(0, (t - ZONE_STEPS + 16) / 16);
-    const slide = this.calm ? 0 : (1 - come) * (1 - come) + go * go;
-    this.plate.setX(tower.x - slide * ZONE_PLATE.width * u * 1.1).setAlpha(this.calm ? Math.min(come, 1 - go) : 1);
-    // The gate goes by: one line of cold light down the whole tower.
-    if (passing) this.sweep.setY(play.y + (play.height * t) / 48).setAlpha(0.55 * (1 - t / 48));
   }
 }

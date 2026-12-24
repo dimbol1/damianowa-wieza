@@ -153,6 +153,18 @@ describe('climbing', () => {
     expect([0, 1, 2, 3, 4, 5, 6, 7, 8].map((t) => floors(MOVE.maxSpeed, t))).toEqual([5, 6, 6, 7, 7, 7, 8, 9, 10]);
     expect(jumpSpeed(0, 8)).toBe(jumpSpeed(0));
   });
+  it('a longer combo shortens the run-up on a platform, but changes nothing in the air', () => {
+    const speedAfter = (change: Partial<PlayerState>) => {
+      const { p, step } = start({ x: 1, comboJumps: 5, comboTicks: 180, ...change });
+      step(Right, 15);
+      return p.vx;
+    };
+    const ground = [0, 10, 20, 35, 50, 75, 100, 150, 200].map((comboFloors) => speedAfter({ comboFloors }));
+    expect(ground[0]).toBeCloseTo(3, 5);
+    expect(ground[8]).toBeCloseTo(6, 5);
+    for (let i = 1; i < ground.length; i++) expect(ground[i]).toBeGreaterThan(ground[i - 1]!);
+    expect(speedAfter({ comboFloors: 200, floor: AIR, y: 9.9 })).toBeCloseTo(3, 5);
+  });
   describe('kick off the wall', () => {
     const atWall = { x: TOWER.width - BODY.half - 0.05, y: 21, vx: 10, vy: -3, floor: AIR, cameraY: 10, lastFloor: 5 };
     const lit = { ...atWall, comboFloors: 12, comboJumps: 3, comboTicks: 100 };

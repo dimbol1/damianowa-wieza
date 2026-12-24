@@ -1,12 +1,11 @@
 import Phaser from 'phaser';
 import { comboTier } from '../../core/combo';
-import { COMBO, MOVE, TOWER, VIEW_HEIGHT, ZONES } from '../../core/config';
+import { COMBO, MOVE, TOWER, VIEW_HEIGHT } from '../../core/config';
 import { AIR } from '../../core/movement';
 import { stepSim, type PlayerState, type SimState } from '../../core/simulation';
-import { floorY, GRID, platformAt, zoneIndex } from '../../core/tower';
+import { floorY, GRID, platformAt, zoneStart } from '../../core/tower';
 import { bake } from '../art/bake';
 import { drawFog, drawPlatform, drawWall, GLOW, PLATFORM_HEIGHT } from '../art/gameArt';
-import { ZONE_PLATE } from '../art/titleArt';
 import { Announcer } from './Announcer';
 import { TIER_COLORS } from '../palette';
 import { BaseScene } from './BaseScene';
@@ -16,6 +15,7 @@ import { bakeGlyphs, Glyphs, type GlyphFont } from './Glyphs';
 import { Hero } from './Hero';
 import { Overdrive } from './Overdrive';
 import { PlatformLights } from './PlatformLights';
+import { ZoneGate } from './ZoneGate';
 
 /** Enough pooled platforms for one screen and a bit. */
 const SLOTS = Math.ceil(VIEW_HEIGHT / TOWER.floorGap) + 2;
@@ -23,8 +23,6 @@ const LABEL_EVERY = 5;
 const LABELS = 3;
 const WALL_FLOORS = 4;
 const RESTART_FADE_MS = 160;
-/** From here on, reaching a threshold slows time down for a moment. */
-const SLOW_FROM_TIER = 6;
 const TOP_TIER = COMBO.tiers[COMBO.tiers.length - 1]!;
 /** Above the last threshold its title comes back every so many floors. */
 const TOP_AGAIN = 50;
@@ -39,8 +37,9 @@ export class GameScene extends BaseScene {
   private controls!: ControlsOverlay;
   private wall!: Phaser.GameObjects.TileSprite;
   private slots: { floor: number; image: Phaser.GameObjects.Image }[] = [];
-  private labels: { floor: number; text: Glyphs; gate: Phaser.GameObjects.Image }[] = [];
+  private labels: { floor: number; text: Glyphs }[] = [];
   private news!: Announcer;
+  private gate!: ZoneGate;
   private path!: PlatformLights;
   private overdrive!: Overdrive;
   private shownTier = 0;
@@ -80,6 +79,8 @@ export class GameScene extends BaseScene {
     // Behind the platforms: the letters may be huge and still never hide a place to land.
     this.news = new Announcer(this, l, this.app.texts, this.app.reducedMotion);
 
+    this.gate = new ZoneGate(this, l, this.app.texts, this.app.reducedMotion);
+    this.gate.reset(this.player.y);
     this.path = new PlatformLights(this, SLOTS, u, this.app.reducedMotion);
 
     this.slots = [];
@@ -88,14 +89,10 @@ export class GameScene extends BaseScene {
     const font: GlyphFont = { key: 'small-', css: '600 $px "Barlow SC"', size: 0.62 * u, color: '#c9b8ff', glow: 0 };
     bakeGlyphs(this, font);
     for (let i = 0; i < LABELS; i++)
-      this.labels.push({
-        floor: -1, text: new Glyphs(this, font, 5),
-        gate: this.add.image(0, 0, 'zone-1').setOrigin(0.5, 0).setScale(0.62).setVisible(false),
-      });
+      this.labels.push({ floor: -1, text: new Glyphs(this, font, 5) });
     // Widths repeat, so all of them are drawn once, before the climb.
     for (let w = GRID; w <= TOWER.width; w += GRID)
       bake(this, `platform-${w}`, (w + 2 * GLOW) * u, (PLATFORM_HEIGHT + 2 * GLOW) * u, (c) => drawPlatform(c, u, w));
-    this.news.buildFront(this);
     this.fx = new ComboFx(this, l, height, this.app.reducedMotion);
 
     this.overdrive.buildAura(this);
@@ -134,6 +131,7 @@ export class GameScene extends BaseScene {
     for (const s of this.slots) s.floor = -1;
     for (const s of this.labels) s.floor = -1;
     this.news.reset();
+    this.gate.reset(this.player.y);
     this.path.reset();
     this.overdrive.reset();
     if (!this.app.reducedMotion) this.cameras.main.fadeIn(RESTART_FADE_MS, 7, 6, 23);
@@ -144,7 +142,7 @@ export class GameScene extends BaseScene {
     const { audio, input, runs, ui } = this.app;
     const p = this.player;
     this.remember();
-    const { floor, vx, vy, wallTicks, comboFloors, bonus, kicked, topFloor } = p;
+    const { floor, vx, vy, wallTicks, comboFloors, bonus, kicked } = p;
     const frame = input.sample(this.sim.tick, 0);
     runs.record(frame);
     stepSim(this.sim, [frame]);
@@ -182,14 +180,12 @@ export class GameScene extends BaseScene {
     if (tier > oldTier || again) {
       this.news.combo(tier);
       this.path.wave(p.y);
-      if (tier >= SLOW_FROM_TIER) this.app.slowMotion();
       this.fx.burst(tier, p.x, p.y);
       audio.chord(tier);
     }
-    if (zoneIndex(p.topFloor) > zoneIndex(topFloor)) {
-      this.news.zone(zoneIndex(p.topFloor));
-      audio.gate();
-    }
+    if (this.gate.step(p.y)) audio.gate();
+    // A quicker run-up must be seen: sparks fly from under the feet.
+    if (tier && p.floor !== AIR && Math.abs(p.vx) > Math.abs(vx)) this.fx.runUp(tier, this.sim.tick, p.x, p.y, p.vx);
     this.hero.step(p);
     this.fx.step();
     this.news.step();
@@ -221,16 +217,14 @@ export class GameScene extends BaseScene {
     for (let n = firstLabel; n < firstLabel + LABELS; n++) {
       const slot = this.labels[n % LABELS]!, floor = n * LABEL_EVERY;
       const plat = platformAt(this.sim.seed, floor);
-      const zone = zoneIndex(floor), gate = ZONES[zone] === floor;
+      // The first floor of a zone has its name there instead of a number.
+      const gate = floor === zoneStart(floor);
       if (slot.floor !== floor) {
         slot.floor = floor;
         slot.text.set(String(floor));
-        slot.gate.setVisible(gate);
-        if (gate) slot.gate.setTexture(`zone-${zone}`);
       }
       const x = tower.x + ((plat.left + plat.right) / 2) * unit, y = this.toY(floorY(floor) - PLATFORM_HEIGHT);
-      if (gate) slot.gate.setPosition(x, y);
-      slot.text.place(gate ? x + ZONE_PLATE.width * 0.38 * unit : x, y + 0.42 * unit);
+      slot.text.place(x, y + 0.42 * unit, 1, gate ? 0 : 1);
     }
 
     const tier = comboTier(p.comboFloors);
@@ -242,6 +236,7 @@ export class GameScene extends BaseScene {
     }
     this.overdrive.draw(p, old.x + (p.x - old.x) * k, old.y + (p.y - old.y) * k, this.toX, this.toY);
     this.news.draw();
+    this.gate.draw(this.cameraY, this.toY);
     this.app.ui.numbers.draw(p, tier);
     this.hero.draw(p, tier, old.x + (p.x - old.x) * k, old.y + (p.y - old.y) * k, this.toX, this.toY);
     this.controls.draw(p.buttons);
