@@ -4,3 +4,5 @@ export const STREET = { main: '#ff5470', accent: '#ffc46b', night: '#0b0a1f', du
 export const TIER_COLORS = [0xff7a5c, 0xff5470, 0xff4fa8, 0xc46bff, 0xffb13d, 0xffffff, 0xa4ff4a, 0xffe27a] as const;
 /** Cold light belongs to the gates of zones only. */
 export const ZONE_LIGHT = 0x7fe9ff;
+/** The same thresholds in the small numbers at the top: a little lighter, so they are easy to read. */
+export const TIER_TEXT = [0xff9d86, 0xff8095, 0xff8cc8, 0xd99bff, 0xffc46b, 0xffffff, 0xa4ff4a, 0xffe27a] as const;

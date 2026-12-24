@@ -1,3 +1,6 @@
+import type { Song } from '../audio/score';
+import { HIGH_ZONES } from './highZones';
+
 /** Zones are data. A new zone needs an entry here and the drawings it names (`art/sceneryArt.ts`), nothing else. */
 
 export interface Palette { main: number; accent: number; night: number }
@@ -18,7 +21,15 @@ export type LayerMode =
   /** One big thing passing across the screen again and again. */
   | 'cross'
   /** Fireworks over the city. */
-  | 'fireworks';
+  | 'fireworks'
+  /** The whole background, computed by a shader (`view/sky`). `art` is its name. */
+  | 'sky'
+  /** One thing that stays at its place in the sky. */
+  | 'hang'
+  /** As wide as the screen, fixed to its upper edge. */
+  | 'ceiling'
+  /** Falling stars. */
+  | 'meteors';
 
 export interface LayerSpec {
   readonly art: string;
@@ -30,7 +41,14 @@ export interface LayerSpec {
   readonly speed?: number;
   /** Light added to what is behind it. */
   readonly glow?: boolean;
+  /** Things that hang: middle, tower units right of the middle of the screen and below the upper edge of the play area. */
+  readonly at?: readonly [number, number];
+  /** Radians: how it is turned, and how much it turns in every step. */
+  readonly tilt?: number;
+  readonly spin?: number;
 }
+/** Four numbers for the sky of the zone. What they mean stands above every shader. */
+export type Sky = readonly [number, number, number, number];
 
 export type Slots = readonly [LayerSpec | null, LayerSpec | null, LayerSpec | null, LayerSpec | null];
 
@@ -43,18 +61,23 @@ export interface Beat {
   readonly dust: number;
   readonly palette?: Partial<Palette>;
   readonly mix: Mix;
+  readonly sky?: Sky;
+  /** Lightning, once in about so many seconds. */
+  readonly bolts?: number;
 }
 
 export interface ZoneSpec {
   readonly id: string;
   /** Set of music loops. */
-  readonly song: 'street' | 'roofs';
+  readonly song: Song;
   readonly palette: Palette;
   readonly beats: readonly Beat[];
   /** When the climber stays longer than the beats last, they come back from this one. */
   readonly loop: { readonly beat: number; readonly floors: number };
   /** The big moment: floor of the zone, and after how many floors it comes back (0: never). */
   readonly climax: { readonly floor: number; readonly again: number };
+  /** Colours and sky for every next part of a zone without an end, 25 floors each. */
+  readonly endless?: (part: number) => { palette: Palette; sky: Sky };
 }
 
 const layer = (art: string, mode: LayerMode, depth: number, alpha: number, more: Partial<LayerSpec> = {}): LayerSpec => ({ art, mode, depth, alpha, ...more });
@@ -108,7 +131,11 @@ export const ZONE_SPECS: readonly ZoneSpec[] = [
     loop: { beat: 2, floors: 43 },
     climax: { floor: 41, again: 43 },
   },
+  ...HIGH_ZONES,
 ];
 
-/** Every picture any beat may ask for, so all of them can be ready before the climb. */
-export const LAYER_ARTS: readonly string[] = [...new Set(Object.values(L).map((l) => l.art))];
+/** Modes whose pictures are in the atlas of lights or are computed. */
+const READY: readonly LayerMode[] = ['drones', 'beams', 'fireworks', 'meteors', 'sky'];
+/** Pictures of their own that the zone needs, in the order in which they appear. */
+export const zoneArts = (zone: number): string[] =>
+  [...new Set((ZONE_SPECS[zone]?.beats ?? []).flatMap((b) => b.layers.flatMap((l) => (l && !READY.includes(l.mode) ? [l.art] : []))))];

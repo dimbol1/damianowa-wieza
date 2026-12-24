@@ -2,13 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { COMBO, ZONES } from '../src/core/config';
 import { comboTier } from '../src/core/combo';
 import { SCENERY_ARTS } from '../src/view/art/sceneryArt';
-import { Director, MAX_LAYERS, beatAt, sceneryZone } from '../src/view/scenery/director';
+import { Director, MAX_LAYERS, PART, beatAt } from '../src/view/scenery/director';
 import { FlashGuard, MAX_FLASHES, SIGN_FLICKER } from '../src/view/scenery/flash';
-import { floorY } from '../src/core/tower';
+import { floorY, zoneIndex } from '../src/core/tower';
 import { HALFWAY } from '../src/view/art/platformArt';
 import { PIECE } from '../src/view/art/trackArt';
 import { TRACKS } from '../src/view/art/trackColours';
-import { ZONE_SPECS } from '../src/view/scenery/zones';
+import { SKIES } from '../src/view/sky/shaders';
+import { ZONE_SPECS, zoneArts } from '../src/view/scenery/zones';
 import { play } from './bot';
 
 const channels = (c: number) => [c >> 16, (c >> 8) & 255, c & 255];
@@ -19,17 +20,43 @@ describe('zones as data', () => {
       expect(z.beats[0]!.from).toBe(0);
       for (const b of z.beats) {
         expect(b.layers.length).toBe(MAX_LAYERS);
-        for (const l of b.layers) if (l && !['drones', 'beams', 'fireworks'].includes(l.mode)) expect(SCENERY_ARTS[l.art], l.art).toBeDefined();
+        for (const l of b.layers) {
+          if (l?.mode === 'sky') { expect(SKIES[l.art], l.art).toBeDefined(); expect(b.sky, z.id).toBeDefined(); }
+          else if (l && !['drones', 'beams', 'fireworks', 'meteors'].includes(l.mode)) expect(SCENERY_ARTS[l.art], l.art).toBeDefined();
+        }
       }
     }
   });
-  it('changes exactly at the borders of zones, and stays on the roofs above 119 for now', () => {
-    expect([0, 49, 50, 119, 120, 5000].map(sceneryZone)).toEqual([0, 0, 1, 1, 1, 1]);
+  it('all eight zones are described, each with its own song, colours and pictures', () => {
+    expect(ZONE_SPECS.length).toBe(ZONES.length);
+    expect(new Set(ZONE_SPECS.map((z) => z.song)).size).toBe(ZONES.length);
+    expect(new Set(ZONE_SPECS.map((z) => z.palette.main)).size).toBe(ZONES.length);
+    // Only the rain falls in more than one zone.
+    const seen = new Map<string, number>();
+    ZONE_SPECS.forEach((_, i) => zoneArts(i).forEach((a) => seen.set(a, (seen.get(a) ?? 0) + 1)));
+    expect([...seen].filter(([, n]) => n > 1).map(([a]) => a)).toEqual(['rain']);
+    for (const z of ZONE_SPECS) expect(z.climax.floor).toBeLessThan((ZONES[ZONE_SPECS.indexOf(z) + 1] ?? Infinity) - ZONES[ZONE_SPECS.indexOf(z)]!);
+  });
+  it('no main or second colour of a zone is the cold blue of the gates', () => {
+    const cold = (c: number) => { const [r, g, b] = channels(c); return b! > 170 && r! < 110 && g! > 120; };
+    for (const z of ZONE_SPECS) {
+      for (const p of [z.palette, ...z.beats.map((b) => b.palette ?? {})]) for (const c of [p.main, p.accent]) if (c !== undefined) expect(cold(c), z.id).toBe(false);
+      if (z.endless) for (let i = 0; i < 400; i++) { const { palette } = z.endless(i); for (const c of [palette.main, palette.accent]) expect(cold(c), `part ${i}`).toBe(false); }
+    }
+  });
+  it('beyond time never looks the same twice in a row', () => {
+    const d = new Director(), seen = new Set<string>();
+    d.reset(900);
+    for (let part = 0; part < 60; part++) {
+      for (let i = 0; i < 300; i++) d.step(900 + part * PART, 0);
+      seen.add(`${d.main} ${d.accent} ${d.sky.map((v) => v.toFixed(1)).join()}`);
+    }
+    expect(seen.size).toBeGreaterThan(55);
   });
   it('something new happens at least every 16 floors', () => {
     let last = 0, before = '';
-    for (let f = 0; f < 600; f++) {
-      const zone = sceneryZone(f), now = `${zone}/${beatAt(zone, f - ZONES[zone]!)}`;
+    for (let f = 0; f < 1600; f++) {
+      const zone = zoneIndex(f), now = `${zone}/${beatAt(zone, f - ZONES[zone]!)}`;
       if (now !== before) { expect(f - last).toBeLessThanOrEqual(16); last = f; before = now; }
     }
   });
@@ -55,11 +82,13 @@ describe('director', () => {
     for (const steps of [3, 11, 40]) {
       const d = new Director();
       let old = { fades: d.slots.map((s) => s.fade), layers: d.slots.map((s) => s.layer), main: d.main };
-      for (let t = 0; t < 260 * steps; t++) {
+      for (let t = 0; t < (steps === 40 ? 260 : 1100) * steps; t++) {
         const floor = Math.floor(t / steps);
         d.step(floor, comboTier(floor));
         expect(d.active).toBeLessThanOrEqual(MAX_LAYERS);
         d.slots.forEach((s, i) => {
+          // An empty place has nothing to fade.
+          if (!old.layers[i]) return;
           expect(Math.abs(s.fade - old.fades[i]!)).toBeLessThan(0.03);
           // A picture is only replaced in the dark.
           if (s.layer !== old.layers[i]) expect(Math.min(s.fade, old.fades[i]!)).toBeLessThan(0.03);
@@ -89,15 +118,15 @@ describe('director', () => {
     d.reset(0);
     expect(d.active).toBe(2);
     const seen = new Set<string>();
-    for (let t = 0; t < 120 * 60; t++) { d.step(Math.floor(t / 60), 0); expect(d.active).toBeLessThanOrEqual(2); seen.add(d.slots.map((s) => s.layer?.art).join()); }
-    expect(seen.size).toBeGreaterThanOrEqual(4);
+    for (let t = 0; t < 1000 * 30; t++) { d.step(Math.floor(t / 30), 0); expect(d.active).toBeLessThanOrEqual(2); seen.add(d.slots.map((s) => s.layer?.art).join()); }
+    expect(seen.size).toBeGreaterThanOrEqual(25);
   });
-  it('the big moment comes once in a zone and later comes back', () => {
+  it('every zone has its big moment', () => {
     const d = new Director(), at: number[] = [];
-    for (let t = 0; t < 200 * 20; t++) { const f = Math.floor(t / 20); d.step(f, 0); if (d.climaxNow) at.push(f); }
+    for (let t = 0; t < 1100 * 20; t++) { const f = Math.floor(t / 20); d.step(f, 0); if (d.climaxNow) at.push(f); }
     expect(at[0]).toBe(0);
     expect(at.filter((f) => f >= 50 && f < 120).length).toBe(1);
-    expect(at.length).toBeGreaterThanOrEqual(3);
+    ZONES.forEach((from, i) => expect(at.some((f) => f >= from && f < (ZONES[i + 1] ?? Infinity)), `zone ${i}`).toBe(true));
   });
   it('energy and music grow with every threshold', () => {
     let energy = -1, loud = -1;

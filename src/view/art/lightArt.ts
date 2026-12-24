@@ -87,6 +87,5 @@ export function bakeLights(scene: Phaser.Scene, u: number, track: boolean): void
     }
   });
   if (track) list.push(...neonDrawings(u), ...pillarNeon(u));
-  bakeAtlas(scene, 'light', list);
-  if (track) cutPlatforms(scene, u, 'light');
+  if (bakeAtlas(scene, 'light', list) && track) cutPlatforms(scene, u, 'light');
 }

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { zoneIndex } from '../core/tower';
 import { en } from '../locales/en';
 import { pl, type Texts } from '../locales/pl';
 import { exportBackup, importBackup } from '../meta/backup';
@@ -8,7 +9,9 @@ import { LocalMatchService } from '../services/match';
 import { Synth } from './audio/synth';
 import { Diagnostics } from './diagnostics';
 import { giveFile } from './files';
+import { FrameLog } from './frameLog';
 import { FrameTime } from './frameTime';
+import { forgetAtlases } from './art/atlas';
 import { computeLayout, type Layout } from './layout';
 import { GameScene } from './scenes/GameScene';
 import { StartScene } from './scenes/StartScene';
@@ -16,10 +19,11 @@ import { firstLevel, LEVELS, QUALITY, QualityTuner, type Level, type Quality } f
 import { ScreenInput } from './screenInput';
 import { padLayout } from './padLayout';
 import { RunKeeper } from './runKeeper';
+import { Stock } from './scenery/stock';
 import { Session, type Phase } from './session';
 import { Ui } from './ui';
 
-const VERSION = 'v0.3.2 · Etap 3';
+const VERSION = 'v0.4.0 · Etap 4';
 const KEEP_RUN_MS = 5000;
 /** Longer than this, a frame is visibly late. */
 const LATE_MS = 25;
@@ -32,7 +36,7 @@ const store = () => window.localStorage;
 
 /** What the player wants to see. */
 export interface Look { calm: boolean; flashes: boolean; shake: boolean }
-export interface ViewSize { width: number; height: number; dpr: number; layout: Layout }
+export interface ViewSize { width: number; height: number; dpr: number; layout: Layout; /** Part of the screen taken by the notch, picture pixels. */ safe: { left: number; top: number } }
 
 /** Owns the browser side: screen size, pausing, menus. Scenes only read from it. */
 export class App {
@@ -49,6 +53,13 @@ export class App {
   readonly runs = new RunKeeper(
     new LocalMatchService(() => (Math.random() * 4294967296) >>> 0), this.board, store, () => this.save);
   readonly ui: Ui;
+  readonly frameLog = new FrameLog();
+  /** Pictures, skies and music of the zones. */
+  stock!: Stock;
+  /** The zone shown in the gallery, -1: a hidden one, null: no gallery. */
+  showcase: number | null = null;
+  /** Only for a measurement: the numbers of the running game in the page, as before v0.4.0. */
+  pageNumbers = false;
   private readonly host: HTMLElement;
   private readonly root: HTMLElement;
   private save: SaveData;
@@ -117,14 +128,17 @@ export class App {
     this.audio.unlock();
     this.runs.again();
     this.late = this.worst = this.lateOwn = this.frames = 0;
+    this.frameLog.reset();
     this.session.again();
   }
   private play(startFloor: number): void {
     this.audio.unlock();
     this.audio.start();
     this.input.release();
+    this.showcase = null;
     this.runs.begin(startFloor);
     this.late = this.worst = this.lateOwn = this.frames = 0;
+    this.frameLog.reset();
     this.game.scene.stop('start').start('game');
     this.session.begin();
   }
@@ -153,12 +167,14 @@ export class App {
       scale: { mode: Phaser.Scale.NONE, zoom: 1 / this.view.dpr },
       // Every picture has soft edges of its own, so smoothing the whole screen again would only cost time.
       render: { powerPreference: 'high-performance', antialiasGL: false },
-      callbacks: { preBoot: (game) => game.registry.set('app', this) },
+      callbacks: { preBoot: (game) => {
+        game.registry.set('app', this);
+        this.stock = new Stock(game, this.audio.music, () => this.runs.startFloor);
+        this.stock.resize(this.view, this.quality);
+      } },
       scene: [StartScene, GameScene],
     });
     this.game.events.once('ready', () => this.wire());
-    // The music is drawn up in the background while the sign flickers.
-    window.setTimeout(() => void this.audio.music.prepare(), 1200);
   }
 
   private wire(): void {
@@ -173,6 +189,7 @@ export class App {
       if (session.phase === 'running') {
         this.frames++;
         this.tuner.add(measured);
+        if (measured > 0) this.frameLog.add(measured);
         if (measured > this.worst) {
           this.worst = measured;
           this.worstNote = `own ${this.ownMs.toFixed(0)} @${this.runs.sim?.players[0]?.topFloor ?? 0}`;
@@ -186,9 +203,11 @@ export class App {
       this.stepsThisFrame = session.frame(even);
       this.lastFrame = now;
       // Phones may drop the page without any event, so a running game is also kept regularly.
-      if (session.phase === 'running' && now - this.keptAt > KEEP_RUN_MS) { this.keptAt = now; this.runs.keep(Date.now()); }
+      if (session.phase === 'running' && now - this.keptAt > KEEP_RUN_MS) { this.keptAt = now; this.runs.keep(Date.now()); this.frameLog.mark('save'); }
     });
     game.events.on('postrender', () => { this.ownMs = performance.now() - this.frameStart; });
+    this.ui.numbers.onChange = () => this.frameLog.mark('page');
+    this.input.onTouch = () => this.frameLog.mark('touch');
     session.onChange = () => this.refresh();
 
     ui.start.addEventListener('click', () => this.play(0));
@@ -208,6 +227,10 @@ export class App {
       writeSave(store, this.save);
       this.applyLanguage();
     });
+    ui.gallery.addEventListener('click', () => ui.galleryPanel.open(this.highestZone));
+    ui.galleryPanel.onShow = (zone) => { this.showcase = zone; this.onLayout(); this.refresh(); };
+    ui.galleryPanel.back.addEventListener('click', () => { ui.galleryPanel.veil.hidden = true; this.showcase = null; this.onLayout(); this.refresh(); });
+    ui.devNumbers.addEventListener('click', () => { this.pageNumbers = !this.pageNumbers; this.showNumbersSwitch(); ui.devNumbers.blur(); });
     const switchControls = (e: Event) => {
       this.save.controls = this.save.controls === 'slide' ? 'buttons' : 'slide';
       this.applyControls();
@@ -218,7 +241,7 @@ export class App {
       this.save.leftHanded = !this.save.leftHanded;
       this.applyControls();
     });
-    const toggleDiag = () => { diag.toggle(); ui.devStart.hidden = ui.diag.hidden; };
+    const toggleDiag = () => { diag.toggle(); ui.devStart.hidden = ui.devNumbers.hidden = ui.diag.hidden; };
     let taps = 0, lastTap = 0;
     ui.version.addEventListener('click', () => {
       const now = performance.now();
@@ -331,6 +354,9 @@ export class App {
     this.game.renderer.on('restorewebgl', () => {
       window.clearTimeout(timer);
       this.graphicsLost = false;
+      this.stock.lost();
+      forgetAtlases();
+      this.stock.resize(this.view, this.quality);
       this.ui.showError(null);
       this.onLayout();
       this.refresh();
@@ -340,9 +366,12 @@ export class App {
   private applyLanguage(): void {
     document.documentElement.lang = this.save.lang;
     this.ui.setTexts(this.texts, VERSION);
+    this.showNumbersSwitch();
     this.applySettings();
     this.showControls();
   }
+  get highestZone(): number { return zoneIndex(this.save.records.floor); }
+  private showNumbersSwitch(): void { this.ui.devNumbers.textContent = this.pageNumbers ? this.texts.numbersPage : this.texts.numbersCanvas; }
   private applyControls(): void {
     writeSave(store, this.save);
     this.input.release();
@@ -361,7 +390,7 @@ export class App {
   }
   private describeRun(): string {
     const { sim, lastCheck } = this.runs, p = sim?.players[0];
-    return p ? `seed ${sim!.seed}\nfloor ${p.topFloor}  v ${Math.abs(p.vx).toFixed(1)}  cam ${p.scrollV.toFixed(2)}\n${this.describeView()}\nrun: late ${this.late} (own ${this.lateOwn}) of ${this.frames}\nlate/1000: ${LEVELS.map((v) => `${v[0]!.toUpperCase()} ${this.lateShare[v] ?? '-'}`).join('  ')}\nworst ${this.worst.toFixed(0)} ms, ${this.worstNote}\nreplay ${lastCheck}\n` : '';
+    return p ? `seed ${sim!.seed}\nfloor ${p.topFloor}  v ${Math.abs(p.vx).toFixed(1)}  cam ${p.scrollV.toFixed(2)}\n${this.describeView()}\nrun: >25ms ${this.late} (own ${this.lateOwn}) of ${this.frames}\n${this.frameLog.report()}\ncontrols ${this.save.controls === 'slide' ? 'A' : 'B'}, numbers ${this.pageNumbers ? 'page' : 'game'}, pictures ${this.stock.pictures.count}\nlate/1000: ${LEVELS.map((v) => `${v[0]!.toUpperCase()} ${this.lateShare[v] ?? '-'}`).join('  ')}\nworst ${this.worst.toFixed(0)} ms, ${this.worstNote}\nreplay ${lastCheck}\n` : '';
   }
 
   private measure(): void {
@@ -373,7 +402,8 @@ export class App {
       left: (safe.left - box.left) * dpr, top: (safe.top - box.top) * dpr,
       right: (box.right - safe.right) * dpr, bottom: (box.bottom - safe.bottom) * dpr,
     });
-    this.view = { width, height, dpr, layout };
+    this.view = { width, height, dpr, layout, safe: { left: (safe.left - box.left) * dpr, top: (safe.top - box.top) * dpr } };
+    this.stock?.resize(this.view, this.quality);
     this.showControls();
   }
 
@@ -408,7 +438,7 @@ export class App {
     if (beep && beep !== this.beeped) this.audio.tone(beep === 1 ? 880 : 440, 0.12, 'sine');
     this.beeped = beep;
     if (session.phase === 'paused') { this.input.release(); this.runs.keep(Date.now()); }
-    ui.menu.hidden = session.phase !== 'menu';
+    ui.menu.hidden = session.phase !== 'menu' || this.showcase !== null;
     ui.hud.hidden = session.phase !== 'running';
     ui.end.veil.hidden = session.phase !== 'over';
     ui.pauseVeil.hidden = session.phase !== 'paused';

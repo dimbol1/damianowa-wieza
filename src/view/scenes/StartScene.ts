@@ -10,7 +10,9 @@ import { drawSign, SIGN, type SignPart } from '../art/signArt';
 import { Hero } from '../hero/Hero';
 import { SIGN_FLICKER } from '../scenery/flash';
 import type { Mix } from '../scenery/zones';
+import { ZONE_SPECS } from '../scenery/zones';
 import { BaseScene } from './BaseScene';
+import { ZoneShow } from './ZoneShow';
 
 const RAIN = 36;
 /** Only needed here: given back when the climb begins. */
@@ -30,6 +32,10 @@ export class StartScene extends BaseScene {
   private rain: Phaser.GameObjects.Image[] = [];
   private shownAt = 0;
   private hero!: Hero;
+  /** Behind the sign is the highest zone the player has seen. Null: the street, or a zone still hidden in the gallery. */
+  private show: ZoneShow | null = null;
+  private zone = 0;
+  private frame = 0;
   /** Somebody who only stands: the climber waits for the player. */
   private readonly idle = createSim(0, [0]);
   private toX: (x: number) => number = () => 0;
@@ -46,8 +52,18 @@ export class StartScene extends BaseScene {
     const { layout: l, width, height } = this.app.view;
     const u = l.unit;
     const sw = SIGN.width * u, sh = SIGN.height * u;
+    this.zone = this.app.showcase ?? this.app.highestZone;
+    this.frame = 0;
+    this.show = null;
+    this.lit = {};
+    this.app.stock.menu(this.zone);
+    if (this.zone < 0) return;
+    if (this.zone > 0 || this.app.showcase !== null) {
+      this.show = new ZoneShow(this, this.app, this.zone, this.app.showcase === null);
+      if (this.app.showcase === null) this.hang(u, sw, sh, l.play.y + 6.9 * u, 0);
+      return;
+    }
     bake(this, 'city', width, height, (c) => drawCity(c, width, height, l, new Rng(2024)));
-    for (const part of ['off', 'name', 'tower', 'frame'] as const) bake(this, `sign-${part}`, sw, sh, (c) => drawSign(c, u, part));
     bake(this, 'drop', Math.max(1, u * 0.05), u * 1.1, (c) => {
       const g = c.createLinearGradient(0, 0, 0, u * 1.1);
       g.addColorStop(0, 'rgba(190,180,255,0)');
@@ -57,16 +73,8 @@ export class StartScene extends BaseScene {
     });
 
     this.add.image(0, 0, 'city').setOrigin(0);
-    const signY = l.play.y + 6.9 * u;
     const street = l.play.y + l.play.height - STREET_UNITS * u;
-    this.add.image(width / 2, signY, 'sign-off');
-    this.lit = {};
-    for (const part of ['name', 'tower', 'frame'] as const) {
-      const sign = this.add.image(width / 2, signY, `sign-${part}`);
-      const mirror = this.add.image(width / 2, street + sh * 0.3, `sign-${part}`)
-        .setFlipY(true).setScale(1, 0.8).setBlendMode(Phaser.BlendModes.ADD);
-      this.lit[part] = [sign, mirror];
-    }
+    this.hang(u, sw, sh, l.play.y + 6.9 * u, street + sh * 0.3);
     const rng = new Rng(7);
     this.rain = [];
     for (let i = 0; i < RAIN; i++)
@@ -81,10 +89,30 @@ export class StartScene extends BaseScene {
     this.light();
   }
 
+  /** The sign, and its reflection when the street below is wet. */
+  private hang(u: number, sw: number, sh: number, y: number, mirrorY: number): void {
+    const x = this.app.view.width / 2;
+    for (const part of ['off', 'name', 'tower', 'frame'] as const) bake(this, `sign-${part}`, sw, sh, (c) => drawSign(c, u, part));
+    this.add.image(x, y, 'sign-off');
+    for (const part of ['name', 'tower', 'frame'] as const) {
+      const pair = [this.add.image(x, y, `sign-${part}`)];
+      if (mirrorY) pair.push(this.add.image(x, mirrorY, `sign-${part}`).setFlipY(true).setScale(1, 0.8).setBlendMode(Phaser.BlendModes.ADD));
+      this.lit[part] = pair;
+    }
+  }
+
   override update(_time: number, delta: number): void {
-    const p = this.idle.players[0]!;
+    const p = this.idle.players[0]!, { stock, audio } = this.app, zone = Math.max(0, this.zone);
+    // Nothing moves fast here, so the next pictures and skies may take a little of every frame.
+    this.frame++;
+    stock.portion();
+    if (this.frame === 2 && this.show) for (const l of ZONE_SPECS[zone]!.beats[0]!.layers) if (l?.mode === 'sky') stock.skies.prepare(l.art);
+    if (this.frame > 90 && this.frame % 20 === 0) stock.skies.prepareNext();
+    if (this.frame === 60) stock.menuMusic(zone);
     this.light();
-    this.app.audio.music.play('street', MENU_MUSIC);
+    audio.music.play(ZONE_SPECS[zone]!.song, MENU_MUSIC);
+    if (this.show) { this.show.update(); return; }
+    if (this.zone < 0) return;
     this.hero.step(p, 0, 0);
     this.hero.draw(p, 0, p.x, p.y, 1, this.toX, this.toY);
     if (this.app.look.calm) return;

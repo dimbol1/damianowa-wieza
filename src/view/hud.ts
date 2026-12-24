@@ -6,6 +6,8 @@ import { el } from './dom';
 
 /** Score, floor and the combo bar. Touches the page only when something has changed. */
 export class Hud {
+  /** Called whenever the page changes. */
+  onChange: () => void = () => undefined;
   private readonly score: HTMLElement;
   private readonly floor: HTMLElement;
   private readonly combo: HTMLElement;
@@ -41,6 +43,7 @@ export class Hud {
 
   draw(p: PlayerState, tier: number): void {
     const score = p.topFloor * POINTS_PER_FLOOR + p.bonus;
+    if (score !== this.shownScore || p.comboFloors !== this.shownCombo) this.onChange();
     if (score !== this.shownScore) this.score.textContent = String((this.shownScore = score));
     if (p.topFloor !== this.shownFloor) this.floor.textContent = `${this.texts.floor} ${(this.shownFloor = p.topFloor)}`;
     if (p.comboFloors !== this.shownCombo) {

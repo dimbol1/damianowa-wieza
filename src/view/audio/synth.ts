@@ -60,7 +60,7 @@ export class Synth {
     void this.ctx?.suspend().catch(() => undefined);
   }
   get state(): string {
-    return `${this.ctx?.state ?? 'off'}, loops ${this.music.ready}/10`;
+    return `${this.ctx?.state ?? 'off'}, ${this.music.state}`;
   }
 
   /** Higher with every jump of a combo, always on the scale of the music. */
@@ -114,6 +114,21 @@ export class Synth {
     this.air(300, 1.6, 0.12, 4200);
     for (const [i, n] of [-12, 0, 7, 10, 15, 19].entries()) this.tone(note(n, 1), 1.8 - i * 0.1, 'triangle', undefined, i * 0.13, 0.085);
   }
+  /** Lightning, near (1) or far. Thunder comes a moment later. */
+  thunder(near: number): void {
+    this.air(6000, 0.1, 0.1 + near * 0.16, 900);
+    this.tone(70, 1.1 + near, 'sine', 28, 0.18 - near * 0.16, 0.16 + near * 0.3);
+    this.air(420, 1.3 + near * 0.9, 0.12 + near * 0.2, 70);
+    if (near === 1) this.press(1.4);
+  }
+  /** Off a spring: up, and a little after-ring. */
+  spring(): void {
+    this.tone(150, 0.3, 'triangle', 760, 0, 0.24);
+    this.tone(310, 0.38, 'square', 1240, 0.03, 0.045);
+  }
+  /** A platform starts to break, and falls apart. */
+  crack(): void { for (const [i, f] of [2400, 1700, 2900].entries()) this.tone(f, 0.035, 'square', f * 0.6, i * 0.05, 0.05); }
+  collapse(): void { this.air(1500, 0.4, 0.16, 180); this.tone(120, 0.3, 'triangle', 48, 0, 0.16); }
   /** The sign over the street comes on. */
   buzz(): void {
     this.tone(100, 0.5, 'sawtooth', 100, 0, 0.035);

@@ -1,6 +1,5 @@
 import Phaser from 'phaser';
 import { CAMERA, STEP_HZ, TOWER, VIEW_HEIGHT, ZONES } from '../../core/config';
-import { Rng } from '../../core/rng';
 import { floorY } from '../../core/tower';
 import { bake } from '../art/bake';
 import { SOFT, GLOW_SIZE } from '../art/lightArt';
@@ -8,9 +7,12 @@ import { SCENERY_ARTS } from '../art/sceneryArt';
 import { drawSign, SIGN } from '../art/signArt';
 import type { Layout } from '../layout';
 import { TIER_COLORS } from '../palette';
+import type { Quality } from '../quality';
 import { MAX_LAYERS, type Director } from '../scenery/director';
-import { SIGN_FLICKER } from '../scenery/flash';
+import { SIGN_FLICKER, type FlashGuard } from '../scenery/flash';
+import type { PictureStore } from '../scenery/store';
 import type { LayerSpec } from '../scenery/zones';
+import { RISE_MOST, SkyState, type SkyPainter } from '../sky/SkyPainter';
 
 type Image = Phaser.GameObjects.Image;
 
@@ -20,6 +22,13 @@ const FIREWORKS = 6;
 const FIRE_ROUND = 200, FIRE_LIFE = 95;
 /** Warm lights only: cold ones belong to the gates. */
 const FIRE_COLORS = [0xffc46b, 0xff5fc0, 0xffffff, 0xff7a5c, 0xc46bff, 0xffe27a];
+const METEORS = 5;
+/** Steps between two falls of one star, and how long it is seen. */
+const METEOR_ROUND = 260, METEOR_LIFE = 46;
+/** Floors until the computed sky has sunk as far as it goes, roughly. */
+const RISE_SOFT = 90;
+/** Lightning gets weaker by this share in every step: one flash, never a flicker. */
+const BOLT_FADE = 0.93;
 const DUST = 12;
 /** A still picture may sink this far at most, so the sky never ends. Nearer ones may leave the screen. */
 const SKY_ROOM = 6;
@@ -29,7 +38,10 @@ const SIGN_SCALE = 0.7;
 const SIGN_Y = 10.2;
 const { ADD, NORMAL } = Phaser.BlendModes;
 
-interface SlotView { images: Image[]; shown: LayerSpec | null; fallen: number }
+interface SlotView { images: Image[]; shown: LayerSpec | null; fallen: number; /** Below 1 only when a picture came late. */ grown: number }
+
+/** Things that outlive a scene. */
+export interface Backstage { store: PictureStore; skies: SkyPainter; guard: FlashGuard }
 
 /** Draws what the director decides: up to four layers, specks of light, the glow of the combo. */
 export class Scenery {
@@ -37,6 +49,11 @@ export class Scenery {
   private readonly drones: Image[] = [];
   private readonly beams: Image[] = [];
   private readonly fireworks: Image[] = [];
+  private readonly meteors: Image[] = [];
+  private readonly sky = new SkyState();
+  private nextBolt = 120;
+  /** Strength of the lightning that struck in this step, otherwise 0. */
+  struck = 0;
   private readonly dust: Image[] = [];
   /** x, y in tower units, own speed. */
   private readonly specks = new Float64Array(DUST * 3);
@@ -50,14 +67,9 @@ export class Scenery {
 
   constructor(
     scene: Phaser.Scene, private readonly layout: Layout, private readonly width: number, private readonly height: number,
-    private readonly look: Director, private readonly calm: boolean, particles: number,
+    private readonly look: Director, private readonly calm: boolean, private readonly quality: Quality, private readonly stage: Backstage,
   ) {
-    const u = layout.unit;
-    for (const [key, art] of Object.entries(SCENERY_ARTS)) {
-      const s = art.detail;
-      const wide = art.width ? art.width * u : width;
-      bake(scene, key, wide * s, art.height * u * s, (c) => art.draw(c, Math.round(wide * s), Math.round(art.height * u * s), u * s, new Rng(2024)));
-    }
+    const u = layout.unit, { particles } = quality;
     bake(scene, 'game-sign', SIGN.width * u * SIGN_SCALE, SIGN.height * u * SIGN_SCALE, (c) => {
       for (const part of ['off', 'name', 'tower', 'frame'] as const) drawSign(c, u * SIGN_SCALE, part);
     });
@@ -65,13 +77,14 @@ export class Scenery {
     for (let i = 0; i < MAX_LAYERS; i++) {
       // The sign of the game hangs between the houses and the street.
       const images: Image[] = [];
-      for (let n = 0; n < Math.ceil(height / (12 * u)) + 1; n++) images.push(scene.add.image(0, 0, 'rain').setOrigin(0, 1).setVisible(false));
-      this.slots.push({ images, shown: null, fallen: 0 });
+      for (let n = 0; n < Math.ceil(height / (12 * u)) + 1; n++) images.push(scene.add.image(0, 0, 'light', 'spark').setOrigin(0, 1).setVisible(false));
+      this.slots.push({ images, shown: null, fallen: 0, grown: 1 });
       if (i === 1) this.sign = scene.add.image(width / 2, 0, 'game-sign').setVisible(false);
     }
     this.sign ??= scene.add.image(width / 2, 0, 'game-sign');
     for (let i = 0; i < 2; i++) this.beams.push(scene.add.image(0, 0, 'light', 'beam').setOrigin(0.5, 0.97).setBlendMode(ADD).setVisible(false));
     for (const color of FIRE_COLORS) this.fireworks.push(scene.add.image(0, 0, 'light', 'firework').setBlendMode(ADD).setTint(color).setVisible(false));
+    for (let i = 0; i < METEORS; i++) this.meteors.push(scene.add.image(0, 0, 'light', 'streak').setBlendMode(ADD).setVisible(false));
     for (let i = 0; i < DRONES; i++) this.drones.push(scene.add.image(0, 0, 'base', 'drone').setVisible(false));
 
     this.bloom = scene.add.image(width / 2, 0, 'light', 'glow').setBlendMode(ADD).setVisible(false);
@@ -87,14 +100,37 @@ export class Scenery {
   reset(): void {
     this.thump = 0;
     this.signT = Infinity;
+    this.sky.flash[0] = 0;
+    this.nextBolt = 120;
   }
   /** The background jumps when a gate breaks. Platforms never do. */
   shake(): void { this.thump = 1; }
+
+  /** Is this picture on the screen right now? Such ones must not be given back. */
+  readonly shows = (art: string): boolean => this.slots.some((s) => s.shown?.art === art);
+
+  /** `bright`: it may light up the sky. Without it only a faint line is drawn. */
+  strike(great: boolean, bright: boolean): void {
+    const { flash } = this.sky;
+    flash[0] = bright ? (great ? 1 : 0.55 + Math.random() * 0.35) : 0.2;
+    flash[1] = Math.random() * 7;
+    flash[2] = great ? 0 : (Math.random() - 0.5) * 0.8;
+    flash[3] = bright ? (great ? 1 : 0.55) : 0;
+    this.struck = great ? 1 : 0.6;
+    this.nextBolt = (this.look.bolts * (0.6 + Math.random() * 0.8)) * STEP_HZ;
+  }
+  private stepBolts(): void {
+    this.struck = 0;
+    this.sky.flash[0]! *= BOLT_FADE;
+    if (!this.look.bolts || this.calm || --this.nextBolt > 0) return;
+    this.strike(false, this.stage.guard.allow());
+  }
 
   /** Once per simulation step. `rise`: how far the camera climbed in it. */
   step(rise: number): void {
     const { look } = this;
     this.age += look.pace;
+    this.stepBolts();
     if (look.climaxNow) this.signT = 0;
     else if (this.signT < 1e6) this.signT += 1000 / STEP_HZ;
     this.thump *= 0.9;
@@ -111,24 +147,39 @@ export class Scenery {
     const { look, layout: l } = this, u = l.unit, base = l.play.y + l.play.height;
     const shift = this.thump > 0.02 ? Math.sin(this.age * 0.9) * this.thump * 0.35 * u : 0;
     const start = Math.max(0, cameraY + CAMERA.rest - floorY(ZONES[look.zone]!));
-    let beams: LayerSpec | null = null, drones: LayerSpec | null = null, beamFade = 0, droneFade = 0, fireFade = 0;
+    let beams: LayerSpec | null = null, drones: LayerSpec | null = null, beamFade = 0, droneFade = 0, fireFade = 0, starFade = 0;
 
     look.slots.forEach(({ layer, fade }, i) => {
       const slot = this.slots[i]!;
       if (slot.shown !== layer) this.dress(slot, layer);
+      if (slot.grown < 1) slot.grown = Math.min(1, slot.grown + 0.03);
       if (layer?.mode === 'beams') { beams = layer; beamFade = fade; }
       if (layer?.mode === 'drones') { drones = layer; droneFade = fade; }
       if (layer?.mode === 'fireworks') fireFade = fade;
-      const art = layer && SCENERY_ARTS[layer.art], on = !!art && fade > 0;
+      if (layer?.mode === 'meteors') starFade = fade * layer.alpha;
+      const art = layer && SCENERY_ARTS[layer.art], on = !!art && fade > 0 && slot.shown === layer;
       for (const image of slot.images) image.setVisible(false);
+      if (layer?.mode === 'sky' && fade > 0) this.drawSky(slot.images[0]!, layer.art, start, fade, shift);
       if (!on) return;
-      const tall = art.height * u, alpha = fade * layer.alpha;
+      const tall = art.height * u, alpha = fade * layer.alpha * slot.grown, turn = (layer.tilt ?? 0) + (this.calm ? 0 : (layer.spin ?? 0) * this.age);
+      if (layer.mode === 'hang') {
+        const [x, y] = layer.at ?? [0, 0], sway = this.calm ? 0 : Math.sin(this.age * 0.012) * 0.12;
+        slot.images[0]!.setVisible(true).setPosition(this.width / 2 + x * u, l.play.y + (y + Math.min(9, start * layer.depth) + sway) * u + shift).setRotation(turn).setAlpha(alpha);
+        return;
+      }
+      if (layer.mode === 'ceiling') {
+        const sway = this.calm ? 0 : Math.sin(this.age * 0.009);
+        slot.images[0]!.setVisible(true).setY(l.play.y + tall - (0.5 - 0.5 * sway) * u + shift).setAlpha(alpha);
+        return;
+      }
       if (layer.mode === 'cross') {
         const wide = art.width ?? 0, way = this.width / u + wide + 3, room = VIEW_HEIGHT + tall / u + 1;
         const x = this.calm ? (this.width / u - wide) / 2 : (slot.fallen % way) - wide;
         const up = (((VIEW_HEIGHT * 0.62 - cameraY * layer.depth) % room) + room) % room - tall / u;
         const sway = this.calm || (layer.speed ?? 0) > 5 ? 0 : Math.sin(this.age * 0.035);
-        slot.images[0]!.setVisible(true).setPosition(x * u, base - (up + sway * 0.35) * u + shift).setRotation(sway * 0.03).setAlpha(alpha);
+        // What is tilted also rises on its way.
+        const rise = layer.tilt ? (x + wide / 2 - this.width / u / 2) * Math.tan(-layer.tilt) : 0;
+        slot.images[0]!.setVisible(true).setPosition((x + wide / 2) * u, base - (up + art.height / 2 + rise + sway * 0.35) * u + shift).setRotation(turn + (layer.spin ? 0 : sway * 0.03)).setAlpha(alpha);
         return;
       }
       if (layer.mode === 'still') {
@@ -146,6 +197,7 @@ export class Scenery {
       }
     });
     this.drawFireworks(fireFade);
+    this.drawMeteors(starFade);
     this.drawBeams(beams, beamFade);
     this.drawDrones(drones, droneFade, cameraY);
     this.drawSign(cameraY, start);
@@ -154,12 +206,47 @@ export class Scenery {
   }
 
   private dress(slot: SlotView, layer: LayerSpec | null): void {
+    // A picture that is not ready yet stays out and fades in when it comes.
+    const waits = !!layer && !!SCENERY_ARTS[layer.art] && !this.stage.store.has(layer.art);
+    if (waits) { slot.grown = 0; return; }
     slot.shown = layer;
     // Something that passes by is already on its way when it is lit.
     slot.fallen = layer?.mode === 'cross' ? 5 : 0;
     const art = layer && SCENERY_ARTS[layer.art];
-    if (!art) return;
-    for (const image of slot.images) image.setTexture(layer.art).setX(0).setRotation(0).setBlendMode(layer.glow ? ADD : NORMAL).setDisplaySize(art.width ? art.width * this.layout.unit : this.width, art.height * this.layout.unit);
+    // Nothing may hold a texture that could be given back.
+    if (!art) { for (const image of slot.images) image.setTexture('light', 'spark').setVisible(false); return; }
+    const middle = layer.mode === 'hang' || layer.mode === 'cross';
+    for (const image of slot.images) image.setTexture(layer.art).setX(0).setOrigin(middle ? 0.5 : 0, middle ? 0.5 : 1).setRotation(0).setBlendMode(layer.glow ? ADD : NORMAL).setDisplaySize(art.width ? art.width * this.layout.unit : this.width, art.height * this.layout.unit);
+  }
+
+  /** The computed sky: a small texture stretched over the screen. */
+  private drawSky(image: Image, name: string, start: number, fade: number, shift: number): void {
+    const { look, sky, stage: { skies } } = this;
+    if (!skies.has(name)) return;
+    sky.time = (this.calm || !this.quality.live ? 30 : this.age / STEP_HZ) % 4000;
+    sky.rise = RISE_MOST * (1 - RISE_SOFT / (RISE_SOFT + start / TOWER.floorGap));
+    sky.energy = look.energy;
+    sky.climax = look.climax;
+    sky.main = look.main;
+    sky.accent = look.accent;
+    sky.night = look.night;
+    for (let i = 0; i < 4; i++) sky.params[i] = look.sky[i]!;
+    skies.paint(name, sky, !this.quality.live);
+    if (image.texture.key !== name) image.setTexture(name);
+    // A little taller than the screen, so a shaking picture shows no edge.
+    image.setVisible(true).setOrigin(0, 1).setRotation(0).setBlendMode(NORMAL).setDisplaySize(this.width, this.height * 1.03).setPosition(0, this.height * 1.015 + shift).setAlpha(fade);
+  }
+
+  private drawMeteors(fade: number): void {
+    const { play, unit: u } = this.layout;
+    this.meteors.forEach((m, i) => {
+      const at = this.age + (i * METEOR_ROUND) / METEORS + (i % 2) * 31, t = at % METEOR_ROUND, on = fade > 0 && !this.calm && t < METEOR_LIFE;
+      m.setVisible(on);
+      if (!on) return;
+      const round = Math.floor(at / METEOR_ROUND), k = t / METEOR_LIFE, way = 9 * k;
+      m.setPosition((((round * 5 + i * 7) % 11) + 2 - way * 0.72) * u, play.y + (((round * 3 + i * 4) % 9) + way * 0.7) * u)
+        .setDisplaySize(0.2 * u, (2.4 + (i % 3)) * u).setRotation(0.8).setTint(this.look.accent).setAlpha(fade * Math.sin(k * Math.PI));
+    });
   }
 
   /** Every one opens softly and fades slowly, so nothing flashes. */
@@ -190,6 +277,7 @@ export class Scenery {
     const { play, unit: u } = this.layout, wide = this.width / u + 3, room = VIEW_HEIGHT + 3;
     this.drones.forEach((d, i) => {
       d.setVisible(!!layer && fade > 0);
+      if (layer && d.frame.name !== layer.art) d.setFrame(layer.art);
       if (!layer || fade <= 0) return;
       const way = i % 2 ? 1 : -1, t = this.calm ? 0 : this.age, x = (((way * t * (0.018 + i * 0.004) + i * 4.3) % wide) + wide) % wide - 1.5;
       const y = ((i * 5.1 - cameraY * layer.depth + Math.sin(t * 0.03 + i) * 0.3) % room + room) % room - 1.5;

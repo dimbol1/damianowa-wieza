@@ -1,7 +1,6 @@
 import { TOWER, ZONES } from './config';
+import { addElements, layoutMiddle, still, type Platform } from './elements';
 import { Rng } from './rng';
-
-export interface Platform { readonly left: number; readonly right: number }
 
 /** Platforms sit on a half-j. grid, so widths repeat and the view draws each only once. */
 export const GRID = 0.5;
@@ -26,7 +25,7 @@ const HARD_HALF = 180;
 /** Wide floors after entering a zone, so there is time to look around. */
 const BREATH_FLOORS = 6;
 
-const FULL: Platform = { left: 0, right: TOWER.width };
+const FULL: Platform = still(0, TOWER.width);
 
 export const floorY = (floor: number): number => floor * TOWER.floorGap;
 
@@ -66,10 +65,12 @@ function buildWave(seed: number, start: number, end: number): Wave {
       min = Math.max(min, toGrid(middle - shift - width / 2));
       max = Math.min(max, toGrid(middle + shift - width / 2));
     }
-    const left = min + rng.int((max - min) / GRID + 1) * GRID;
-    floors.push({ left, right: left + width });
+    const random = min + rng.int((max - min) / GRID + 1) * GRID, planned = layoutMiddle(start + i);
+    const left = planned < 0 ? random : Math.max(min, Math.min(max, toGrid(planned - width / 2)));
+    floors.push(still(left, left + width));
     middle = left + width / 2;
   }
+  addElements(seed, start, floors);
   return { seed, start, end, floors };
 }
 

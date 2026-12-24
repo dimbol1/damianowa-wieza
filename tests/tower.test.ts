@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { BODY, SCROLL, STEP_HZ, TOWER, ZONES } from '../src/core/config';
+import { BODY, ELEMENTS_FROM, SCROLL, SHIFT_MOST, STEP_HZ, TOWER, ZONES } from '../src/core/config';
 import { Button } from '../src/core/input';
 import { AIR, scrollSpeed, stepPlayer } from '../src/core/movement';
 import { resultOf } from '../src/core/combo';
 import { createSim, stepSim, type PlayerState } from '../src/core/simulation';
-import { floorY, platformAt, type Platform } from '../src/core/tower';
+import { moves, offsetAt, still, type Platform } from '../src/core/elements';
+import { floorY, platformAt } from '../src/core/tower';
 import { play } from './bot';
 
 const { Left, Right, Jump } = Button;
@@ -21,21 +22,24 @@ const steerTo = (p: PlayerState, x: number): number => {
  * Stands still at x on the lower floor and tries simple plans until one lands exactly on the next floor.
  * The real rules are used; the camera is kept away, because it has its own tests.
  */
-function reaches(seed: number, floor: number, x: number): boolean {
-  const next = platformAt(seed, floor + 1), middle = (next.left + next.right) / 2;
-  const base = createSim(seed, [0], floor).players[0]!;
+function reaches(seed: number, floor: number, from: number, tick: number): boolean {
+  const next = platformAt(seed, floor + 1), here = platformAt(seed, floor);
+  const base = createSim(seed, [0], floor).players[0]!, start = offsetAt(here, tick), x = from + start;
+  let middle = (next.left + next.right) / 2;
   const attempt = (before: (p: PlayerState, i: number) => number | null): boolean => {
     const p: PlayerState = { ...base, x };
     let jumped = -1;
     for (let i = 0; i < 300; i++) {
+      middle = (next.left + next.right) / 2 + offsetAt(next, tick + i + 12);
       let buttons = steerTo(p, middle);
       if (jumped < 0) {
         const plan = before(p, i);
         if (plan === null) { buttons |= Jump; jumped = i; } else buttons = plan;
       }
       p.cameraY = -1000;
-      stepPlayer(p, buttons, seed, 0);
-      if (p.floor === floor + 1) return true;
+      stepPlayer(p, buttons, seed, tick + i);
+      // A spring may carry the player even higher.
+      if (p.floor > floor) return true;
       if ((jumped < 0) === (p.floor === AIR)) return false; // walked off the edge, or landed elsewhere
     }
     return false;
@@ -43,13 +47,13 @@ function reaches(seed: number, floor: number, x: number): boolean {
   // First from the spot, then with a run-up: walk to some place, stop, run and jump.
   const waits = Array.from({ length: 21 }, (_, i) => i * 3);
   for (const wait of waits) for (const run of [Left, Right]) if (attempt((_p, i) => (i < wait ? run : null))) return true;
-  const here = platformAt(seed, floor);
-  for (const spot of [Math.max(here.left + 0.2, Math.min(here.right - 0.2, middle)), here.left + 0.2, here.right - 0.2])
+  // The place moves together with the platform.
+  for (const spot of [Math.max(here.left + 0.2, Math.min(here.right - 0.2, middle - start)), here.left + 0.2, here.right - 0.2])
     for (const wait of waits) {
       let from = -1;
       if (attempt((p, i) => {
-        if (from < 0 && Math.abs(p.x - spot) < 0.3 && Math.abs(p.vx) < 1) from = i;
-        if (from < 0) return steerTo(p, spot);
+        if (from < 0 && Math.abs(p.x - spot - offsetAt(here, tick + i)) < 0.3 && Math.abs(p.vx) < 1) from = i;
+        if (from < 0) return steerTo(p, spot + offsetAt(here, tick + i));
         return i - from < wait ? (middle > spot ? Right : Left) : null;
       })) return true;
     }
@@ -67,26 +71,34 @@ describe('generator', () => {
 
   it(`every next floor can be reached in ${TOWERS} towers of ${FLOORS} floors`, () => {
     // Only the shapes of two neighbouring floors matter, so every different pair is played once.
-    const checked = new Set<number>();
-    const code = (p: Platform) => p.left * 2 * 21 + p.right * 2;
+    // Moving ones start at one of many moments, so there the shape counts and the moment is taken as it comes.
+    const checked = new Set<number>(), special = new Set<number>();
+    const code = (p: Platform) => ((p.left * 2 * 21 + p.right * 2) * 4 + p.kind) * 6 + Math.round((p.hi - p.lo) * 0.99);
     for (let n = 0; n < TOWERS; n++) {
       const seed = Math.imul(n + 1, 0x9e3779b1) >>> 0;
       let prev = platformAt(seed, 0);
       for (let f = 1; f <= FLOORS; f++) {
         const next = platformAt(seed, f);
         if (next.left < 0 || next.right > TOWER.width || next.right - next.left < 2.5) throw new Error(`bad floor ${seed}/${f}`);
-        const key = code(prev) * 1000 + code(next);
+        if (f < ELEMENTS_FROM && (next.kind || moves(next))) throw new Error(`element too low ${seed}/${f}`);
+        // A floor from wall to wall is near everything.
+        const whole = [prev, next].some((p) => p.right - p.left === TOWER.width), between = whole ? 0 : Math.abs((next.left + next.right - prev.left - prev.right) / 2);
+        if (between + Math.max(-next.lo, next.hi) + Math.max(-prev.lo, prev.hi) > SHIFT_MOST) throw new Error(`too far apart ${seed}/${f}`);
+        if (next.left + next.lo < 0 || next.right + next.hi > TOWER.width) throw new Error(`leaves the tower ${seed}/${f}`);
+        const key = code(prev) * 1e6 + code(next);
         if (!checked.has(key)) {
           checked.add(key);
           const min = Math.max(BODY.half, prev.left), max = Math.min(TOWER.width - BODY.half, prev.right);
           for (const x of [min, (min + max) / 2, max])
-            if (!reaches(seed, f - 1, x)) throw new Error(`floor ${f} of tower ${seed} cannot be reached from x = ${x}`);
+            if (!reaches(seed, f - 1, x, n * 7)) throw new Error(`floor ${f} of tower ${seed} cannot be reached from x = ${x}`);
+          if (prev.kind || next.kind || moves(prev) || moves(next)) special.add(key);
         }
         prev = next;
       }
     }
     expect(checked.size).toBeGreaterThan(500);
-  }, 120_000);
+    expect(special.size).toBeGreaterThan(5000);
+  }, 300_000);
 
   it('gets harder with height, in waves, with a rest at every new zone', () => {
     const average = (from: number, to: number) => {
@@ -99,7 +111,7 @@ describe('generator', () => {
     expect(average(326, 350)).toBeGreaterThan(average(926, 950));
     expect(average(326, 334)).toBeGreaterThan(average(342, 350) + 0.5);
     for (const zone of ZONES) {
-      expect(platformAt(3, zone)).toEqual({ left: 0, right: TOWER.width });
+      expect(platformAt(3, zone)).toEqual(still(0, TOWER.width));
       if (zone > 0) expect(average(zone + 1, zone + 6)).toBe(7);
     }
   });

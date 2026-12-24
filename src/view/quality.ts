@@ -9,19 +9,26 @@ export interface Quality {
   readonly layers: number;
   /** Share of the particle pools in use. */
   readonly particles: number;
+  /** Size of the computed skies as a share of the picture. */
+  readonly sky: number;
+  /** The computed sky moves. Otherwise it stands still and is hardly ever redrawn. */
+  readonly live: boolean;
 }
 export const QUALITY: Readonly<Record<Level, Quality>> = {
-  low: { dpr: 1.1, layers: 2, particles: 0.35 },
-  medium: { dpr: 1.5, layers: 3, particles: 0.5 },
-  high: { dpr: 2, layers: 4, particles: 1 },
+  low: { dpr: 1.1, layers: 2, particles: 0.35, sky: 0.34, live: false },
+  medium: { dpr: 1.5, layers: 3, particles: 0.5, sky: 0.36, live: true },
+  high: { dpr: 2, layers: 4, particles: 1, sky: 0.42, live: true },
 };
 
 /** Frames needed for a verdict. */
 const WINDOW = 900;
-/** A frame this many times longer than usual is late. */
-const LATE = 1.5;
+/**
+ * A frame this many times longer than usual is lost. On a 120 Hz screen a frame may also come one refresh later, 25 ms
+ * instead of 17: an iPhone does that on every level of quality, so it says nothing about the picture and does not count.
+ */
+const LATE = 1.7;
 /** More late frames than this mean that the phone cannot keep up. */
-const BAD_SHARE = 0.04;
+const BAD_SHARE = 0.05;
 /** Slower than this all the time also means trouble, or a phone limited to 30 FPS to save power. */
 const SLOW_MS = 21;
 

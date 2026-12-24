@@ -1,6 +1,8 @@
 import type Phaser from 'phaser';
 import { TOWER } from '../../core/config';
+import { Kind, moves, type Platform } from '../../core/elements';
 import type { Drawing } from './atlas';
+import { MARKS, RAIL_UNDER, WHEEL } from './elementArt';
 import { GLOW } from './gameArt';
 import { glow, gradient, TAU, type Ctx } from './paint';
 import { TRACKS, type TrackColours } from './trackColours';
@@ -155,6 +157,10 @@ export function platformDrawings(u: number): Drawing[] {
     for (let n = 0; n < 2; n++) c.fillRect(GLOW * u, GLOW * u, (HALF + 2 * GLOW) * u, Math.max(2, u * 0.13));
   } }));
 }
+/** What makes a platform special, drawn over its solid part. */
+export function markDrawings(u: number): Drawing[] {
+  return MARKS.map((mark, i) => ({ name: `mark-${i + 1}`, ...frameSize(u), draw: (c) => inUnits(c, u, () => mark(c)) }));
+}
 /** Glass tubes alone, for the atlas of lights: they can be off, breathe and flare up. */
 export function neonDrawings(u: number): Drawing[] {
   return LOOKS.flatMap((look, i) => [0, 1].map((swap) => ({ name: `neon-${i}-${swap}`, ...frameSize(u), draw: (c: Ctx) => {
@@ -170,7 +176,7 @@ const cut = (name: string, width: number, shallow = false): string => `${name}-$
 /** Cuts the halves of all widths out of the drawings: they share the same pixels. */
 export function cutPlatforms(scene: Phaser.Scene, u: number, atlas: 'base' | 'light'): void {
   const texture = scene.textures.get(atlas);
-  const names = LOOKS.flatMap((_, i) => (atlas === 'base' ? [`platform-${i}`] : [`neon-${i}-0`, `neon-${i}-1`]));
+  const names = [...LOOKS.flatMap((_, i) => (atlas === 'base' ? [`platform-${i}`] : [`neon-${i}-0`, `neon-${i}-1`])), ...(atlas === 'base' ? MARKS.map((_, i) => `mark-${i + 1}`) : [])];
   for (const name of names) {
     const f = texture.get(name);
     for (let w = 2.5; w <= TOWER.width; w += 0.5) {
@@ -183,37 +189,98 @@ export function cutPlatforms(scene: Phaser.Scene, u: number, atlas: 'base' | 'li
 
 type Image = Phaser.GameObjects.Image;
 
-/** One platform on the screen: two mirrored halves, their tubes, and the light below. */
+/** Steps of the push when a spring throws somebody. */
+export const PUSH_STEPS = 16;
+
+/** Pictures of one platform: two mirrored halves of everything, and what only moving ones need. */
+export interface PlatformParts { solid: Image[]; marks: Image[]; neon: Image[]; under: Image; wheels: Image[]; rail: Image; stops: Image[] }
+
+/** One platform on the screen. */
 export class PlatformView {
   floor = -1;
   zone = 0;
   private wide = 1;
   private gate = false;
+  private kind: number = Kind.Plain;
+  private moving = false;
+  private readonly all: Image[];
 
-  constructor(private readonly solid: readonly Image[], private readonly neon: readonly Image[], private readonly under: Image, private readonly u: number) {}
+  constructor(private readonly parts: PlatformParts, private readonly u: number) {
+    this.all = [...parts.solid, ...parts.marks, ...parts.neon, parts.under, ...parts.wheels, parts.rail, ...parts.stops];
+  }
 
-  hide(): void { for (const i of [...this.solid, ...this.neon, this.under]) i.setVisible(false); }
+  hide(): void { for (const i of this.all) i.setVisible(false); }
 
-  dress(floor: number, width: number, zone: number, gate: boolean): void {
+  dress(floor: number, p: Platform, zone: number, gate: boolean): void {
+    const { solid, marks, neon, under, wheels, rail, stops } = this.parts, { u } = this, width = p.right - p.left;
+    this.hide();
     this.floor = floor;
     this.zone = zone;
     this.wide = width;
     this.gate = gate;
+    this.kind = p.kind;
+    this.moving = moves(p);
     const shallow = gate && width === TOWER.width, swap = floor >= HALFWAY[zone]! ? 1 : 0;
-    const size = (i: Image, name: string) => { i.setFrame(cut(name, width, shallow)); i.setDisplaySize((width / 2 + GLOW) * this.u, i.frame.height); };
-    for (const i of this.solid) size(i, `platform-${zone}`);
-    for (const i of this.neon) size(i, `neon-${zone}-${swap}`);
+    const size = (i: Image, name: string) => { i.setFrame(cut(name, width, shallow)); i.setRotation(0).setAlpha(1).setDisplaySize((width / 2 + GLOW) * u, i.frame.height); };
+    for (const i of solid) size(i, `platform-${zone}`);
+    for (const i of neon) size(i, `neon-${zone}-${swap}`);
+    if (p.kind) for (const i of marks) size(i, `mark-${p.kind}`);
     const { a, b } = TRACKS[zone]!;
-    this.under.setTint(parseInt((swap ? b : a).slice(1), 16));
+    under.setTint(parseInt((swap ? b : a).slice(1), 16));
+    if (!this.moving) return;
+    rail.setDisplaySize((width + p.hi - p.lo) * u, 0.12 * u).setAlpha(0.5);
+    for (const s of stops) s.setAlpha(0.7);
+    for (const w of wheels) w.setDisplaySize(WHEEL * u, WHEEL * u);
   }
-  /** `lit`: 0 dark tubes, 1 the usual light, more for a moment after a landing. */
-  place(left: number, middle: number, y: number, lit: number): void {
-    const { u } = this, top = y - GLOW * u;
-    this.solid[0]!.setVisible(true).setPosition(left - GLOW * u, top);
-    this.solid[1]!.setVisible(true).setPosition(middle, top);
-    this.neon[0]!.setVisible(lit > 0.02).setPosition(left - GLOW * u, top).setAlpha(Math.min(1, lit * 0.78));
-    this.neon[1]!.setVisible(lit > 0.02).setPosition(middle, top).setAlpha(Math.min(1, lit * 0.78));
+
+  /**
+   * `left`, `middle`, `y`: pixels, where the platform is now. `lit`: 0 dark tubes, 1 the usual light, more for a moment after a landing.
+   * `push`: steps since a spring threw somebody.
+   */
+  place(left: number, middle: number, y: number, lit: number, push = PUSH_STEPS): void {
+    const { u } = this, { solid, marks, neon, under } = this.parts, top = y - GLOW * u, special = this.kind !== Kind.Plain;
+    const pair = (images: Image[], on: boolean): void => {
+      images[0]!.setVisible(on).setPosition(left - GLOW * u, top);
+      images[1]!.setVisible(on).setPosition(middle, top);
+    };
+    pair(solid, true);
+    pair(marks, special);
+    if (this.kind === Kind.Spring) {
+      // The coils jump down and swing back. The edge itself stays where it is.
+      const k = push / PUSH_STEPS, stretch = k < 1 ? 1 + 0.55 * Math.sin(k * Math.PI) * (1 - k * 0.4) : 1;
+      for (const m of marks) m.setScale(m.scaleX, stretch).setY(top - GLOW * u * (stretch - 1));
+    }
+    pair(neon, lit > 0.02 && !special);
+    for (const n of neon) n.setAlpha(Math.min(1, lit * 0.78));
     const light = this.gate ? 0 : Math.min(0.8, (0.2 + this.zone * 0.045) * lit * lit);
-    this.under.setVisible(light > 0.01).setPosition(middle, y + 0.8 * u).setAlpha(light).setDisplaySize((this.wide + 1) * u, (1.9 + 0.5 * Math.max(0, lit - 1)) * u);
+    under.setVisible(light > 0.01).setPosition(middle, y + 0.8 * u).setAlpha(light).setDisplaySize((this.wide + 1) * u, (1.9 + 0.5 * Math.max(0, lit - 1)) * u);
   }
+  /** The rail stands still while the platform runs along it. `from`, `to`: its ends, `way`: which way the platform is going. */
+  placeRail(from: number, to: number, left: number, y: number, way: number): void {
+    if (!this.moving) return;
+    const { wheels, rail, stops } = this.parts, { u } = this, line = y + RAIL_UNDER * u;
+    rail.setVisible(true).setPosition((from + to) / 2, line);
+    stops[0]!.setVisible(true).setPosition(from, line);
+    stops[1]!.setVisible(true).setPosition(to, line);
+    wheels[0]!.setVisible(true).setPosition(left + 0.6 * u, line).setAlpha(way < 0 ? 1 : 0.5);
+    wheels[1]!.setVisible(true).setPosition(left + (this.wide - 0.6) * u, line).setAlpha(way > 0 ? 1 : 0.5);
+  }
+  /** Before it falls apart it trembles, `k` goes from 0 to 1. */
+  tremble(k: number, age: number): void {
+    const { solid, marks } = this.parts, d = Math.sin(age * 1.9) * 0.05 * k * this.u, open = 0.05 * k;
+    for (const [i, side] of [[0, -1], [1, 1]] as const) for (const image of [solid[i]!, marks[i]!]) image.setX(image.x + d).setRotation(side * open * -0.35);
+  }
+  /** It is gone: `k` is how far the halves have fallen, `back` how near it is to coming back. Only a faint trace stays. */
+  broken(k: number, back: number): void {
+    const { solid, marks, under } = this.parts, { u } = this;
+    under.setVisible(false);
+    for (const [i, side] of [[0, -1], [1, 1]] as const) {
+      const falling = k < 1;
+      solid[i]!.setVisible(falling).setAlpha(1 - k).setPosition(solid[i]!.x + side * k * 0.7 * u, solid[i]!.y + k * k * 5 * u).setRotation(side * k * 0.55);
+      if (falling) marks[i]!.setAlpha(1 - k).setPosition(solid[i]!.x, solid[i]!.y).setRotation(side * k * 0.55);
+      else marks[i]!.setAlpha(0.1 + 0.3 * back).setRotation(0);
+    }
+  }
+  /** After it has come back. */
+  whole(): void { for (const i of [...this.parts.solid, ...this.parts.marks]) i.setAlpha(1).setRotation(0); }
 }

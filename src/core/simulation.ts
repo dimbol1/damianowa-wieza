@@ -2,6 +2,7 @@ import { CAMERA } from './config';
 import type { InputFrame } from './input';
 import { stepPlayer } from './movement';
 import { nextRandom } from './rng';
+import { Kind, offsetAt } from './elements';
 import { floorY, platformAt } from './tower';
 
 /** Only numbers, so the state is trivial to save, compare and send. */
@@ -36,6 +37,9 @@ export interface PlayerState {
   /** The longest counted combo and the points from all of them. */
   bestCombo: number;
   bonus: number;
+  /** The platform that falls apart under this player, or -1, and steps since the first landing on it. */
+  crackFloor: number;
+  crackTicks: number;
   /** 0 after falling below the lower edge. */
   alive: number;
 }
@@ -48,11 +52,12 @@ export interface SimState {
 }
 
 function createPlayer(id: number, seed = 0, floor = 0): PlayerState {
-  const { left, right } = platformAt(seed, floor), y = floorY(floor);
+  const start = platformAt(seed, floor), y = floorY(floor);
   return {
-    id, buttons: 0, x: (left + right) / 2, y, vx: 0, vy: 0, floor, topFloor: floor,
+    id, buttons: 0, x: (start.left + start.right) / 2 + offsetAt(start, 0), y, vx: 0, vy: 0, floor, topFloor: floor,
     coyote: 0, buffer: 0, wallTicks: 0, kicked: 0, cameraY: y - CAMERA.rest, cameraV: 0, scrollV: 0,
-    lastFloor: floor, comboFloors: 0, comboJumps: 0, comboTicks: 0, bestCombo: 0, bonus: 0, alive: 1,
+    lastFloor: floor, comboFloors: 0, comboJumps: 0, comboTicks: 0, bestCombo: 0, bonus: 0,
+    crackFloor: start.kind === Kind.Crumble ? floor : -1, crackTicks: 0, alive: 1,
   };
 }
 

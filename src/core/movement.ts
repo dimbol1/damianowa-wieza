@@ -1,5 +1,6 @@
 import { comboTier, countDown, finishCombo, landedOn } from './combo';
-import { BODY, CAMERA, COMBO, MOVE, SCROLL, STEP_HZ, STEP_S, TOWER, WALL_KICK } from './config';
+import { BODY, CAMERA, COMBO, CRUMBLE, ICE, MOVE, SCROLL, SPRING, STEP_HZ, STEP_S, TOWER, WALL_KICK } from './config';
+import { isGone, Kind, offsetAt } from './elements';
 import { Button } from './input';
 import type { PlayerState } from './simulation';
 import { floorY, platformAt, zoneStart } from './tower';
@@ -22,15 +23,25 @@ export const runAcceleration = (tier: number): number => MOVE.acceleration + COM
 export const canKick = (p: PlayerState): boolean =>
   p.floor === AIR && p.wallTicks > 0 && p.kicked === 0 && comboTier(p.comboFloors) >= WALL_KICK.fromTier;
 
-function supports(seed: number, floor: number, x: number): boolean {
-  const p = platformAt(seed, floor);
-  return x + BODY.half > p.left && x - BODY.half < p.right;
+/** `tick`: the step after which the platforms are where they are now looked at. */
+function supports(p: PlayerState, seed: number, floor: number, tick: number): boolean {
+  if (isGone(floor, p.crackFloor, p.crackTicks)) return false;
+  const f = platformAt(seed, floor), moved = offsetAt(f, tick);
+  return p.x + BODY.half > f.left + moved && p.x - BODY.half < f.right + moved;
 }
 
-function steer(p: PlayerState): void {
+/** Distance the platform under the feet moves in this step. */
+function carried(p: PlayerState, seed: number, tick: number): number {
+  if (p.floor === AIR) return 0;
+  const f = platformAt(seed, p.floor);
+  return offsetAt(f, tick + 1) - offsetAt(f, tick);
+}
+
+function steer(p: PlayerState, seed: number): void {
   let dir = ((p.buttons & Button.Right) !== 0 ? 1 : 0) - ((p.buttons & Button.Left) !== 0 ? 1 : 0);
   const grounded = p.floor !== AIR;
-  let brake: number = grounded ? MOVE.groundBrake : MOVE.airBrake;
+  const ice = grounded && platformAt(seed, p.floor).kind === Kind.Ice;
+  let brake: number = !grounded ? MOVE.airBrake : ice ? ICE.brake : MOVE.groundBrake;
   if (p.wallTicks > 0) {
     p.wallTicks--;
     // Moving away from the wall while still holding towards it.
@@ -42,12 +53,12 @@ function steer(p: PlayerState): void {
     return;
   }
   const turning = dir * p.vx < 0;
-  const rate = turning ? (grounded ? MOVE.groundTurn : MOVE.airTurn) : grounded ? runAcceleration(comboTier(p.comboFloors)) : MOVE.acceleration;
+  const rate = turning ? (!grounded ? MOVE.airTurn : ice ? ICE.turn : MOVE.groundTurn) : grounded ? runAcceleration(comboTier(p.comboFloors)) : MOVE.acceleration;
   p.vx = Math.max(-MOVE.maxSpeed, Math.min(MOVE.maxSpeed, p.vx + dir * rate * STEP_S));
 }
 
-function moveSideways(p: PlayerState, before: number): void {
-  p.x += ((before + p.vx) / 2) * STEP_S;
+function moveSideways(p: PlayerState, before: number, carry: number): void {
+  p.x += ((before + p.vx) / 2) * STEP_S + carry;
   const min = BODY.half, max = TOWER.width - BODY.half;
   if (p.x > min && p.x < max) return;
   const side = p.x <= min ? -1 : 1;
@@ -58,9 +69,9 @@ function moveSideways(p: PlayerState, before: number): void {
   p.wallTicks = WALL_GRACE;
 }
 
-function moveUpDown(p: PlayerState, seed: number): void {
+function moveUpDown(p: PlayerState, seed: number, tick: number): void {
   if (p.floor !== AIR) {
-    if (supports(seed, p.floor, p.x)) return;
+    if (supports(p, seed, p.floor, tick + 1)) return;
     p.floor = AIR;
     p.coyote = COYOTE;
     return;
@@ -72,12 +83,14 @@ function moveUpDown(p: PlayerState, seed: number): void {
   if (p.y >= before) return;
   // One-way platforms: only a top edge crossed downwards in this step can catch the feet.
   for (let f = Math.floor(before / TOWER.floorGap); f >= 0 && floorY(f) >= p.y; f--) {
-    if (!supports(seed, f, p.x)) continue;
+    if (!supports(p, seed, f, tick + 1)) continue;
     p.y = floorY(f);
     p.vy = 0;
     p.floor = f;
     p.coyote = 0;
     p.kicked = 0;
+    // Landing again on a platform that is already breaking does not make it new.
+    if (f !== p.crackFloor && platformAt(seed, f).kind === Kind.Crumble) { p.crackFloor = f; p.crackTicks = 0; }
     if (f > p.topFloor) p.topFloor = f;
     landedOn(p, f);
     return;
@@ -112,9 +125,16 @@ export function stepPlayer(p: PlayerState, buttons: number, seed: number, tick: 
   if (pressed) p.buffer = BUFFER;
 
   const before = p.vx;
-  steer(p);
+  if (p.crackFloor !== AIR && ++p.crackTicks >= CRUMBLE.backS * STEP_HZ) { p.crackFloor = AIR; p.crackTicks = 0; }
+  steer(p, seed);
+  let carry = carried(p, seed, tick);
   if (p.buffer > 0 && (p.floor !== AIR || p.coyote > 0)) {
     p.vy = jumpSpeed(p.vx, comboTier(p.comboFloors));
+    // The last floor stood on: also right for a late jump after leaving an edge.
+    if (platformAt(seed, p.lastFloor).kind === Kind.Spring) p.vy = Math.min(SPRING.most, p.vy + SPRING.add);
+    // Somebody standing on a moving platform keeps moving with it in the air. A runner feels nothing.
+    p.vx += carry * STEP_HZ * (1 - Math.abs(p.vx) / MOVE.maxSpeed);
+    carry = 0;
     p.floor = AIR;
     p.buffer = 0;
     p.coyote = 0;
@@ -128,8 +148,8 @@ export function stepPlayer(p: PlayerState, buttons: number, seed: number, tick: 
   if (p.buffer > 0) p.buffer--;
   if (p.coyote > 0) p.coyote--;
   countDown(p);
-  moveSideways(p, before);
-  moveUpDown(p, seed);
+  moveSideways(p, before, carry);
+  moveUpDown(p, seed, tick);
   moveCamera(p, tick);
   if (p.y + BODY.height >= p.cameraY) return;
   p.alive = 0;

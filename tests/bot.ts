@@ -2,6 +2,7 @@ import { stepPlayer, AIR } from '../src/core/movement';
 import { Button } from '../src/core/input';
 import { Rng } from '../src/core/rng';
 import { createSim, stepSim, type PlayerState, type SimState } from '../src/core/simulation';
+import { offsetAt } from '../src/core/elements';
 import { platformAt } from '../src/core/tower';
 
 const { Left, Right, Jump } = Button;
@@ -19,8 +20,14 @@ export interface Skill {
 
 const clone = (p: PlayerState): PlayerState => ({ ...p });
 
-function steer(p: PlayerState, seed: number, target: number): number {
-  const { left, right } = platformAt(seed, target);
+/** Where a platform is a little later: players aim at the place it will reach. */
+function edges(seed: number, floor: number, tick: number): { left: number; right: number } {
+  const p = platformAt(seed, floor), moved = offsetAt(p, tick);
+  return { left: p.left + moved, right: p.right + moved };
+}
+
+function steer(p: PlayerState, seed: number, target: number, tick: number): number {
+  const { left, right } = edges(seed, target, tick + 15);
   const half = (right - left) / 2, middle = left + half;
   // Where the current momentum will take the player shortly.
   const off = p.x + p.vx * 0.25 - middle;
@@ -40,7 +47,7 @@ function choose(p: PlayerState, seed: number, tick: number, reach: number): Plan
         c.buttons = 0;
         let t = 0, left = 0;
         for (; t < wait + 110 && c.alive; t++) {
-          const b = t < wait ? run : t === wait ? run | Jump : steer(c, seed, target);
+          const b = t < wait ? run : t === wait ? run | Jump : steer(c, seed, target, tick + t);
           stepPlayer(c, b, seed, tick + t);
           if (t < wait && c.floor === AIR) { left = 1; break; }
           if (t > wait && c.floor !== AIR) break;
@@ -48,7 +55,7 @@ function choose(p: PlayerState, seed: number, tick: number, reach: number): Plan
         if (left || !c.alive || c.floor === AIR) continue;
         const gain = c.floor - p.floor;
         // Fast climbing, still some speed on landing, and not at the very edge.
-        const plat = platformAt(seed, c.floor);
+        const plat = edges(seed, c.floor, tick + t);
         const edge = Math.min(c.x - plat.left, plat.right - c.x);
         const value = (gain >= 2 ? 3 + gain : gain) / (t + 25) * 60 + Math.abs(c.vx) * 0.12 + Math.min(edge, 0.8);
         if (gain > 0 && value > bestValue) { bestValue = value; best = { run, wait, target: c.floor }; }
@@ -75,7 +82,7 @@ export function play(seed: number, skill: Skill, maxTicks: number, onInput?: (bu
       age++;
       if (p.floor === AIR) jumped = true;
     } else if (plan) {
-      lagged.push(steer(p, sim.seed, plan.target));
+      lagged.push(steer(p, sim.seed, plan.target, sim.tick));
       buttons = lagged.shift() ?? 0;
     }
     stepSim(sim, [{ tick: sim.tick, playerId: 0, buttons }]);

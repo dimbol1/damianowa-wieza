@@ -1,8 +1,9 @@
 import Phaser from 'phaser';
-import { STEP_HZ, TOWER, ZONES } from '../../core/config';
+import { CRUMBLE, STEP_HZ, TOWER, ZONES } from '../../core/config';
+import { isGone, Kind, moves, type Platform } from '../../core/elements';
 import { floorY, zoneIndex } from '../../core/tower';
 import { bake } from '../art/bake';
-import { PlatformView } from '../art/platformArt';
+import { PlatformView, PUSH_STEPS } from '../art/platformArt';
 import { drawGlass, PIECE, PILLAR, PILLAR_GLOW } from '../art/trackArt';
 import { TRACKS } from '../art/trackColours';
 import type { Layout } from '../layout';
@@ -18,6 +19,18 @@ const ASLEEP = 0.16;
 const FLARE_STEPS = 32;
 
 const zoneAt = (y: number): number => zoneIndex(Math.floor(y / TOWER.floorGap));
+
+/** Pictures for `count` platforms, all of one kind behind all of the next, so they are drawn in few calls. */
+export function makePlatforms(scene: Phaser.Scene, count: number, unit: number): PlatformView[] {
+  const light = (frame: string) => scene.add.image(0, 0, 'light', frame).setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
+  const part = (frame: string): Image => scene.add.image(0, 0, 'base', frame).setVisible(false);
+  const pair = (make: () => Image): Image[] => [make().setOrigin(0), make().setOrigin(0).setFlipX(true)];
+  const row = <T>(make: () => T): T[] => Array.from({ length: count }, make);
+  const under = row(() => light('lit')), solid = row(() => pair(() => part('solid')));
+  const rails = row(() => ({ rail: part('rail'), stops: [part('stop'), part('stop')], wheels: [part('wheel'), part('wheel').setFlipX(true)] }));
+  const marks = row(() => pair(() => part('solid'))), neon = row(() => pair(() => light('spark')));
+  return under.map((u, i) => new PlatformView({ under: u, solid: solid[i]!, marks: marks[i]!, neon: neon[i]!, ...rails[i]! }, unit));
+}
 
 /**
  * The track itself: glass, pillars and platforms, each with the look of its own zone, so the border between two zones
@@ -40,6 +53,11 @@ export class Track {
   /** Steps since the last landing on every platform of the pool. */
   private readonly touched: Float64Array;
   private readonly touchedFloor: Int32Array;
+  /** The spring that threw somebody last, and steps since then. */
+  private pushed = -1;
+  private push = PUSH_STEPS;
+  /** The platform drawn as broken last time. */
+  private cracked = -1;
 
   constructor(scene: Phaser.Scene, private readonly layout: Layout, private readonly height: number, private readonly slots: number,
     private readonly calm: boolean, particles: number) {
@@ -55,12 +73,8 @@ export class Track {
   }
   /** Later than the glass, because the names of combos and zones hang between them. */
   buildPlatforms(scene: Phaser.Scene): void {
-    const { unit } = this.layout, light = (frame: string) => scene.add.image(0, 0, 'light', frame).setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
-    const pair = (make: () => Image): Image[] => [make().setOrigin(0), make().setOrigin(0).setFlipX(true)];
-    const under = Array.from({ length: this.slots }, () => light('lit'));
-    const solid = Array.from({ length: this.slots }, () => pair(() => scene.add.image(0, 0, 'base', 'solid').setVisible(false)));
-    const neon = Array.from({ length: this.slots }, () => pair(() => light('spark')));
-    for (let i = 0; i < this.slots; i++) this.platforms.push(new PlatformView(solid[i]!, neon[i]!, under[i]!, unit));
+    this.platforms.push(...makePlatforms(scene, this.slots, this.layout.unit));
+    const light = (frame: string) => scene.add.image(0, 0, 'light', frame).setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
     for (let i = 0; i < this.count; i++) this.bits.push(light('spark'));
   }
 
@@ -70,6 +84,8 @@ export class Track {
     this.touched.fill(FLARE_STEPS);
     this.touchedFloor.fill(-1);
     this.data.fill(0);
+    this.pushed = this.cracked = -1;
+    this.push = PUSH_STEPS;
     for (const p of this.platforms) p.floor = -1;
   }
 
@@ -77,6 +93,17 @@ export class Track {
   wake(): void {
     this.awake = Math.min(ZONES.length - 1, this.awake + 1);
     this.front = floorY(ZONES[this.awake]!) - 2;
+  }
+  /** Somebody jumped off this floor. */
+  jumped(floor: number, x: number, kind: number): void {
+    if (kind !== Kind.Spring) return;
+    this.pushed = floor;
+    this.push = 0;
+    if (!this.calm) for (let n = 0; n < 9; n++) this.bit(x + (n / 8 - 0.5) * 1.6, floorY(floor) + 0.1, (n / 8 - 0.5) * 5, 8 + Math.random() * 7, zoneIndex(floor));
+  }
+  /** It fell apart: splinters all along it. */
+  collapsed(floor: number, left: number, right: number): void {
+    if (!this.calm) for (let n = 0; n < 12; n++) this.bit(left + ((right - left) * n) / 11, floorY(floor) - 0.2, (Math.random() - 0.5) * 5, Math.random() * 3 - 2, zoneIndex(floor));
   }
   /** Any landing makes the tubes flare and throws bits of light, each zone in its own way. */
   land(floor: number, x: number, fall: number): void {
@@ -96,6 +123,7 @@ export class Track {
   /** Once per simulation step. `top`: upper edge of the view. */
   step(top: number): void {
     this.age++;
+    if (this.push < PUSH_STEPS) this.push++;
     for (let i = 0; i < this.slots; i++) if (this.touched[i]! < FLARE_STEPS) this.touched[i]!++;
     if (this.front < Infinity) {
       this.front += WAKE_SPEED;
@@ -125,11 +153,19 @@ export class Track {
     return breath + (this.calm ? 0 : 0.75 * Math.max(0, 1 - behind / 9));
   }
 
-  drawPlatform(view: PlatformView, floor: number, left: number, right: number, toX: (x: number) => number, toY: (y: number) => number): void {
-    const y = floorY(floor), i = floor % this.slots;
-    if (view.floor !== floor) view.dress(floor, right - left, zoneIndex(floor), floor > 0 && ZONES.includes(floor as never));
+  /** `moved`: where a moving platform is now, `way`: where it is going. `crackFloor`, `crackTicks`: the one breaking under the player. */
+  drawPlatform(view: PlatformView, floor: number, p: Platform, moved: number, way: number, crackFloor: number, crackTicks: number, toX: (x: number) => number, toY: (y: number) => number): void {
+    const y = toY(floorY(floor)), i = floor % this.slots, left = p.left + moved, right = p.right + moved;
+    if (view.floor !== floor) view.dress(floor, p, zoneIndex(floor), floor > 0 && ZONES.includes(floor as never));
     const flare = this.touchedFloor[i] === floor ? 1 - this.touched[i]! / FLARE_STEPS : 0;
-    view.place(toX(left), toX((left + right) / 2), toY(y), this.lightAt(y, view.zone) + flare * 0.7);
+    if (this.cracked === floor && crackFloor !== floor) { view.whole(); this.cracked = -1; }
+    view.place(toX(left), toX((left + right) / 2), y, this.lightAt(floorY(floor), view.zone) + flare * 0.7, floor === this.pushed ? this.push : PUSH_STEPS);
+    if (moves(p)) view.placeRail(toX(p.left + p.lo), toX(p.right + p.hi), toX(left), y, way);
+    if (floor !== crackFloor) return;
+    this.cracked = floor;
+    const hold = CRUMBLE.holdS * STEP_HZ;
+    if (isGone(floor, crackFloor, crackTicks)) view.broken(Math.min(1, (crackTicks - hold) / 26), Math.max(0, 1 - (CRUMBLE.backS * STEP_HZ - crackTicks) / 50));
+    else if (!this.calm) view.tremble(crackTicks / hold, this.age);
   }
 
   /** `energy`: 0-1, a long combo makes the pillars shine more. */

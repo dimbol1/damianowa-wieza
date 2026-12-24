@@ -1,5 +1,6 @@
 import type { Texts } from '../locales/pl';
 import { el } from './dom';
+import { GalleryPanel } from './galleryPanel';
 import { Hud } from './hud';
 import { EndPanel, RecordsPanel } from './panels';
 import { SettingsPanel } from './settingsPanel';
@@ -14,6 +15,10 @@ export class Ui {
   readonly records: HTMLButtonElement;
   /** Visible only together with the diagnostics. */
   readonly devStart: HTMLButtonElement;
+  /** For one measurement on the phone, Stage 4: where the numbers are drawn. */
+  readonly devNumbers: HTMLButtonElement;
+  readonly gallery: HTMLButtonElement;
+  readonly galleryPanel: GalleryPanel;
   readonly numbers: Hud;
   readonly end: EndPanel;
   readonly recordsPanel: RecordsPanel;
@@ -43,7 +48,9 @@ export class Ui {
     this.start = el('button', 'start', this.menu);
     this.lang = el('button', 'lang', this.menu);
     this.records = el('button', 'records', this.menu);
+    this.gallery = el('button', 'zones', this.menu);
     this.devStart = el('button', 'dev', this.menu);
+    this.devNumbers = el('button', 'dev second', this.menu);
     this.addOptions(this.menu, false);
     this.version = el('button', 'version', this.menu);
     this.hud = el('div', 'hud', root);
@@ -60,6 +67,7 @@ export class Ui {
     this.end = new EndPanel(root);
     this.recordsPanel = new RecordsPanel(root);
     this.settingsPanel = new SettingsPanel(root);
+    this.galleryPanel = new GalleryPanel(root);
     this.controls.push(el('button', '', this.settingsPanel.list));
     this.hand.push(el('button', '', this.settingsPanel.list));
     this.errorVeil = el('div', 'veil', root);
@@ -69,7 +77,7 @@ export class Ui {
     this.rotateTitle = el('h2', '', this.rotateVeil);
     this.rotateBody = el('p', '', this.rotateVeil);
     this.diag = el('pre', 'diag', root);
-    for (const n of [this.devStart, this.hud, this.count, this.pauseVeil, this.errorVeil, this.rotateVeil, this.diag]) n.hidden = true;
+    for (const n of [this.devStart, this.devNumbers, this.hud, this.count, this.pauseVeil, this.errorVeil, this.rotateVeil, this.diag]) n.hidden = true;
     this.reload.addEventListener('click', () => location.reload());
   }
 
@@ -79,6 +87,8 @@ export class Ui {
     this.version.textContent = version;
     this.records.textContent = t.records;
     this.devStart.textContent = t.devStart;
+    this.gallery.textContent = t.gallery;
+    this.galleryPanel.setTexts(t);
     for (const b of this.settings) b.textContent = t.settings;
     this.numbers.setTexts(t);
     this.end.setTexts(t);

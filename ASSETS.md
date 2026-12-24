@@ -13,8 +13,11 @@
 | Bohater, szalik, papieros | `view/art/heroArt.ts`, `view/hero/` |
 | Szyld | `view/art/signArt.ts` |
 | Ulica, Dachy, rama wieży | `view/art/streetArt.ts`, `roofArt.ts` |
+| Obiekty stref 120+ | `view/art/cloudArt.ts`, `stormArt.ts`, `auroraArt.ts`, `orbitArt.ts`, `nebulaArt.ts`, `beyondArt.ts` |
+| Nieba stref 120+ (shadery) | `view/sky/` |
+| Znaki platform specjalnych | `view/art/elementArt.ts` |
 | Światła, iskry, smugi | `view/art/lightArt.ts` |
-| Muzyka: 2 utwory po 5 warstw, 8 taktów, 118 BPM, a-moll | `view/audio/score.ts`, `loops.ts` |
+| Muzyka: 8 utworów po 5 warstw, 8 taktów, 118 BPM, a-moll | `view/audio/score.ts`, `loops.ts` |
 | Efekty dźwiękowe | `view/audio/synth.ts` |
 
 ## Do podmiany, jeśli pojawią się nagrania
@@ -26,5 +29,4 @@
 ## Brakujące
 | Element | Docelowo |
 |---|---|
-| Sceneria stref od Ponad chmurami do Poza czasem | Etap 4 |
 | Ikona 180/192/512 PNG | Etap 6, z finalnego szyldu |

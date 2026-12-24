@@ -15,6 +15,8 @@ Neonowa gra zręcznościowa na telefon (pionowo, w przeglądarce). Phaser 4, Typ
 - **Klawiatura:** strzałki lub A/D, skok: spacja, strzałka w górę lub W, pauza: Esc.
 
 ## Zasady
+Od 120. piętra platformy jeżdżą, od 160 kruszą się po lądowaniu, od 200 są sprężyny, od 300 lód.
+
 Skok o co najmniej 2 piętra zaczyna combo. Każdy kolejny odnawia pasek czasu (3 s). 10 punktów za nowe piętro, a za combo jego piętra do kwadratu.
 
 Dłuższe combo podnosi skok z rozbiegu. Od combo 10 ściany świecą: dotknięcie skoku przy ścianie wybija postać w górę, raz w każdym locie.

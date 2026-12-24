@@ -1,5 +1,5 @@
 /** All gameplay tuning lives here. Units: j. (tower units), seconds. */
-export const RULES_VERSION = 7;
+export const RULES_VERSION = 8;
 export const STEP_HZ = 60;
 export const STEP_S = 1 / STEP_HZ;
 /** Longer gaps pause the game instead of being caught up. */
@@ -88,5 +88,27 @@ export const WALL_KICK = {
   least: 20,
   add: 4,
 } as const;
+
+/** Special platforms: moving, falling apart, springs, ice. Below this floor the tower has only plain ones. */
+export const ELEMENTS_FROM = 120;
+/** The middles of two neighbouring platforms are never further apart than this, not even for a moment. */
+export const SHIFT_MOST = 6.5;
+
+export const CRUMBLE = {
+  /** A platform stands so long after the first landing. It must be a whole number of steps. */
+  holdS: 0.75,
+  /** Then it is gone, and comes back so long after that landing. */
+  backS: 3.25,
+} as const;
+
+export const SPRING = {
+  /** Added to the take-off speed: from a standstill 3 floors instead of 1. */
+  add: 9,
+  /** No jump is ever faster than a full run in the longest combo, so the picture always has room for it. */
+  most: 41.2,
+} as const;
+
+/** Ice takes away stopping and turning, not the run-up. */
+export const ICE = { brake: 3, turn: 11 } as const;
 
 export const POINTS_PER_FLOOR = 10;

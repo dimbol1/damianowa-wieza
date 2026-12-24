@@ -27,15 +27,26 @@ export function pack(items: readonly Drawing[]): { width: number; height: number
   return { width, height: y + row + GAP, placed };
 }
 
-/** Many pictures in one texture: phones draw everything from one texture in a single call. */
-export function bakeAtlas(scene: Phaser.Scene, key: string, items: readonly Drawing[]): void {
-  if (scene.textures.exists(key)) scene.textures.remove(key);
+/** What every atlas was made of last time. The same again is not worth the time. */
+const made = new Map<string, string>();
+/** After losing the graphics everything must be drawn anew. */
+export const forgetAtlases = (): void => made.clear();
+
+/** Many pictures in one texture: phones draw everything from one texture in a single call.
+ * Returns false when the same atlas is already there. `mark`: what the names and sizes do not say, for example the language. */
+export function bakeAtlas(scene: Phaser.Scene, key: string, items: readonly Drawing[], mark = ''): boolean {
+  const signature = `${mark}|${items.map((d) => `${d.name}:${d.width.toFixed(1)}`).join()}`;
+  if (scene.textures.exists(key)) {
+    if (made.get(key) === signature) return false;
+    scene.textures.remove(key);
+  }
+  made.set(key, signature);
   const { width, height, placed } = pack(items);
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
   const c = canvas.getContext('2d');
-  if (!c) return;
+  if (!c) return false;
   for (const d of placed) {
     c.save();
     c.beginPath();
@@ -50,4 +61,5 @@ export function bakeAtlas(scene: Phaser.Scene, key: string, items: readonly Draw
     const i = d.inset ?? 0;
     texture?.add(d.name, 0, d.x + i, d.y + i, d.width - 2 * i, d.height - 2 * i);
   }
+  return true;
 }

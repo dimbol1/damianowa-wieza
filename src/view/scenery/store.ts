@@ -1,0 +1,97 @@
+
+/** One picture to be made: `draw` paints all of it, every time in the same way. */
+export interface Picture { width: number; height: number; draw: (c: CanvasRenderingContext2D) => void }
+/** Where finished pictures go. In the game: textures of Phaser. */
+export interface Shelf { put(key: string, canvas: HTMLCanvasElement): void; drop(key: string): void }
+export type Describe = (key: string) => Picture;
+
+/** Rows of pixels painted at once. */
+const SLICE = 120;
+
+interface Job { key: string; canvas: HTMLCanvasElement; c: CanvasRenderingContext2D; picture: Picture; row: number }
+
+/**
+ * Pictures of the scenery. The next zone is made in small portions long before it is seen, and zones left behind are given back.
+ * A portion is one strip of a picture: the drawing runs again and only the strip is painted. Handing a finished picture over
+ * to the graphics card is a portion of its own.
+ */
+export class PictureStore {
+  private readonly ready = new Set<string>();
+  private wanted: readonly string[] = [];
+  private job: Job | null = null;
+  /** Portions done so far, for diagnostics. */
+  portions = 0;
+
+  constructor(private readonly shelf: Shelf, private describe: Describe, private readonly canvas: () => HTMLCanvasElement = () => document.createElement('canvas')) {}
+
+  /** New sizes: nothing made before fits. */
+  restart(describe: Describe): void {
+    this.describe = describe;
+    for (const key of this.ready) this.shelf.drop(key);
+    this.ready.clear();
+    this.job = null;
+  }
+
+  has(key: string): boolean { return this.ready.has(key); }
+  get done(): boolean { return this.wanted.every((k) => this.ready.has(k)); }
+  get count(): number { return this.ready.size; }
+
+  /** What will be needed, in this order. The rest is given back, except what is still on the screen. */
+  want(keys: readonly string[], onScreen: (key: string) => boolean = () => false): void {
+    this.wanted = [...new Set(keys)];
+    for (const key of [...this.ready]) if (!this.wanted.includes(key) && !onScreen(key)) { this.shelf.drop(key); this.ready.delete(key); }
+    if (this.job && !this.wanted.includes(this.job.key)) this.job = null;
+  }
+
+  /** One portion of work. False: nothing left to do. */
+  portion(): boolean {
+    const { job } = this;
+    if (job) {
+      this.portions++;
+      const { canvas, c, picture } = job;
+      if (job.row >= canvas.height) {
+        this.shelf.put(job.key, canvas);
+        this.ready.add(job.key);
+        this.job = null;
+        return true;
+      }
+      const height = Math.min(SLICE, canvas.height - job.row);
+      c.save();
+      c.beginPath();
+      c.rect(0, job.row, canvas.width, height);
+      c.clip();
+      picture.draw(c);
+      c.restore();
+      // Drawings may leave the canvas turned or scaled.
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      // Browsers only note down what to paint and do all of it when the picture is used. Reading one point makes them do this strip now.
+      c.getImageData(0, job.row, 1, 1);
+      job.row += height;
+      return true;
+    }
+    const key = this.wanted.find((k) => !this.ready.has(k));
+    if (key === undefined) return false;
+    this.open(key);
+    return true;
+  }
+
+  /** Everything at once: only before a climb. */
+  finish(keys: readonly string[]): void {
+    for (const key of keys) {
+      if (this.ready.has(key)) continue;
+      if (this.job?.key !== key) this.open(key);
+      // No reason for strips here.
+      if (this.job && this.job.row === 0) { this.job.picture.draw(this.job.c); this.job.row = this.job.canvas.height; }
+      while (this.job) this.portion();
+    }
+  }
+
+  private open(key: string): void {
+    const picture = this.describe(key), canvas = this.canvas();
+    canvas.width = Math.max(1, Math.round(picture.width));
+    canvas.height = Math.max(1, Math.round(picture.height));
+    const c = canvas.getContext('2d');
+    if (c) this.job = { key, canvas, c, picture, row: 0 };
+    else this.ready.add(key);
+  }
+}

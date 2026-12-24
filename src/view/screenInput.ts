@@ -10,14 +10,16 @@ const KEYS: Record<string, number> = {
 /** Touch, mouse and keyboard for one local player. Coordinates are CSS pixels. */
 export class ScreenInput implements InputSource {
   readonly touch = new TouchControls();
+  /** Called for every event of a finger, for diagnostics. */
+  onTouch: () => void = () => undefined;
   private readonly presses = new PressFilter();
   private keys = 0;
 
   constructor(surface: HTMLElement) {
     const opts = { passive: false } as const;
-    surface.addEventListener('touchstart', (e) => { e.preventDefault(); for (const t of e.changedTouches) this.down(t.identifier, t.clientX, t.clientY); }, opts);
-    surface.addEventListener('touchmove', (e) => { e.preventDefault(); for (const t of e.changedTouches) this.touch.move(t.identifier, t.clientX, t.clientY); }, opts);
-    const end = (e: TouchEvent) => { e.preventDefault(); for (const t of e.changedTouches) this.touch.up(t.identifier); };
+    surface.addEventListener('touchstart', (e) => { e.preventDefault(); this.onTouch(); for (const t of e.changedTouches) this.down(t.identifier, t.clientX, t.clientY); }, opts);
+    surface.addEventListener('touchmove', (e) => { e.preventDefault(); this.onTouch(); for (const t of e.changedTouches) this.touch.move(t.identifier, t.clientX, t.clientY); }, opts);
+    const end = (e: TouchEvent) => { e.preventDefault(); this.onTouch(); for (const t of e.changedTouches) this.touch.up(t.identifier); };
     surface.addEventListener('touchend', end, opts);
     surface.addEventListener('touchcancel', end, opts);
     surface.addEventListener('mousedown', (e) => this.down(MOUSE_ID, e.clientX, e.clientY));

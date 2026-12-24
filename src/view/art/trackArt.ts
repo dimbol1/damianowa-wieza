@@ -80,7 +80,8 @@ export function pillarNeon(u: number): Drawing[] {
 /** Glass of the track: dark enough for every background, with a quiet pattern of the zone. */
 export function drawGlass(c: Ctx, w: number, h: number, u: number, zone: number): void {
   const { a, b } = TRACKS[zone]!, cx = w / 2;
-  c.fillStyle = 'rgba(12,6,28,.34)';
+  // Above the city the view is the reward, and those skies are never as bright as an edge.
+  c.fillStyle = `rgba(12,6,28,${zone < 2 ? 0.34 : 0.2})`;
   c.fillRect(0, 0, w, h);
   // The track glows a little at its walls and is darkest in the middle, where the eyes are.
   for (const [x0, x1] of [[0, 2.6 * u], [w, w - 2.6 * u]] as const) { c.fillStyle = gradient(c, x0, 0, x1, 0, [[0, `rgba(${rgb(a)},.16)`], [1, `rgba(${rgb(a)},0)`]]); c.fillRect(Math.min(x0, x1), 0, 2.6 * u, h); }

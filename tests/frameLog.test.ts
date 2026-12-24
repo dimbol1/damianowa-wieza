@@ -1,0 +1,18 @@
+import { expect, it } from 'vitest';
+import { FrameLog } from '../src/view/frameLog';
+
+it('groups the frames and finds what happens before the late ones', () => {
+  const log = new FrameLog();
+  for (let i = 0; i < 1000; i++) {
+    if (i % 50 === 0) log.mark('land');
+    if (i % 50 === 25) log.mark('touch');
+    log.add(i % 50 === 1 ? 25 : i % 50 === 2 ? 8.4 : 16.7);
+  }
+  expect([...log.groups]).toEqual([20, 960, 20, 0, 0]);
+  expect(log.late).toBe(20);
+  // One of the three frames after a landing is late, none after a touch.
+  expect(log.report()).toContain('all 20');
+  expect(log.report()).toContain('land 333  touch 0');
+  log.reset();
+  expect(log.report()).toContain('all -');
+});

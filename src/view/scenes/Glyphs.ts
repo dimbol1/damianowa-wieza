@@ -3,7 +3,7 @@ import type { Drawing } from '../art/atlas';
 
 const SIGNS = '0123456789+';
 
-export interface GlyphFont { key: string; css: string; size: number; color: string; glow: number }
+export interface GlyphFont { key: string; css: string; size: number; color: string; glow: number; /** Darkness around the sign, for numbers over a bright picture. */ shade?: number }
 
 /** Every sign is drawn once. Writing a number later only moves ready pictures, so it never causes a hitch. */
 export function glyphDrawings(font: GlyphFont): Drawing[] {
@@ -14,6 +14,7 @@ export function glyphDrawings(font: GlyphFont): Drawing[] {
     c.textBaseline = 'middle';
     c.fillStyle = font.color;
     if (font.glow) { c.shadowColor = '#ffffff'; c.shadowBlur = font.glow; }
+    if (font.shade) { c.shadowColor = '#0b0a1f'; c.shadowBlur = font.shade; c.fillText(sign, width / 2, height / 2); }
     c.fillText(sign, width / 2, height / 2);
   } }));
 }

@@ -20,7 +20,7 @@ export class RunKeeper {
   sim: SimState | null = null;
   /** For diagnostics: did the last replay give the same result? */
   lastCheck = '-';
-  private startFloor = 0;
+  startFloor = 0;
   private log = new InputLog();
   private open = false;
 

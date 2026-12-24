@@ -147,3 +147,31 @@
 - Ruchome platformy zaczynają się od 120. piętra, a nie od Dachów (50+), jak mówiła specyfikacja. Decyzja Damiana.
 - Pomiar na iPhonie: obniżenie rozdzielczości z 2× do 1,1× nie zmniejsza liczby spóźnionych klatek. Poziomy jakości zostają dla słabszych telefonów, ale na iPhonie nie rozwiązują problemu.
 - Próg automatu (40 spóźnionych na 1000) jest blisko wyników iPhone'a (31-36), więc trzeba go sprawdzić w Etapie 4, żeby nie obniżał jakości bez powodu.
+
+## Etap 4: wielka wspinaczka (v0.4.0, zasady 8)
+**Spóźnione klatki**
+- Skoro rozdzielczość nie pomaga, a praca gry to 2 ms, zostaje to, co telefon robi obok obrazu. Pasek combo i liczby w DOM wymuszały przeliczenie stylu strony w 80% klatek i nową warstwę nad płótnem. Teraz rysuje je gra. To najmocniejszy trop, ale przyczynę potwierdzi dopiero pomiar na iPhonie.
+- Diagnostyka liczy, po jakim zdarzeniu (lądowanie, dotyk, zmiana strony, ładowanie, zapis) klatki się spóźniają, więc jedna gra sprawdza kilka hipotez.
+- Automat jakości liczy teraz tylko klatki zgubione (ponad 1,7 zwykłego czasu) i schodzi powyżej 5%. Klatka spóźniona o jedno odświeżenie ekranu 120 Hz (25 zamiast 17 ms) nie zależy od jakości obrazu.
+
+**Elementy wieży**
+- Mają osobną losowość, dodawaną po ułożeniu pięter, więc kształt wieży do 899. piętra jest taki sam jak wcześniej, a do 119. nie zmienia się nic (sprawdzone krok po kroku ze starym kodem).
+- **Ruchome:** środki sąsiednich pięter nigdy nie są dalej niż 6,5 j., czyli tyle, na ile zawsze pozwalał generator. Dzięki temu nie trzeba czekać na platformę. Bohater jedzie razem z nią, a skacząc z miejsca zachowuje jej prędkość. Biegnący nic nie czuje.
+- **Kruszące się:** 0,75 s od pierwszego lądowania, wracają po 3,25 s. Następne piętro jest wtedy zawsze blisko i nieruchome. Każdy gracz ma własny stan, więc nie psuje to furtki pod multiplayer.
+- **Sprężyny** wzmacniają skok (z miejsca 3 piętra), ale nie skaczą same: jedno dotknięcie to nadal jeden skok. Najwyższy możliwy skok się nie zmienił.
+- **Lód** zabiera hamowanie i zawracanie, nie rozbieg.
+- Pierwsze sztuki nowego elementu stoją na szerokich piętrach tuż za bramą strefy.
+- Znaki elementów są takie same w każdej strefie i różnią się kształtem: szyna z kołami i strzałkami, popękane kamienie, zwoje ze strzałkami, płoza ze śnieżynkami. Zastępują neon strefy.
+- Sprężyny podnosiły wynik dobrego bota o 20%, więc jest ich mniej niż w pierwszej wersji.
+
+**Strefy**
+- Nieba liczy shader do małej tekstury (34-42% rozmiaru). Nie zajmują pamięci na obrazy i naprawdę się ruszają. Kompilują się w menu albo przed 3-2-1, nigdy w trakcie gry. Na poziomie niskim stoją.
+- Każde niebo dostaje 4 liczby z danych strefy i płynnie za nimi idzie, więc zmiana jest ciągła, a nie skokowa.
+- Obraz strefy powstaje paskami po 120 wierszy. Po każdym pasku kod odczytuje jeden punkt, bo inaczej przeglądarka odkłada całe rysowanie na chwilę użycia obrazu.
+- Zawsze w pamięci: strefa obecna i następna. Obrazy ulicy wracają w tle, gdy widać ekran końcowy.
+- Pioruny pytają o zgodę ten sam limit 3 błysków. Bez zgody widać tylko słabą linię.
+- Szkło toru od 120. piętra jest jaśniejsze (20% zamiast 34%). Niebo ma najwyżej 86% jasności, więc krawędzie wygrywają.
+- Kolory strefy 900+ krążą po kole barw z pominięciem niebieskiego i turkusu.
+
+**Muzyka:** pad i bas mają 16 kHz, arpeggio i melodia 24 kHz, bo wyżej nic w nich nie ma. Utwór zajmuje 7 MB zamiast 10.
+**Galeria:** otwiera się na najwyższej strefie. O odkryciu decyduje rekord piętra, więc trening niczego nie odsłania.

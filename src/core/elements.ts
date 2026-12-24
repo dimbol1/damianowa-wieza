@@ -1,0 +1,119 @@
+import { CRUMBLE, ELEMENTS_FROM, SHIFT_MOST, STEP_HZ, TOWER, ZONES } from './config';
+import { Rng } from './rng';
+
+/** What happens on a platform. Movement is separate, so high in the tower a slippery platform may also move. */
+export const Kind = { Plain: 0, Crumble: 1, Spring: 2, Ice: 3 } as const;
+
+export interface Platform {
+  /** Edges in the middle position. */
+  readonly left: number;
+  readonly right: number;
+  readonly kind: number;
+  /** How far it moves to both sides (0 and 0: it stands), steps of one way there and back, and where it starts. */
+  readonly lo: number;
+  readonly hi: number;
+  readonly period: number;
+  readonly phase: number;
+}
+
+export const still = (left: number, right: number): Platform => ({ left, right, kind: Kind.Plain, lo: 0, hi: 0, period: 1, phase: 0 });
+export const moves = (p: Platform): boolean => p.hi > p.lo;
+
+/** Distance from the middle position. Slow at both ends, only plain arithmetic, the same on every phone. */
+export function offsetAt(p: Platform, tick: number): number {
+  if (p.hi === p.lo) return 0;
+  const u = (2 * ((tick + p.phase) % p.period)) / p.period, way = u < 1 ? u : 2 - u;
+  return p.lo + (p.hi - p.lo) * way * way * (3 - 2 * way);
+}
+
+/** Has this platform fallen apart? `crackFloor` and `crackTicks` come from the player who stepped on it. */
+export const isGone = (floor: number, crackFloor: number, crackTicks: number): boolean =>
+  floor === crackFloor && crackTicks >= CRUMBLE.holdS * STEP_HZ;
+
+/** Shares of floors, 0-1. `series`: chance that a longer row of moving floors starts here. */
+interface Recipe { move: number; crumble: number; spring: number; ice: number; series: number; /** Special platforms may also move. */ mixed: boolean }
+const r = (move: number, crumble: number, spring: number, ice: number, series = 0, mixed = false): Recipe => ({ move, crumble, spring, ice, series, mixed });
+
+const CENTURY = 100;
+/** Beyond time every hundred floors has its own layout and its own mixture. They come back in turn. */
+export const LAYOUTS = ['free', 'zigzag', 'spiral', 'column', 'pairs'] as const;
+const CENTURIES: readonly Recipe[] = [
+  r(0.22, 0.16, 0.07, 0.16, 0.05, true), r(0.4, 0.05, 0.07, 0.05, 0.1, true), r(0.1, 0.42, 0.05, 0.06, 0, true),
+  r(0.15, 0.08, 0.2, 0.1, 0.03, true), r(0.2, 0.08, 0.05, 0.4, 0.03, true),
+];
+const LAST_ZONE = ZONES[ZONES.length - 1]!;
+export const layoutAt = (floor: number): number => (floor < LAST_ZONE ? 0 : Math.floor((floor - LAST_ZONE) / CENTURY) % LAYOUTS.length);
+
+function recipeAt(floor: number): Recipe {
+  if (floor >= LAST_ZONE) return CENTURIES[layoutAt(floor)]!;
+  if (floor >= 650) return r(0.2, 0.15, 0.07, 0.16, 0.04, true);
+  if (floor >= 450) return r(0.1, 0.09, 0.05, 0.09, 0.13);
+  if (floor >= 300) return r(0.14, 0.08, 0.04, 0.3);
+  if (floor >= 200) return r(0.18, 0.1, 0.13, 0);
+  return r(0.32, floor >= 160 ? 0.2 : 0, 0, 0);
+}
+
+/** The first platforms with something new are the wide ones after a gate: a quiet place to learn it. */
+const LESSONS: Readonly<Record<number, number>> = { 202: Kind.Spring, 205: Kind.Spring, 302: Kind.Ice, 304: Kind.Ice };
+const FIRST_MOVES: readonly number[] = [122, 124];
+/** A platform that falls apart gives little time, so the next one must be close, tower units between the edges. */
+const CLOSE = 0.5;
+const GRID = 0.5;
+
+/** Middle of a platform wanted by the layout of this hundred, or -1 when it may be anywhere. */
+export function layoutMiddle(floor: number): number {
+  const n = floor % CENTURY;
+  switch (LAYOUTS[layoutAt(floor)]) {
+    case 'zigzag': return n % 2 ? 2.5 : 7.5;
+    case 'spiral': { const at = (n * 1.5) % 12; return 2 + (at < 6 ? at : 12 - at); }
+    case 'column': return 5 + (n % 3 - 1) * 1.5;
+    case 'pairs': return n % 4 < 2 ? 2.5 : 7.5;
+    default: return -1;
+  }
+}
+
+/**
+ * Turns some floors of a finished wave into special ones. It has its own random numbers, so the shape of the tower does not
+ * depend on it. Neighbours are never further apart than plain ones may be, at any moment of the movement.
+ */
+export function addElements(seed: number, start: number, floors: Platform[]): void {
+  if (start < ELEMENTS_FROM) return;
+  const rng = new Rng(seed ^ Math.imul(start + 7, 0x85ebca6b)), count = floors.length;
+  const middle = (i: number): number => (floors[i]!.left + floors[i]!.right) / 2;
+  let row = 0, before = 0;
+  for (let i = 1; i < count; i++) {
+    const floor = start + i, recipe = recipeAt(floor), { left, right } = floors[i]!, hard = floor / (floor + 300);
+    // Always the same number of random numbers for a floor.
+    const chance = rng.float(), longer = rng.float(), size = rng.int(5), beginning = rng.float(), pace = rng.float();
+    if (row > 0) row--;
+    else if (longer < recipe.series) row = 4 + size;
+    const first = FIRST_MOVES.includes(floor);
+    let reach = 0;
+    if (first || row > 0 || (chance < recipe.move && !(floor in LESSONS))) {
+      const next = i + 1 < count ? Math.abs(middle(i + 1) - middle(i)) : 0;
+      reach = Math.min(1.5 + Math.floor(hard * 4) * GRID, SHIFT_MOST - next, SHIFT_MOST - before - Math.abs(middle(i) - middle(i - 1)));
+    }
+    const lo = -Math.min(left, reach), hi = Math.min(TOWER.width - right, reach);
+    if (reach > 0 && hi - lo >= 1) {
+      const speed = 1.1 + 1.3 * hard + 0.6 * pace, period = Math.floor((2 * (hi - lo) * STEP_HZ) / speed);
+      floors[i] = { left, right, kind: Kind.Plain, lo, hi, period, phase: Math.floor(beginning * period) };
+      before = Math.max(-lo, hi);
+    } else before = 0;
+  }
+  for (let i = 1; i < count; i++) {
+    const p = floors[i]!, floor = start + i, recipe = recipeAt(floor), chance = rng.float();
+    let kind: number = LESSONS[floor] ?? Kind.Plain;
+    if (kind === Kind.Plain && (!moves(p) || recipe.mixed)) {
+      const { crumble, spring, ice } = recipe;
+      if (chance < crumble) kind = Kind.Crumble;
+      else if (chance < crumble + spring) kind = Kind.Spring;
+      else if (chance < crumble + spring + ice) kind = Kind.Ice;
+    }
+    if (kind === Kind.Crumble) {
+      const next = floors[i + 1];
+      // The floor after a wave is as wide as the tower.
+      if (moves(p) || (next && (moves(next) || Math.max(next.left - p.right, p.left - next.right) > CLOSE))) kind = Kind.Plain;
+    }
+    if (kind !== Kind.Plain) floors[i] = { ...p, kind };
+  }
+}
