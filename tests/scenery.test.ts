@@ -4,6 +4,7 @@ import { comboTier } from '../src/core/combo';
 import { SCENERY_ARTS } from '../src/view/art/sceneryArt';
 import { Director, MAX_LAYERS, beatAt, sceneryZone } from '../src/view/scenery/director';
 import { FlashGuard, MAX_FLASHES, SIGN_FLICKER } from '../src/view/scenery/flash';
+import { platformStyle, PLATFORM_STYLES } from '../src/view/art/platformArt';
 import { ZONE_SPECS } from '../src/view/scenery/zones';
 import { play } from './bot';
 
@@ -15,7 +16,7 @@ describe('zones as data', () => {
       expect(z.beats[0]!.from).toBe(0);
       for (const b of z.beats) {
         expect(b.layers.length).toBe(MAX_LAYERS);
-        for (const l of b.layers) if (l && l.mode !== 'drones' && l.mode !== 'beams') expect(SCENERY_ARTS[l.art], l.art).toBeDefined();
+        for (const l of b.layers) if (l && !['drones', 'beams', 'fireworks'].includes(l.mode)) expect(SCENERY_ARTS[l.art], l.art).toBeDefined();
       }
     }
   });
@@ -29,6 +30,11 @@ describe('zones as data', () => {
       if (now !== before) { expect(f - last).toBeLessThanOrEqual(16); last = f; before = now; }
     }
   });
+});
+
+it('platforms get a new look with height and shine more every time a new part of the tower begins', () => {
+  expect([0, 24, 25, 50, 85, 120, 200, 300, 450, 650, 900, 9999].map(platformStyle)).toEqual([0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 9]);
+  expect(PLATFORM_STYLES[9]!.power).toBeGreaterThan(PLATFORM_STYLES[0]!.power * 3);
 });
 
 describe('director', () => {

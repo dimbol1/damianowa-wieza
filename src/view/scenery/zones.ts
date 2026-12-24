@@ -14,7 +14,11 @@ export type LayerMode =
   /** Few small lights flying across. */
   | 'drones'
   /** Two slow searchlights. */
-  | 'beams';
+  | 'beams'
+  /** One big thing passing across the screen again and again. */
+  | 'cross'
+  /** Fireworks over the city. */
+  | 'fireworks';
 
 export interface LayerSpec {
   readonly art: string;
@@ -67,6 +71,10 @@ const L = {
   roofLit: layer('roofs-lit', 'still', 0.035, 1, { glow: true }),
   tops: layer('roofs-tops', 'still', 0.17, 1),
   masts: layer('roofs-masts', 'tile', 0.4, 1),
+  train: layer('street-train', 'cross', 0.3, 1, { speed: 11 }),
+  koi: layer('street-koi', 'cross', 0.12, 0.85, { speed: 1.7, glow: true }),
+  airship: layer('roofs-airship', 'cross', 0.1, 1, { speed: 1.5 }),
+  fireworks: layer('firework', 'fireworks', 0, 1, { glow: true }),
   drones: layer('drone', 'drones', 0.3, 1),
   beams: layer('beam', 'beams', 0, 0.5, { glow: true }),
 } as const;
@@ -79,8 +87,9 @@ export const ZONE_SPECS: readonly ZoneSpec[] = [
     beats: [
       { from: 0, layers: [L.streetSky, L.blocks, L.ground, L.rain], dust: 0, mix: { pad: 0.8, beat: 0, bass: 0.35, arp: 0, lead: 0 } },
       { from: 9, layers: [L.streetSky, L.blocks, L.signs, L.rain], dust: 0.2, mix: { pad: 0.8, beat: 0.35, bass: 0.5, arp: 0, lead: 0 } },
-      { from: 22, layers: [L.streetSky, L.blocks, L.garlands, L.rain], dust: 0.45, palette: { main: 0xff5f8a }, mix: { pad: 0.8, beat: 0.45, bass: 0.6, arp: 0.2, lead: 0 } },
-      { from: 35, layers: [L.streetSky, L.blocks, L.signs, L.drizzle], dust: 0.8, palette: { main: 0xff5fa8, night: 0x130c2b }, mix: { pad: 0.9, beat: 0.5, bass: 0.6, arp: 0.35, lead: 0 } },
+      { from: 18, layers: [L.streetSky, L.blocks, L.train, L.rain], dust: 0.3, palette: { main: 0xff7a4a }, mix: { pad: 0.8, beat: 0.45, bass: 0.6, arp: 0.1, lead: 0 } },
+      { from: 27, layers: [L.streetSky, L.blocks, L.koi, L.garlands], dust: 0.45, palette: { main: 0xff5f8a }, mix: { pad: 0.8, beat: 0.45, bass: 0.6, arp: 0.2, lead: 0 } },
+      { from: 38, layers: [L.streetSky, L.blocks, L.koi, L.train], dust: 0.8, palette: { main: 0xff5fa8, night: 0x130c2b }, mix: { pad: 0.9, beat: 0.5, bass: 0.6, arp: 0.35, lead: 0 } },
     ],
     loop: { beat: 1, floors: 40 },
     climax: { floor: 0, again: 0 },
@@ -90,14 +99,14 @@ export const ZONE_SPECS: readonly ZoneSpec[] = [
     song: 'roofs',
     palette: { main: 0xa06bff, accent: 0xff7ad1, night: 0x140a33 },
     beats: [
-      { from: 0, layers: [L.roofSky, L.tops, L.masts, L.drizzle], dust: 0.3, mix: { pad: 0.9, beat: 0.3, bass: 0.5, arp: 0.3, lead: 0 } },
-      { from: 13, layers: [L.roofSky, L.tops, L.masts, L.drones], dust: 0.5, mix: { pad: 0.9, beat: 0.5, bass: 0.6, arp: 0.4, lead: 0 } },
-      { from: 27, layers: [L.roofSky, L.beams, L.masts, L.drones], dust: 0.6, palette: { main: 0xb45cff }, mix: { pad: 0.9, beat: 0.5, bass: 0.65, arp: 0.5, lead: 0.15 } },
-      { from: 40, layers: [L.roofSky, L.roofLit, L.masts, L.drones], dust: 1, palette: { main: 0xd45cff, accent: 0xffb0a0 }, mix: { pad: 1, beat: 0.6, bass: 0.7, arp: 0.55, lead: 0.3 } },
-      { from: 55, layers: [L.roofSky, L.roofLit, L.beams, L.drones], dust: 0.8, palette: { main: 0xff62c8, accent: 0xffd08a }, mix: { pad: 1, beat: 0.6, bass: 0.7, arp: 0.6, lead: 0.3 } },
+      { from: 0, layers: [L.roofSky, L.tops, L.airship, L.masts], dust: 0.3, mix: { pad: 0.9, beat: 0.3, bass: 0.5, arp: 0.3, lead: 0 } },
+      { from: 13, layers: [L.roofSky, L.tops, L.beams, L.drones], dust: 0.5, mix: { pad: 0.9, beat: 0.5, bass: 0.6, arp: 0.4, lead: 0 } },
+      { from: 27, layers: [L.roofSky, L.beams, L.airship, L.masts], dust: 0.6, palette: { main: 0xb45cff }, mix: { pad: 0.9, beat: 0.5, bass: 0.65, arp: 0.5, lead: 0.15 } },
+      { from: 40, layers: [L.roofSky, L.roofLit, L.fireworks, L.masts], dust: 1, palette: { main: 0xd45cff, accent: 0xffb0a0 }, mix: { pad: 1, beat: 0.6, bass: 0.7, arp: 0.55, lead: 0.3 } },
+      { from: 55, layers: [L.roofSky, L.roofLit, L.airship, L.drones], dust: 0.8, palette: { main: 0xff62c8, accent: 0xffd08a }, mix: { pad: 1, beat: 0.6, bass: 0.7, arp: 0.6, lead: 0.3 } },
     ],
-    loop: { beat: 1, floors: 57 },
-    climax: { floor: 41, again: 57 },
+    loop: { beat: 2, floors: 43 },
+    climax: { floor: 41, again: 43 },
   },
 ];
 

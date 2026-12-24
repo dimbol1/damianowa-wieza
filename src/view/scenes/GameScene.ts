@@ -5,12 +5,12 @@ import { AIR } from '../../core/movement';
 import { stepSim, type PlayerState, type SimState } from '../../core/simulation';
 import { floorY, platformAt, zoneStart } from '../../core/tower';
 import { bakeBase } from '../art/baseArt';
-import { GLOW, PLATFORM_HEIGHT } from '../art/gameArt';
+import { PlatformView } from '../art/platformArt';
 import { bakeLights } from '../art/lightArt';
 import { Hero } from '../hero/Hero';
 import { padLayout } from '../padLayout';
 import { TIER_COLORS, ZONE_LIGHT } from '../palette';
-import { Director, sceneryZone } from '../scenery/director';
+import { Director } from '../scenery/director';
 import { FlashGuard } from '../scenery/flash';
 import { ZONE_SPECS, type Mix } from '../scenery/zones';
 import { Announcer } from './Announcer';
@@ -28,6 +28,8 @@ import { ZoneGate } from './ZoneGate';
 const SLOTS = Math.ceil(VIEW_HEIGHT / TOWER.floorGap) + 2;
 const LABEL_EVERY = 5;
 const LABELS = 3;
+/** Middle of a floor number below the edge, under the deepest platform. */
+const LABEL_UNDER = 1.22;
 const RESTART_FADE_MS = 160;
 const TOP_TIER = COMBO.tiers[COMBO.tiers.length - 1]!;
 /** Above the last threshold its title comes back every so many floors. */
@@ -46,7 +48,7 @@ export class GameScene extends BaseScene {
   private readonly look = new Director();
   private readonly flash = new FlashGuard();
   private scenery!: Scenery;
-  private slots: { floor: number; image: Phaser.GameObjects.Image }[] = [];
+  private slots: PlatformView[] = [];
   private labels: { floor: number; text: Glyphs }[] = [];
   private news!: Announcer;
   private gate!: ZoneGate;
@@ -89,7 +91,7 @@ export class GameScene extends BaseScene {
     const small: GlyphFont = { key: 'small-', css: '600 $px "Barlow SC"', size: 0.62 * u, color: '#cbbcff', glow: 0 };
     const big: GlyphFont = { key: 'big-', css: '400 $px "Tilt Neon"', size: 1.7 * u, color: '#ffffff', glow: 0.3 * u };
     bakeLights(this, u);
-    bakeBase(this, u, padLayout(this.app.view, false).radius * 2, ZONE_SPECS.length, [small, big]);
+    bakeBase(this, u, padLayout(this.app.view, false).radius * 2, [small, big]);
 
     this.scenery = new Scenery(this, l, width, height, this.look, calm, particles);
     this.overdrive = new Overdrive(this, l, calm, particles);
@@ -100,7 +102,8 @@ export class GameScene extends BaseScene {
     this.path = new PlatformLights(this, SLOTS, u, calm);
 
     this.slots = [];
-    for (let i = 0; i < SLOTS; i++) this.slots.push({ floor: -1, image: this.add.image(0, 0, 'base', 'solid').setOrigin(0).setVisible(false) });
+    const under = Array.from({ length: SLOTS }, () => this.add.image(0, 0, 'light', 'lit').setBlendMode(Phaser.BlendModes.ADD).setVisible(false));
+    for (const light of under) this.slots.push(new PlatformView(this, light, u));
     this.labels = [];
     for (let i = 0; i < LABELS; i++) this.labels.push({ floor: -1, text: new Glyphs(this, small, 5) });
     this.fx = new ComboFx(this, l, height, calm, this.flash, particles);
@@ -248,7 +251,7 @@ export class GameScene extends BaseScene {
     const first = Math.max(0, Math.floor(this.cameraY / TOWER.floorGap));
     for (let floor = first; floor < first + SLOTS; floor++) this.placePlatform(floor);
     // Before the climb starts, the lowest slots may still show floors from the previous run.
-    for (const s of this.slots) if (s.floor < first || s.floor >= first + SLOTS) s.image.setVisible(false);
+    for (const s of this.slots) if (s.floor < first || s.floor >= first + SLOTS) s.hide();
 
     const firstLabel = Math.max(1, Math.ceil(first / LABEL_EVERY));
     for (let n = firstLabel; n < firstLabel + LABELS; n++) {
@@ -260,8 +263,8 @@ export class GameScene extends BaseScene {
         slot.floor = floor;
         slot.text.set(String(floor));
       }
-      const x = tower.x + ((plat.left + plat.right) / 2) * unit, y = this.toY(floorY(floor) - PLATFORM_HEIGHT);
-      slot.text.place(x, y + 0.42 * unit, 1, gate ? 0 : 1);
+      const x = tower.x + ((plat.left + plat.right) / 2) * unit, y = this.toY(floorY(floor) - LABEL_UNDER);
+      slot.text.place(x, y, 1, gate ? 0 : 1);
     }
 
     const tier = comboTier(p.comboFloors);
@@ -289,10 +292,9 @@ export class GameScene extends BaseScene {
     const slot = this.slots[floor % SLOTS]!;
     const { left, right } = platformAt(this.sim.seed, floor);
     if (slot.floor !== floor) {
-      slot.floor = floor;
-      slot.image.setFrame(`platform-${sceneryZone(floor)}-${right - left}`);
+      slot.dress(floor, right - left, floor > 0 && floor === zoneStart(floor));
     }
     this.path.draw(floor, floorY(floor), left, right, this.toX, this.toY);
-    slot.image.setVisible(true).setPosition(this.toX(left - GLOW), this.toY(floorY(floor) + GLOW));
+    slot.place(this.toX(left), this.toX((left + right) / 2), this.toY(floorY(floor)), this.app.look.calm ? 1 : 0.5 + 0.5 * Math.sin(this.sim.tick * 0.06 + floor));
   }
 }

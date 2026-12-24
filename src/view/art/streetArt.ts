@@ -49,7 +49,7 @@ export function drawBlocks(c: Ctx, w: number, h: number, u: number, rng: Rng): v
   const mid = w / 2, storey = h / 16;
   for (const side of [-1, 1]) {
     // Two walls, the further one darker and reaching deeper into the street.
-    for (const [reach, color, lit] of [[3.1, '#160e36', 0.16], [4.3, '#21164a', 0.26]] as const) {
+    for (const [reach, color, lit] of [[3.1, '#2a0f34', 0.3], [4.3, '#451a44', 0.42]] as const) {
       const edge = mid + side * reach * u, out = side < 0 ? 0 : w;
       c.fillStyle = color;
       c.fillRect(Math.min(edge, out), 0, Math.abs(out - edge), h);
@@ -62,7 +62,7 @@ export function drawBlocks(c: Ctx, w: number, h: number, u: number, rng: Rng): v
         for (let i = 0, x = reach + 0.45; mid + side * x * u > -u && mid + side * x * u < w + u; i++, x += 0.95) {
           const px = mid + side * x * u - 0.28 * u, py = y + storey * 0.26, on = rng.float() < lit;
           const tone = rng.int(5);
-          c.fillStyle = !on ? 'rgba(120,100,190,.12)' : tone === 0 ? 'rgba(255,110,150,.5)' : tone === 1 ? 'rgba(170,120,235,.42)' : 'rgba(255,190,110,.5)';
+          c.fillStyle = !on ? 'rgba(120,100,190,.12)' : tone === 0 ? 'rgba(255,100,140,.7)' : tone === 1 ? 'rgba(200,110,220,.5)' : 'rgba(255,180,95,.72)';
           c.fillRect(px, py, 0.56 * u, storey * 0.5);
           if (!on) continue;
           // Curtains, a plant or somebody at the window.
@@ -135,7 +135,7 @@ export function drawGround(c: Ctx, w: number, h: number, u: number, rng: Rng, gr
 /** Letters one under another on a box fixed to the wall. */
 function tallSign(c: Ctx, x: number, y: number, u: number, side: number, word: string, color: string, rgb: string): void {
   const tall = (word.length * 1.0 + 0.5) * u;
-  glow(c, x, y + tall / 2, tall * 0.85, rgb, 0.17);
+  glow(c, x, y + tall / 2, tall * 0.95, rgb, 0.3);
   line(c, 0.08 * u, '#0a0620', x, y + 0.6 * u, x + side * 2 * u, y + 0.6 * u);
   line(c, 0.08 * u, '#0a0620', x, y + tall - 0.6 * u, x + side * 2 * u, y + tall - 0.6 * u);
   c.fillStyle = '#0d0824';
@@ -145,7 +145,7 @@ function tallSign(c: Ctx, x: number, y: number, u: number, side: number, word: s
   c.lineWidth = 0.07 * u;
   c.strokeRect(x - 0.55 * u, y + 0.1 * u, 1.1 * u, tall - 0.2 * u);
   c.globalAlpha = 1;
-  [...word].forEach((letter, i) => neonText(c, letter, x, y + (0.77 + i) * u, 0.95 * u, color, 0.3 * u, 0.62));
+  [...word].forEach((letter, i) => neonText(c, letter, x, y + (0.77 + i) * u, 0.95 * u, color, 0.4 * u, 0.85));
 }
 
 export function drawSigns(c: Ctx, w: number, h: number, u: number): void {
@@ -176,8 +176,8 @@ export function drawGarlands(c: Ctx, w: number, h: number, u: number): void {
       const count = Math.round(w / (0.95 * u));
       for (let i = 0; i < count; i++) {
         const k = (i + 0.5) / count, x = k * w, y = at(k) + 0.14 * u;
-        glow(c, x, y, 0.62 * u, rgb, 0.36);
-        c.globalAlpha = 0.72;
+        glow(c, x, y, 0.95 * u, rgb, 0.5);
+        c.globalAlpha = 0.85;
         c.fillStyle = color;
         c.beginPath();
         c.arc(x, y, 0.1 * u, 0, TAU);
@@ -205,7 +205,7 @@ export function drawRain(c: Ctx, w: number, h: number, u: number, rng: Rng): voi
 
 /** Steel frame of the tower. Dark glass in it keeps every background dimmer than the platforms. */
 export function drawStreetWall(c: Ctx, w: number, h: number, u: number): void {
-  c.fillStyle = 'rgba(10,7,28,.46)';
+  c.fillStyle = 'rgba(12,6,26,.3)';
   c.fillRect(0, 0, w, h);
   const bays = 4;
   for (let i = 0; i <= bays; i++) {
@@ -221,4 +221,70 @@ export function drawStreetWall(c: Ctx, w: number, h: number, u: number): void {
     c.fillRect((i * w) / bays + 0.35 * u, ((r + 0.62) * h) / 4 - 0.3 * u + 0.4 * u, w / bays - 0.7 * u, h / 4 - 0.55 * u);
   }
   c.globalAlpha = 1;
+}
+
+/** A night train on the elevated line: long, warm, full of people. Drawn going right. */
+export function drawTrain(c: Ctx, w: number, _h: number, u: number, rng: Rng): void {
+  const rail = 2.75 * u, cars = 4, long = (w - 2.4 * u) / cars;
+  glow(c, w - 1.4 * u, 1.9 * u, 1.4 * u, '255,225,170', 0.9);
+  for (let i = 0; i < cars; i++) {
+    const x = i * long;
+    c.fillStyle = gradient(c, 0, 0.6 * u, 0, rail, [[0, '#8a3054'], [0.6, '#4a1a44'], [1, '#210c2c']]);
+    c.beginPath();
+    c.moveTo(x + 0.15 * u, 0.7 * u);
+    c.lineTo(x + long - (i === cars - 1 ? 0.7 : 0.05) * u, 0.7 * u);
+    c.lineTo(x + long - 0.05 * u + (i === cars - 1 ? 0.5 * u : 0), rail - 0.2 * u);
+    c.lineTo(x + 0.15 * u, rail - 0.2 * u);
+    c.fill();
+    for (let wx = 0.5; wx < long / u - 0.9; wx += 0.92) {
+      c.fillStyle = gradient(c, 0, u, 0, 1.8 * u, [[0, '#ffd894'], [1, '#e88a4a']]);
+      c.fillRect(x + wx * u, 1 * u, 0.74 * u, 0.8 * u);
+      if (rng.int(3)) { c.fillStyle = 'rgba(50,14,40,.8)'; c.beginPath(); c.arc(x + (wx + 0.36) * u, 1.4 * u, 0.13 * u, 0, TAU); c.fill(); c.fillRect(x + (wx + 0.17) * u, 1.53 * u, 0.38 * u, 0.27 * u); }
+    }
+    c.fillStyle = main;
+    c.fillRect(x + 0.15 * u, 2.05 * u, long - 0.2 * u, 0.09 * u);
+  }
+  c.fillStyle = '#1a0b26';
+  c.fillRect(0, rail, w, 0.12 * u);
+}
+
+/** A hologram carp swimming between the houses, an advertisement for nobody knows what. Swims right. */
+export function drawKoi(c: Ctx, w: number, h: number, u: number): void {
+  const my = h / 2;
+  glow(c, w * 0.55, my, 4.2 * u, CORAL, 0.35);
+  c.scale(u, u);
+  const y = my / u;
+  const body = () => { c.beginPath(); c.moveTo(9.2, y); c.bezierCurveTo(8.2, y - 1.5, 5.2, y - 1.6, 2.8, y - 0.2); c.bezierCurveTo(5.2, y + 1.3, 8.2, y + 1.3, 9.2, y); c.closePath(); };
+  body();
+  c.fillStyle = gradient(c, 2.8, 0, 9.2, 0, [[0, 'rgba(255,84,112,.25)'], [1, 'rgba(255,196,107,.55)']]);
+  c.fill();
+  c.save();
+  body();
+  c.clip();
+  c.fillStyle = 'rgba(255,90,90,.75)';
+  for (const [x, dy, r] of [[7.1, -0.75, 0.75], [5.2, -0.5, 0.7], [3.9, 0.1, 0.42], [6.2, 0.75, 0.5]] as const) { c.beginPath(); c.arc(x, y + dy, r, 0, TAU); c.fill(); }
+  c.strokeStyle = 'rgba(255,220,170,.4)';
+  c.lineWidth = 0.05;
+  for (let x = 3.4; x < 7.6; x += 0.42) for (let d = -1.2; d < 1.2; d += 0.42) { c.beginPath(); c.arc(x, y + d, 0.24, -1.2, 1.2); c.stroke(); }
+  c.restore();
+  c.shadowColor = main;
+  c.shadowBlur = 0.4 * u;
+  c.strokeStyle = '#ffb46b';
+  c.lineWidth = 0.09;
+  body();
+  c.stroke();
+  // Tail and fins like silk.
+  for (const [fill, p] of [['rgba(255,110,130,.45)', [2.9, -0.2, 1.4, -2, 0.3, -1.7, 1.6, -0.2, 0.2, 1.5, 1.5, 1.7]], ['rgba(255,170,110,.4)', [6.4, 1, 5.6, 2.3, 4.7, 2.2, 5.4, 0.9]], ['rgba(255,170,110,.4)', [6.8, -1.2, 5.6, -2.2, 4.4, -1.9, 5, -1]]] as const) {
+    c.beginPath();
+    c.moveTo(p[0]!, y + p[1]!);
+    for (let i = 2; i < p.length; i += 2) { const n = (i + 2) % p.length; c.quadraticCurveTo(p[i]!, y + p[i + 1]!, (p[i]! + p[n]!) / 2, y + (p[i + 1]! + p[n + 1]!) / 2); }
+    c.closePath();
+    c.fillStyle = fill;
+    c.fill();
+    c.stroke();
+  }
+  c.fillStyle = '#fff0d0';
+  c.beginPath();
+  c.arc(8.35, y - 0.3, 0.13, 0, TAU);
+  c.fill();
 }

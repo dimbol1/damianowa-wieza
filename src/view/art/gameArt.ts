@@ -1,29 +1,7 @@
-import { gradient, type Ctx } from './paint';
-import { STREET } from '../palette';
+import type { Ctx } from './paint';
 
 /** Space around a platform texture for its baked glow, in tower units. */
 export const GLOW = 0.5;
-export const PLATFORM_HEIGHT = 0.42;
-
-/** Body of a platform in every described zone: top and bottom colour. */
-const BODIES = [['#7d3d68', '#2f1a50'], ['#6a3fa6', '#27124f']] as const;
-
-/** The top edge is the brightest thing on screen besides the hero, the same in every zone: that is where you land. */
-export function drawPlatform(c: Ctx, u: number, width: number, zone: number): void {
-  const w = width * u, g = GLOW * u, h = PLATFORM_HEIGHT * u, [light, deep] = BODIES[zone]!;
-  // A dark line around it cuts the platform out of any background.
-  c.fillStyle = 'rgba(6,4,20,.7)';
-  c.fillRect(g - 0.06 * u, g, w + 0.12 * u, h + 0.08 * u);
-  c.fillStyle = gradient(c, 0, g, 0, g + h, [[0, light], [1, deep]]);
-  c.fillRect(g, g, w, h);
-  c.fillStyle = 'rgba(255,227,176,.16)';
-  if (zone === 0) for (let x = 0.5; x < width; x += 1) c.fillRect(g + (x - 0.04) * u, g + 0.18 * u, 0.08 * u, h - 0.24 * u);
-  else for (let x = 0.25; x < width; x += 0.5) c.fillRect(g + (x - 0.09) * u, g + 0.24 * u, 0.18 * u, 0.06 * u);
-  c.shadowColor = STREET.accent;
-  c.shadowBlur = g * 0.8;
-  c.fillStyle = '#ffeac4';
-  c.fillRect(g, g, w, Math.max(2, u * 0.14));
-}
 
 export type PadIcon = 'left' | 'right' | 'jump' | 'ring' | 'knob';
 

@@ -53,6 +53,23 @@ export function bakeLights(scene: Phaser.Scene, u: number): void {
       c.fillRect(x, 0, 1, 16);
     }
   }, 1);
+  add('firework', soft, soft, (c) => {
+    const m = soft / 2;
+    for (let ring = 0; ring < 3; ring++)
+      for (let i = 0; i < 22; i++) {
+        const a = (i / 22) * Math.PI * 2 + ring * 0.14, r = m * (0.92 - ring * 0.27), x = m + Math.cos(a) * r, y = m + Math.sin(a) * r;
+        c.strokeStyle = gradient(c, m + Math.cos(a) * r * 0.55, m + Math.sin(a) * r * 0.55, x, y, [[0, 'rgba(255,255,255,0)'], [1, 'rgba(255,255,255,.85)']]);
+        c.lineWidth = Math.max(1, 0.035 * u);
+        c.beginPath();
+        c.moveTo(m + Math.cos(a) * r * 0.55, m + Math.sin(a) * r * 0.55);
+        c.lineTo(x, y);
+        c.stroke();
+        c.fillStyle = '#ffffff';
+        c.beginPath();
+        c.arc(x, y, 0.035 * u, 0, Math.PI * 2);
+        c.fill();
+      }
+  });
   add('rays', rays, rays, (c) => drawRays(c, rays));
   add('curtain', 64, 256, (c) => drawCurtain(c, 64, 256));
   add('cold-beam', 256, 32, (c) => drawBeam(c, 256, 32));

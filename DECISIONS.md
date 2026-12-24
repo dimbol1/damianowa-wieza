@@ -125,3 +125,11 @@
 - Automat ocenia ostatnie 900 klatek. Schodzi o poziom, gdy ponad 4% klatek jest spóźnionych, i wraca, jeśli to nie pomogło (tryb oszczędzania energii daje 30 FPS niezależnie od grafiki).
 - Limit 3 błysków na sekundę pilnuje `scenery/flash.ts`. Odmówiony efekt gra dalej, ale bez rozbłysku.
 - Wstrząs przesuwa tylko tło i litery. Platformy nigdy nie drgają, bo wyglądało to jak przycięcie.
+
+## Platformy i scena po uwagach Damiana (v0.3.1, zasady bez zmian)
+- Platformy obu stref różniły się tylko odcieniem, a tło zasłaniało ciemne szkło, więc wzrost nie był widoczny. Damian dochodzi do 654. piętra.
+- **10 wyglądów platform** różni się kształtem, nie tylko kolorem (`art/platformArt.ts`): markiza, neon, dźwigar, korektor, obłoki, pioruny, kryształy, panele słoneczne, planety, czyste światło. Poświata pod spodem rośnie z wysokością. Krawędź lądowania i kolizje są wszędzie takie same.
+- Platforma to dwie lustrzane połówki jednego rysunku, więc 10 wyglądów mieści się w atlasie.
+- Szkło wieży jaśniejsze (Ulica 46% → 30%, Dachy 52% → 32%). Ulica jest teraz ciepła i bordowa, żeby odcinała się od fioletowych Dachów.
+- W tle przejeżdża i przelatuje coś dużego: pociąg (18. i 38. piętro), karp-hologram (27.), sterowiec (50.) i fajerwerki nad rozświetlonym miastem (90.).
+- Osobna sceneria stref od 120. piętra zostaje w Etapie 4.

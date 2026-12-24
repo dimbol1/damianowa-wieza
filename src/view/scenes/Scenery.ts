@@ -15,6 +15,11 @@ import type { LayerSpec } from '../scenery/zones';
 type Image = Phaser.GameObjects.Image;
 
 const DRONES = 5;
+const FIREWORKS = 6;
+/** Steps between two shows of one firework, and how long it lives. */
+const FIRE_ROUND = 200, FIRE_LIFE = 95;
+/** Warm lights only: cold ones belong to the gates. */
+const FIRE_COLORS = [0xffc46b, 0xff5fc0, 0xffffff, 0xff7a5c, 0xc46bff, 0xffe27a];
 const DUST = 12;
 /** A still picture may sink this far at most, so the sky never ends. Nearer ones may leave the screen. */
 const SKY_ROOM = 6;
@@ -32,6 +37,7 @@ export class Scenery {
   private readonly walls: { images: Image[]; share: number }[] = [];
   private readonly drones: Image[] = [];
   private readonly beams: Image[] = [];
+  private readonly fireworks: Image[] = [];
   private readonly dust: Image[] = [];
   /** x, y in tower units, own speed. */
   private readonly specks = new Float64Array(DUST * 3);
@@ -50,7 +56,8 @@ export class Scenery {
     const u = layout.unit, { tower } = layout;
     for (const [key, art] of Object.entries(SCENERY_ARTS)) {
       const s = art.detail;
-      bake(scene, key, width * s, art.height * u * s, (c) => art.draw(c, Math.round(width * s), Math.round(art.height * u * s), u * s, new Rng(2024)));
+      const wide = art.width ? art.width * u : width;
+      bake(scene, key, wide * s, art.height * u * s, (c) => art.draw(c, Math.round(wide * s), Math.round(art.height * u * s), u * s, new Rng(2024)));
     }
     WALL_ARTS.forEach((draw, i) => bake(scene, `wall-${i}`, tower.width, WALL_HEIGHT * u, (c) => draw(c, Math.round(tower.width), Math.round(WALL_HEIGHT * u), u)));
     bake(scene, 'game-sign', SIGN.width * u * SIGN_SCALE, SIGN.height * u * SIGN_SCALE, (c) => {
@@ -66,6 +73,7 @@ export class Scenery {
     }
     this.sign ??= scene.add.image(width / 2, 0, 'game-sign');
     for (let i = 0; i < 2; i++) this.beams.push(scene.add.image(0, 0, 'light', 'beam').setOrigin(0.5, 0.97).setBlendMode(ADD).setVisible(false));
+    for (const color of FIRE_COLORS) this.fireworks.push(scene.add.image(0, 0, 'light', 'firework').setBlendMode(ADD).setTint(color).setVisible(false));
     for (let i = 0; i < DRONES; i++) this.drones.push(scene.add.image(0, 0, 'base', 'drone').setVisible(false));
 
     WALL_ARTS.forEach((_, i) => {
@@ -113,17 +121,26 @@ export class Scenery {
     const { look, layout: l } = this, u = l.unit, base = l.play.y + l.play.height;
     const shift = this.thump > 0.02 ? Math.sin(this.age * 0.9) * this.thump * 0.35 * u : 0;
     const start = Math.max(0, cameraY + CAMERA.rest - floorY(ZONES[look.zone]!));
-    let beams: LayerSpec | null = null, drones: LayerSpec | null = null, beamFade = 0, droneFade = 0;
+    let beams: LayerSpec | null = null, drones: LayerSpec | null = null, beamFade = 0, droneFade = 0, fireFade = 0;
 
     look.slots.forEach(({ layer, fade }, i) => {
       const slot = this.slots[i]!;
       if (slot.shown !== layer) this.dress(slot, layer);
       if (layer?.mode === 'beams') { beams = layer; beamFade = fade; }
       if (layer?.mode === 'drones') { drones = layer; droneFade = fade; }
+      if (layer?.mode === 'fireworks') fireFade = fade;
       const art = layer && SCENERY_ARTS[layer.art], on = !!art && fade > 0;
       for (const image of slot.images) image.setVisible(false);
       if (!on) return;
       const tall = art.height * u, alpha = fade * layer.alpha;
+      if (layer.mode === 'cross') {
+        const wide = art.width ?? 0, way = this.width / u + wide + 3, room = VIEW_HEIGHT + tall / u + 1;
+        const x = this.calm ? (this.width / u - wide) / 2 : (slot.fallen % way) - wide;
+        const up = (((VIEW_HEIGHT * 0.62 - cameraY * layer.depth) % room) + room) % room - tall / u;
+        const sway = this.calm || (layer.speed ?? 0) > 5 ? 0 : Math.sin(this.age * 0.035);
+        slot.images[0]!.setVisible(true).setPosition(x * u, base - (up + sway * 0.35) * u + shift).setRotation(sway * 0.03).setAlpha(alpha);
+        return;
+      }
       if (layer.mode === 'still') {
         // Pictures of a zone wait below its first floor and sink from there.
         const sunk = layer.depth < SKY_DEPTH ? Math.min(SKY_ROOM, start * layer.depth) : start * layer.depth;
@@ -138,6 +155,7 @@ export class Scenery {
         y += tall;
       }
     });
+    this.drawFireworks(fireFade);
     this.drawBeams(beams, beamFade);
     this.drawDrones(drones, droneFade, cameraY);
     this.drawSign(cameraY, start);
@@ -150,10 +168,24 @@ export class Scenery {
 
   private dress(slot: SlotView, layer: LayerSpec | null): void {
     slot.shown = layer;
-    slot.fallen = 0;
+    // Something that passes by is already on its way when it is lit.
+    slot.fallen = layer?.mode === 'cross' ? 5 : 0;
     const art = layer && SCENERY_ARTS[layer.art];
     if (!art) return;
-    for (const image of slot.images) image.setTexture(layer.art).setBlendMode(layer.glow ? ADD : NORMAL).setDisplaySize(this.width, art.height * this.layout.unit);
+    for (const image of slot.images) image.setTexture(layer.art).setX(0).setRotation(0).setBlendMode(layer.glow ? ADD : NORMAL).setDisplaySize(art.width ? art.width * this.layout.unit : this.width, art.height * this.layout.unit);
+  }
+
+  /** Every one opens softly and fades slowly, so nothing flashes. */
+  private drawFireworks(fade: number): void {
+    const { play, unit: u } = this.layout;
+    this.fireworks.forEach((f, i) => {
+      const t = (this.age + (i * FIRE_ROUND) / FIREWORKS) % FIRE_ROUND, on = fade > 0 && !this.calm && t < FIRE_LIFE;
+      f.setVisible(on);
+      if (!on) return;
+      const round = Math.floor((this.age + (i * FIRE_ROUND) / FIREWORKS) / FIRE_ROUND), k = t / FIRE_LIFE, open = 1 - (1 - k) ** 3;
+      f.setPosition(this.width / 2 + ((((round * 7 + i * 5) % 11) / 10) * 10 - 5) * u, play.y + (3 + ((round * 5 + i * 3) % 8) + k * k * 1.2) * u)
+        .setDisplaySize((1 + open * (5.5 + (i % 3) * 1.4)) * u, (1 + open * (5.5 + (i % 3) * 1.4)) * u).setAlpha(fade * Math.min(1, t / 14) * (1 - k) ** 1.2 * 0.8);
+    });
   }
 
   private drawBeams(layer: LayerSpec | null, fade: number): void {

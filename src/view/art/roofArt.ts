@@ -35,7 +35,7 @@ function avenues(c: Ctx, w: number, h: number, u: number, color: string, width: 
 /** Night above the roofs: stars, a glowing horizon and the whole city below it. */
 export function drawRoofSky(c: Ctx, w: number, h: number, u: number, rng: Rng): void {
   const top = h - HORIZON * u, at = top / h;
-  c.fillStyle = gradient(c, 0, 0, 0, h, [[0, '#0b0726'], [at * 0.45, '#1a0e45'], [at * 0.78, '#3f1a70'], [at * 0.96, '#8a2f86'], [at, '#a63d80'], [at + 0.015, '#2c1450'], [1, '#0f0728']]);
+  c.fillStyle = gradient(c, 0, 0, 0, h, [[0, '#0b0726'], [at * 0.4, '#21104f'], [at * 0.7, '#54208a'], [at * 0.92, '#b03a96'], [at, '#d85a86'], [at + 0.015, '#2c1450'], [1, '#0f0728']]);
   c.fillRect(0, 0, w, h);
   for (let i = 0; i < 130; i++) {
     c.globalAlpha = 0.15 + rng.float() * 0.5;
@@ -171,7 +171,7 @@ export function drawMasts(c: Ctx, w: number, h: number, u: number): void {
 }
 
 export function drawRoofWall(c: Ctx, w: number, h: number, u: number): void {
-  c.fillStyle = 'rgba(14,6,36,.52)';
+  c.fillStyle = 'rgba(14,6,36,.32)';
   c.fillRect(0, 0, w, h);
   // Light steel cross-bracing: the tower is open here.
   const bays = 2, tall = h / 2;
@@ -184,4 +184,29 @@ export function drawRoofWall(c: Ctx, w: number, h: number, u: number): void {
   for (let i = 0; i <= bays; i++) { c.fillStyle = 'rgba(190,150,255,.13)'; c.fillRect((i * w) / bays - 0.08 * u, 0, 0.16 * u, h); }
   c.fillStyle = 'rgba(255,150,220,.09)';
   for (let r = 0; r < 2; r++) for (let i = 0; i <= bays; i++) { c.beginPath(); c.arc((i * w) / bays, r * tall, 0.3 * u, 0, TAU); c.fill(); }
+}
+
+/** An airship with a glowing board on its side. Flies right. */
+export function drawAirship(c: Ctx, w: number, _h: number, u: number): void {
+  glow(c, w / 2, 2.2 * u, 5 * u, PINK, 0.25);
+  c.scale(u, u);
+  c.fillStyle = '#4a1f78';
+  for (const s of [-1, 1]) { c.beginPath(); c.moveTo(2, 2.2 + s * 0.6); c.lineTo(0.3, 2.2 + s * 1.9); c.lineTo(1.4, 2.2 + s * 1.9); c.lineTo(3.4, 2.2 + s * 1.2); c.fill(); }
+  c.fillStyle = gradient(c, 0, 0.5, 0, 3.9, [[0, '#d58ae0'], [0.35, '#7a3fa8'], [1, '#25104c']]);
+  c.beginPath();
+  c.ellipse(5.7, 2.2, 5, 1.65, 0, 0, TAU);
+  c.fill();
+  c.strokeStyle = 'rgba(255,170,230,.35)';
+  c.lineWidth = 0.05;
+  for (const r of [0.5, 1.05]) { c.beginPath(); c.ellipse(5.7, 2.2, 5, r, 0, 0, TAU); c.stroke(); }
+  c.fillStyle = '#1c0a38';
+  c.fillRect(4.5, 3.75, 2.5, 0.6);
+  for (let x = 4.65; x < 6.8; x += 0.4) { c.fillStyle = '#ffc98a'; c.fillRect(x, 3.9, 0.24, 0.2); }
+  c.fillStyle = '#1a0834';
+  c.fillRect(3.3, 1.55, 4.9, 1.3);
+  c.strokeStyle = '#ffb46b';
+  c.lineWidth = 0.06;
+  c.strokeRect(3.3, 1.55, 4.9, 1.3);
+  c.setTransform(1, 0, 0, 1, c.getTransform().e, c.getTransform().f);
+  neonText(c, 'WYŻEJ!', 5.75 * u, 2.24 * u, 1.15 * u, '#ff8ad0', 0.35 * u);
 }

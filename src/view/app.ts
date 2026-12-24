@@ -19,7 +19,7 @@ import { RunKeeper } from './runKeeper';
 import { Session, type Phase } from './session';
 import { Ui } from './ui';
 
-const VERSION = 'v0.3.0 · Etap 3';
+const VERSION = 'v0.3.1 · Etap 3';
 const KEEP_RUN_MS = 5000;
 /** Longer than this, a frame is visibly late. */
 const LATE_MS = 25;
