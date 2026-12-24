@@ -1,0 +1,29 @@
+import { expect, it } from 'vitest';
+import { Session } from '../src/view/session';
+
+const spin = (s: Session, ms: number) => { let n = 0; for (let t = 0; t < ms; t += 10) n += s.frame(10); return n; };
+
+it('counts 3-2-1, then runs', () => {
+  const s = new Session();
+  s.begin();
+  expect(spin(s, 2900)).toBe(0);
+  expect(s.count).toBe(1);
+  spin(s, 100);
+  expect(s.phase).toBe('running');
+  expect(spin(s, 1000)).toBeGreaterThanOrEqual(59);
+});
+it('pauses after a freeze and only resumes when not blocked', () => {
+  const s = new Session();
+  s.begin();
+  spin(s, 3000);
+  expect(s.frame(4000)).toBe(0);
+  expect(s.phase).toBe('paused');
+  s.blocked = true;
+  s.resume();
+  expect(s.phase).toBe('paused');
+  s.blocked = false;
+  s.resume();
+  expect(s.phase).toBe('countdown');
+  s.pause();
+  expect(s.phase).toBe('paused');
+});
