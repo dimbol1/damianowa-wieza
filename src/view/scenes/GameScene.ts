@@ -52,6 +52,8 @@ const QUIET: Mix = { pad: 0.7, beat: 0, bass: 0, arp: 0, lead: 0 };
 const MIX_EVERY = 10;
 /** During a climb the next zone gets one portion of work every so many frames. */
 const LOAD_EVERY = 4;
+/** While nobody climbs, a missing sky is made every so many frames. */
+const SKY_EVERY = 10;
 /** After a gate the old zone is still on its way out: frames until its pictures are given back. */
 const RESTOCK = 330;
 
@@ -116,7 +118,8 @@ export class GameScene extends BaseScene {
     const small = smallFont(u), big = bigFont(u);
     bakeAtlases(this, this.app);
     this.stocked = zoneIndex(this.player.topFloor);
-    stock.ready(this.stocked);
+    // After a fall the picture may be drawn anew piece by piece: all at once took 0.3 s and half as much memory again.
+    if (this.app.session.phase === 'over') stock.later(this.stocked); else stock.ready(this.stocked);
     this.restock = 0;
 
     this.scenery = new Scenery(this, l, width, height, this.look, calm, this.app.quality, { store: stock.pictures, skies: stock.skies, guard: this.flash });
@@ -185,7 +188,7 @@ export class GameScene extends BaseScene {
   /** Work for the next zone, in small portions. While nobody climbs there is more time for it. */
   private stockUp(): void {
     const { stock, session: { phase }, frameLog } = this.app, { zone } = this.look;
-    if (phase !== 'running') { stock.portion(); return; }
+    if (phase !== 'running') { if (!stock.portion() && this.frame % SKY_EVERY === 0) stock.skies.prepareNext(); return; }
     if (zone !== this.stocked && this.restock === 0) this.restock = RESTOCK;
     if (this.restock > 0 && --this.restock === 0) { this.stocked = zone; stock.want(zone, this.scenery.shows); }
     if (this.frame % LOAD_EVERY === 0 && stock.portion()) frameLog.mark('load');

@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import { zoneIndex } from '../../core/tower';
+import { shed } from '../art/bake';
 import { describeFor } from '../art/sceneryArt';
 import type { ViewSize } from '../app';
 import type { Music } from '../audio/music';
@@ -16,7 +17,7 @@ export class Stock {
 
   constructor(game: Phaser.Game, private readonly music: Music, private readonly startFloor: () => number) {
     this.skies = new SkyPainter(game);
-    this.pictures = new PictureStore({ put: (key, canvas) => { game.textures.addCanvas(key, canvas); }, drop: (key) => { game.textures.remove(key); } }, describeFor(1, 1));
+    this.pictures = new PictureStore({ put: (key, canvas) => { game.textures.addCanvas(key, canvas); shed(canvas); }, drop: (key) => { game.textures.remove(key); } }, describeFor(1, 1));
   }
 
   /** Called before anything is drawn. Another size of the screen makes everything old useless. */
@@ -51,6 +52,11 @@ export class Stock {
     this.want(zone);
     this.pictures.finish(zoneArts(zone));
     this.skies.prepareAll();
+  }
+  /** The same without waiting, for a screen that stands still: whatever comes later fades in. */
+  later(zone: number): void {
+    this.pictures.want([...zoneArts(zone), ...zoneArts(zoneIndex(this.startFloor()))]);
+    for (const l of ZONE_SPECS[zone]!.beats[0]!.layers) if (l?.mode === 'sky') this.skies.prepare(l.art);
   }
   portion(): boolean { return this.pictures.portion(); }
 }

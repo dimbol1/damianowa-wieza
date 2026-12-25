@@ -55,6 +55,7 @@ export const en: Texts = {
   nextZone: 'Next zone',
   back: 'Back',
   devUnlock: { off: 'Unlock everything (test)', all: 'Test: everything', heroes: 'Test: characters only' },
+  devUpdate: 'Load the new version',
   devStart: 'Start from floor…',
   devPrompt: 'Which floor to start from? The score will not be saved.',
   settings: 'Settings',

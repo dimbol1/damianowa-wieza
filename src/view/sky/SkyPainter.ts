@@ -67,7 +67,7 @@ export class SkyPainter {
     if (!this.quality) return false;
     const scene = this.game.scene.systemScene, { textures } = this.game;
     if (!textures.exists(NOISE)) {
-      bake(scene, NOISE, NOISE_SIZE, NOISE_SIZE, drawNoise);
+      bake(scene, NOISE, NOISE_SIZE, NOISE_SIZE, drawNoise, true);
       textures.get(NOISE).setWrap(Phaser.Textures.WrapMode.REPEAT, Phaser.Textures.WrapMode.REPEAT);
     }
     const w = Math.max(8, Math.round(this.width * this.quality.sky)), h = Math.max(8, Math.round(this.height * this.quality.sky));

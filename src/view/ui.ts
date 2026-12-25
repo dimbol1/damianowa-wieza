@@ -30,6 +30,8 @@ export class Ui {
   /** Visible only together with the diagnostics. */
   readonly devStart: HTMLButtonElement;
   readonly devUnlock: HTMLButtonElement;
+  /** While the diagnostics are open, a new version waits for this button. */
+  readonly update: HTMLButtonElement;
   readonly gallery: HTMLButtonElement;
   readonly galleryPanel: GalleryPanel;
   readonly end: EndPanel;
@@ -68,6 +70,8 @@ export class Ui {
     this.purse.setAttribute('role', 'img');
     this.devStart = el('button', 'dev', this.menu);
     this.devUnlock = el('button', 'dev unlock', this.menu);
+    this.update = el('button', 'dev update', this.menu);
+    this.update.hidden = true;
     // From the most important one downwards: start, the challenge of the day, then one row for the rest.
     const stack = el('div', 'stack', this.menu);
     this.boost = el('button', 'boost', this.menu);
@@ -120,7 +124,6 @@ export class Ui {
     for (const n of [this.devStart, this.devUnlock, this.hud, this.count, this.pauseVeil, this.errorVeil, this.rotateVeil, this.diag]) n.hidden = true;
     this.panels = [this.pauseVeil, this.end.veil, this.missionsPanel.veil, this.shopPanel.veil, this.recordsPanel.veil, this.settingsPanel.veil, this.galleryPanel.veil, this.duelPanel.veil, this.errorVeil, this.rotateVeil];
     new Dialogs(this.panels, [this.menu, this.hud], onPanels);
-    this.reload.addEventListener('click', () => location.reload());
   }
 
   setTexts(t: Texts, version: string): void {
@@ -133,6 +136,7 @@ export class Ui {
     this.version.textContent = version;
     this.records.textContent = t.records;
     this.devStart.textContent = t.devStart;
+    this.update.textContent = t.devUpdate;
     this.gallery.textContent = t.gallery;
     this.galleryPanel.setTexts(t);
     for (const b of this.settings) b.textContent = t.settings;

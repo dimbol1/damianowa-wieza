@@ -3,6 +3,8 @@ import { zoneIndex } from '../core/tower';
 import { en } from '../locales/en';
 import { pl, type Texts } from '../locales/pl';
 import { exportBackup, importBackup } from '../meta/backup';
+import { readBench, writeBench } from '../meta/bench';
+import { BlackBox } from '../meta/blackBox';
 import { climbPlan, planAgain, trainingPlan, type Plan } from '../meta/plans';
 import { findSave, leaveSave } from '../meta/handover';
 import { bestOf, hasSave, loadSave, writeSave, type SaveData } from '../meta/save';
@@ -27,7 +29,7 @@ import { RunKeeper } from './runKeeper';
 import { Stock } from './scenery/stock';
 import { Session, type Phase } from './session';
 import { Ui } from './ui';
-import { goOffline, Updates } from './updates';
+import { goOffline, mayReload, REST_MS, Updates } from './updates';
 
 const VERSION = 'v0.6.4 · Etap 6';
 const KEEP_RUN_MS = 5000;
@@ -37,6 +39,10 @@ const LATE_MS = 25;
 const BUSY_MS = 12;
 /** The end screen ignores taps for a moment: they were meant as jumps. */
 const END_GUARD_MS = 400;
+/** The way to the menu waits longer: its button lies where thumbs still tap for a second jump, and leaving throws the end screen away. */
+const MENU_GUARD_MS = 1000;
+/** A worse or better picture after a fall comes when the end screen stands still, and piece by piece. */
+const REDRAW_AFTER_MS = 900;
 const TOP_FLOOR = 9999;
 const store = () => window.localStorage;
 
@@ -76,7 +82,15 @@ export class App implements Host {
   private readonly blank = !hasSave(store);
   /** Started from the home screen. */
   private readonly installed = window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
-  private readonly updates = new Updates({ free: () => this.session.phase === 'menu' && !this.graphicsLost && !this.ui.covered, reload: () => location.reload() });
+  private readonly updates = new Updates({
+    free: () => mayReload({ menu: this.session.phase === 'menu', covered: this.ui.covered, graphicsLost: this.graphicsLost, testing: !this.ui.diag.hidden || this.trial !== 'off', rested: performance.now() - this.leftAt }),
+    reload: () => { this.box.leave('update'); location.reload(); },
+  });
+  /** What the next page will know about this one. */
+  private readonly box = new BlackBox(store, () => ({ version: VERSION, phase: this.session.phase, floor: this.runs.sim?.players[0]?.topFloor ?? 0, level: this.level, pictures: this.stock?.pictures.count ?? 0 }), () => performance.now());
+  /** When the last climb was left. */
+  private leftAt = -Infinity;
+  private redrawTimer = 0;
   private readonly motion = window.matchMedia('(prefers-reduced-motion: reduce)');
   private readonly strong = window.matchMedia('(prefers-contrast: more)');
   private readonly coarse = window.matchMedia('(pointer: coarse)');
@@ -113,6 +127,7 @@ export class App implements Host {
     this.root = byId('app');
     this.host = byId('game');
     this.ui = new Ui(byId('ui'), () => this.updates?.look());
+    this.ui.reload.addEventListener('click', () => { this.box.leave('graphics'); location.reload(); });
     // The picture says nothing to a screen reader. All menus are buttons and texts.
     this.host.setAttribute('aria-hidden', 'true');
     this.input = new ScreenInput(this.host);
@@ -144,19 +159,28 @@ export class App implements Host {
     this.forgetTips();
     this.endedAt = performance.now();
     if (this.frames > 0) this.lateShare[this.level] = ((this.late * 1000) / this.frames).toFixed(1);
-    // The end screen covers the moment in which the picture is drawn anew.
-    if (this.save.settings.quality === 'auto' && this.tuner.decide()) {
-      this.save.settings.measured = this.tuner.level;
-      writeSave(store, this.save);
-      this.applyQuality();
-    }
     this.ui.end.show(run, bestOf(this.save), this.texts);
     this.session.end();
+    this.box.note(`fall @${run.result.floor}`);
+    if (this.save.settings.quality === 'auto') this.redrawTimer = window.setTimeout(() => this.settleQuality(), REDRAW_AFTER_MS);
+  }
+  /** After the fall, or right before the next climb if that comes first. `draw`: false when another scene comes anyway. */
+  private settleQuality(draw = true): void {
+    window.clearTimeout(this.redrawTimer);
+    if (!this.redrawTimer) return;
+    this.redrawTimer = 0;
+    if (this.save.settings.quality !== 'auto' || !this.tuner.decide()) return;
+    this.save.settings.measured = this.tuner.level;
+    writeSave(store, this.save);
+    this.box.note(`quality ${this.tuner.level}`);
+    this.applyQuality(draw);
   }
   private playAgain(): void {
     if (this.session.phase !== 'over' || this.session.blocked || performance.now() - this.endedAt < END_GUARD_MS) return;
+    this.settleQuality();
     this.audio.unlock();
     this.runs.begin(planAgain(this.runs.plan, this.save, Date.now()));
+    this.box.note(`start @${this.runs.startFloor}`);
     this.tips = this.freshTips();
     this.clearMeasures();
     this.session.again();
@@ -169,7 +193,8 @@ export class App implements Host {
     this.write();
     this.applySettings();
   }
-  write(): void { writeSave(store, this.save); }
+  write(): void { writeSave(store, this.save); this.keepBench(); }
+  private keepBench(): void { writeBench(store, { open: !this.ui.diag.hidden, trial: this.trial, skin: this.trialCopy?.skin ?? null, trail: this.trialCopy?.trail ?? null }); }
   chime(): void { this.audio.points(); }
   redress(): void { this.onLayout(); }
   play(plan: Plan): void {
@@ -178,6 +203,7 @@ export class App implements Host {
     this.input.release();
     this.showcase = null;
     this.runs.begin(plan);
+    this.box.note(`start @${plan.startFloor}`);
     this.tips = this.freshTips();
     const { missionsPanel, shopPanel, recordsPanel } = this.ui;
     for (const p of [missionsPanel, shopPanel, recordsPanel]) p.veil.hidden = true;
@@ -199,8 +225,13 @@ export class App implements Host {
   private leaveRun(): void {
     this.runs.finish(Date.now());
     this.forgetTips();
+    this.settleQuality(false);
+    this.leftAt = performance.now();
     this.session.leave();
+    this.box.note('menu');
     this.game.scene.stop('game').start('start');
+    // By then a new version may come in.
+    window.setTimeout(() => this.refresh(), REST_MS + 50);
   }
 
   start(): void {
@@ -234,7 +265,7 @@ export class App implements Host {
   private wire(): void {
     const { ui, session, game } = this;
     // While somebody plays, two lines are enough. The rest is for the menu and the end screen.
-    const diag = new Diagnostics(game, ui.diag, () => (session.phase === 'running' ? this.describeView() : `${VERSION}  audio ${this.audio.state}\n${this.describeRun()}`));
+    const diag = new Diagnostics(game, ui.diag, () => (session.phase === 'running' ? this.describeView() : `${VERSION}  audio ${this.audio.state}\n${session.phase === 'over' ? '' : `${this.box.report()}\n`}${this.describeRun()}`));
 
     // The time comes from the screen, not from the moment the code happens to run.
     game.events.on('prestep', (now: number) => {
@@ -245,6 +276,7 @@ export class App implements Host {
       this.wasRunning = session.phase === 'running';
       if (counts) {
         this.frames++;
+        this.box.climbing(measured);
         this.tuner.add(measured);
         if (measured > this.worst) {
           this.worst = measured;
@@ -273,7 +305,7 @@ export class App implements Host {
       if (floor >= 0) this.play(trainingPlan(Math.min(TOP_FLOOR, floor), this.trialCopy ? packedPerks(this.trialCopy) : 0));
     });
     ui.end.again.addEventListener('click', () => this.playAgain());
-    ui.end.toMenu.addEventListener('click', () => { if (performance.now() - this.endedAt > END_GUARD_MS) this.leaveRun(); });
+    ui.end.toMenu.addEventListener('click', () => { if (performance.now() - this.endedAt > MENU_GUARD_MS) this.leaveRun(); });
     this.wireRecords();
     this.wireSettings();
     ui.pause.addEventListener('click', () => session.pause());
@@ -302,7 +334,8 @@ export class App implements Host {
       this.save.leftHanded = !this.save.leftHanded;
       this.applyControls();
     });
-    const toggleDiag = () => { diag.toggle(); ui.devStart.hidden = ui.devUnlock.hidden = ui.diag.hidden; if (ui.diag.hidden && this.trial !== 'off') this.setTrial('off'); };
+    const toggleDiag = () => { diag.toggle(); ui.devStart.hidden = ui.devUnlock.hidden = ui.diag.hidden; if (ui.diag.hidden && this.trial !== 'off') this.setTrial('off'); this.keepBench(); this.refresh(); };
+    ui.update.addEventListener('click', () => this.updates.now());
     let taps = 0, lastTap = 0;
     ui.version.addEventListener('click', () => {
       const now = performance.now();
@@ -318,10 +351,18 @@ export class App implements Host {
     });
 
     this.extras = new Extras(ui, this);
+    // Whoever switched it on did not switch it off by losing the page.
+    const bench = readBench(store);
+    if (bench.open) {
+      toggleDiag();
+      if (bench.trial !== 'off') this.setTrial(bench.trial, bench);
+    }
+    this.updates.onNews = () => this.refresh();
     goOffline(this.updates, () => session.phase !== 'running');
     if (this.installed) void navigator.storage?.persist?.().catch(() => undefined);
     if (this.installed && this.blank) void this.moveIn();
     this.guardPage();
+    this.box.note('open');
     this.guardGraphics();
     new ResizeObserver(() => this.queueResize()).observe(this.root);
     if (this.runs.restore(Date.now())) {
@@ -333,13 +374,13 @@ export class App implements Host {
     this.refresh();
   }
 
-  private setTrial(trial: Trial): void {
-    const worn = this.trialCopy;
+  private setTrial(trial: Trial, worn: { skin: SaveData['skin'] | null; trail: SaveData['trail'] | null } | null = this.trialCopy): void {
     this.trial = trial;
     this.trialCopy = trial === 'off' ? null : trialSave(this.save, trial);
     // From one test to the next the clothes stay on.
-    if (this.trialCopy && worn) { this.trialCopy.skin = worn.skin; this.trialCopy.trail = worn.trail; }
+    if (this.trialCopy && worn) { this.trialCopy.skin = worn.skin ?? this.trialCopy.skin; this.trialCopy.trail = worn.trail ?? this.trialCopy.trail; }
     this.ui.devUnlock.textContent = this.texts.devUnlock[trial];
+    this.keepBench();
     this.redress();
     this.refresh();
   }
@@ -370,7 +411,8 @@ export class App implements Host {
     const save = await importBackup(text, this.save, this.board);
     if (!save) return false;
     this.save = save;
-    this.setTrial('off');
+    // A test goes on with a copy of the new save.
+    this.setTrial(this.trial);
     this.applySettings();
     this.applyControls();
     this.applyLanguage();
@@ -416,13 +458,13 @@ export class App implements Host {
     this.ui.settingsPanel.show({ music, effects, contrast, shake, flashes, calm, ghost: this.save.settings.ghost, tips: this.save.tips }, quality, this.level, this.texts);
   }
   /** Draws everything again in the resolution of the level. Never during a climb. */
-  private applyQuality(): void {
+  private applyQuality(draw = true): void {
     this.applySettings();
     if (!this.game) return;
     this.measure();
     this.game.scale.setZoom(1 / this.view.dpr);
     this.game.scale.resize(this.view.width, this.view.height);
-    if (!this.graphicsLost) this.onLayout();
+    if (draw && !this.graphicsLost) this.onLayout();
   }
 
   /** Browser habits that would break a game: zoom, menus, sleeping sound, hidden tabs. */
@@ -435,8 +477,11 @@ export class App implements Host {
       window.addEventListener(type, () => { if (this.session.phase !== 'paused') this.audio.unlock(); });
     const away = () => {
       if (this.session.phase !== 'running') void this.leaveCopy(); this.input.release(); this.session.pause(); this.runs.keep(Date.now()); this.audio.suspend(); };
-    document.addEventListener('visibilitychange', () => { if (document.hidden) away(); });
-    window.addEventListener('pagehide', away);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { away(); this.box.leave('asleep'); } else this.box.back(); });
+    window.addEventListener('pagehide', () => { away(); this.box.leave('normal'); });
+    window.addEventListener('pageshow', (e) => { if (e.persisted) this.box.back(); });
+    window.addEventListener('error', (e) => this.box.note(`error ${e.message} ${e.filename?.split('/').pop() ?? ''}:${e.lineno}`));
+    window.addEventListener('unhandledrejection', (e) => this.box.note(`error ${(e.reason as Error | undefined)?.message ?? e.reason}`));
     window.addEventListener('blur', () => this.session.pause());
   }
 
@@ -444,6 +489,7 @@ export class App implements Host {
     let timer = 0;
     this.game.canvas.addEventListener('webglcontextlost', () => {
       this.graphicsLost = true;
+      this.box.note('graphics lost');
       this.session.pause();
       this.ui.showError(this.texts.graphicsLost);
       this.ui.reload.hidden = true;
@@ -453,6 +499,7 @@ export class App implements Host {
     this.game.renderer.on('restorewebgl', () => {
       window.clearTimeout(timer);
       this.graphicsLost = false;
+      this.box.note('graphics back');
       this.stock.lost();
       forgetAtlases();
       this.stock.resize(this.view, this.quality);
@@ -551,5 +598,6 @@ export class App implements Host {
     this.extras?.refresh();
     ui.move.hidden = !this.installed || this.save.total > 0;
     this.updates.look();
+    ui.update.hidden = ui.diag.hidden || !this.updates.ready;
   }
 }

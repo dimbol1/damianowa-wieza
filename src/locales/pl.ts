@@ -53,6 +53,7 @@ export const pl = {
   previousZone: 'Poprzednia strefa',
   nextZone: 'Następna strefa',
   devUnlock: { off: 'Odblokuj wszystko (test)', all: 'Test: wszystko', heroes: 'Test: same postacie' },
+  devUpdate: 'Wczytaj nową wersję',
   devStart: 'Start od piętra…',
   devPrompt: 'Od którego piętra zacząć? Wynik się nie zapisze.',
   settings: 'Ustawienia',

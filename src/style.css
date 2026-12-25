@@ -51,6 +51,7 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
 
 .dev { position: absolute; right: 14px; top: 62px; white-space: nowrap; }
 .dev.unlock { top: 118px; }
+#ui .dev.update { right: auto; left: 14px; top: 62px; border-color: var(--amber); color: var(--amber); }
 .hud { text-shadow: 0 0 6px var(--night), 0 1px 3px var(--night); }
 /* The end of a climb is a view too: the zone stays visible around the numbers. */
 .end { background: radial-gradient(ellipse 88% 52% at 50% 50%, rgb(11 10 31 / .8) 45%, rgb(11 10 31 / .38)); text-shadow: 0 0 8px var(--night), 0 1px 3px var(--night); }

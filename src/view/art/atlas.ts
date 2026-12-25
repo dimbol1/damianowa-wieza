@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { shed } from './bake';
 
 export interface Drawing { name: string; width: number; height: number; draw: (c: CanvasRenderingContext2D) => void;
   /** Pixels cut from every side of the frame: pictures that get stretched must not fade at their edges. */
@@ -61,5 +62,6 @@ export function bakeAtlas(scene: Phaser.Scene, key: string, items: readonly Draw
     const i = d.inset ?? 0;
     texture?.add(d.name, 0, d.x + i, d.y + i, d.width - 2 * i, d.height - 2 * i);
   }
+  shed(canvas);
   return true;
 }

@@ -1,7 +1,7 @@
 /** The little of a service worker that is needed here, so it can be tested. */
 export interface Worker { postMessage(text: string): void }
 export interface World {
-  /** Nobody plays and nothing is open: the page may be loaded again. */
+  /** Nobody plays and nothing is open: the page may be loaded again. See `mayReload`. */
   free(): boolean;
   reload(): void;
 }
@@ -14,16 +14,29 @@ export class Updates {
   private waiting: Worker | null = null;
   private asked = false;
   private changed = false;
+  private wished = false;
+  /** Tells that there is news, wanted or not. */
+  onNews: () => void = () => undefined;
 
   constructor(private readonly world: World) {}
 
+  /** A new version is here but may not come in by itself right now. */
+  get ready(): boolean { return this.waiting !== null || this.changed; }
+  /** The player asked for it. */
+  now(): void {
+    if (this.changed) { this.changed = false; this.world.reload(); return; }
+    if (!this.waiting) return;
+    this.wished = this.asked = true;
+    this.waiting.postMessage('take-over');
+  }
+
   /** A complete new version lies ready. */
-  found(worker: Worker): void { this.waiting = worker; this.look(); }
+  found(worker: Worker): void { this.waiting = worker; this.look(); this.onNews(); }
   /** It answers for the page from now on. The first version of all changes nothing: the page is already the same. */
   tookOver(): void {
     if (!this.asked) return;
     this.changed = true;
-    this.look();
+    if (this.wished) this.now(); else this.look();
   }
   /** Called whenever the screen changes. */
   look(): void {
@@ -34,6 +47,12 @@ export class Updates {
     this.waiting.postMessage('take-over');
   }
 }
+
+/** What the page may lose when it is loaded again. */
+export interface Moment { menu: boolean; covered: boolean; graphicsLost: boolean; /** The diagnostics or the test mode are on. */ testing: boolean; /** ms since the last climb, Infinity: none on this page. */ rested: number }
+/** Right after a climb somebody still looks around or starts again. */
+export const REST_MS = 60 * 1000;
+export const mayReload = (m: Moment): boolean => m.menu && !m.covered && !m.graphicsLost && !m.testing && m.rested >= REST_MS;
 
 /** Between two questions to the server, ms. */
 const ASK_EVERY = 30 * 60 * 1000;
