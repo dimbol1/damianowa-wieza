@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { checksum } from '../src/core/checksum';
-import { BOOST, HAZARD, MOVE, SPRING, STEP_HZ, TOWER, ZONES } from '../src/core/config';
+import { BODY, BOOST, COMBO, HAZARD, MOVE, SPRING, STEP_HZ, TOWER, VIEW_HEIGHT, ZONES } from '../src/core/config';
 import { Kind, moves, offsetAt, type Platform } from '../src/core/elements';
-import { BOLT_END, BOLT_WARN, Boost, boltFloor, boostTicks, GUST_END, GUST_WARN, Hazard } from '../src/core/events';
+import { BOLT_END, BOLT_WARN, Boost, boltFloor, boostTicks, eventZone, FROST, GUST_END, GUST_WARN, Hazard, HOLE_END, HOLE_WARN, holeX, holeY, isFrozen, METEOR_END, METEOR_WARN, meteorX, meteorY } from '../src/core/events';
 import { Button } from '../src/core/input';
 import { AIR, jumpSpeed } from '../src/core/movement';
+import { DRAGON, withHero, type HeroId } from '../src/core/powers';
 import { createSim, loadSim, saveSim, stepSim, type PlayerState, type SimState } from '../src/core/simulation';
 import { floorY, platformAt } from '../src/core/tower';
 import { InputLog, makeReplay, playReplay, verifyReplay } from '../src/services/replay';
@@ -13,20 +14,20 @@ import { play } from './bot';
 const { Left, Right, Jump } = Button;
 const SEEDS = Array.from({ length: 200 }, (_, i) => i + 1);
 const press = (s: SimState, buttons: number, steps = 1): void => { for (let i = 0; i < steps; i++) stepSim(s, [{ tick: s.tick, playerId: 0, buttons }]); };
-function find(want: (p: Platform, floor: number) => boolean, from = 0, to = 300): { seed: number; floor: number } {
+function find(want: (p: Platform, floor: number) => boolean, from = 0, to = 900): { seed: number; floor: number } {
   for (const seed of SEEDS) for (let floor = from; floor < to; floor++) if (want(platformAt(seed, floor), floor)) return { seed, floor };
   throw new Error('no such platform');
 }
 /** Stands on a floor with this boost, next to it, and takes one step. */
-function take(boost: number, before: Partial<PlayerState> = {}): { s: SimState; p: PlayerState; floor: number } {
-  const { seed, floor } = find((p) => p.boost === boost && !moves(p)), s = createSim(seed, [0], floor), p = s.players[0]!, plat = platformAt(seed, floor);
+function take(boost: number, before: Partial<PlayerState> = {}, hero: HeroId | null = null): { s: SimState; p: PlayerState; floor: number } {
+  const { seed, floor } = find((p) => p.boost === boost && !moves(p)), s = createSim(seed, [0], floor, withHero(0, hero)), p = s.players[0]!, plat = platformAt(seed, floor);
   Object.assign(p, { x: plat.left + plat.boostX, ...before });
   press(s, before.buttons ?? 0);
   return { s, p, floor };
 }
 /** Lands for the first time on a floor where a hazard starts. */
-function start(hazard: number): { s: SimState; p: PlayerState; floor: number; seed: number; aim: number } {
-  const { seed, floor } = find((p) => p.hazard === hazard && !moves(p)), s = createSim(seed, [0], floor), p = s.players[0]!;
+function start(hazard: number, hero: HeroId | null = null): { s: SimState; p: PlayerState; floor: number; seed: number; aim: number } {
+  const { seed, floor } = find((p) => p.hazard === hazard && p.kind !== Kind.Gap && p.kind !== Kind.Crumble && !moves(p)), s = createSim(seed, [0], floor, withHero(0, hero)), p = s.players[0]!;
   Object.assign(p, { y: floorY(floor) + 0.2, floor: AIR, topFloor: floor - 1, lastFloor: floor - 1, boostFloor: floor + 20 });
   while (p.floor === AIR) press(s, 0);
   expect([p.floor, p.hazardFloor]).toEqual([floor, floor]);
@@ -60,18 +61,47 @@ describe('rhythm of the zones', () => {
   it('storm: three narrow ones, then a wide one', () => {
     for (const seed of SEEDS) for (let f = 206; f < 225; f++) if ((f - 206) % 4 === 3) expect(width(platformAt(seed, f))).toBe(5); else expect(width(platformAt(seed, f))).toBeLessThanOrEqual(3);
   });
+  it('aurora: one gentle wave that turns only at the walls', () => {
+    for (const seed of SEEDS) for (let f = 327; f + 1 < 350; f++) {
+      const [a, b, c] = [f - 1, f, f + 1].map((i) => middle(platformAt(seed, i))) as [number, number, number];
+      expect(Math.abs(b - a)).toBeLessThanOrEqual(2);
+      if ((b - a) * (c - b) < 0) expect(Math.abs(b - 5)).toBeGreaterThan(1.5);
+    }
+  });
+  it('orbit: a column of four, then a row of five in one beat', () => {
+    const beats = new Set<string>();
+    for (const seed of SEEDS) for (let f = 456; f < 474; f++) {
+      const p = platformAt(seed, f), step = (f - 456) % 9;
+      expect(moves(p)).toBe(step >= 4);
+      if (moves(p)) beats.add(`${p.period}/${p.phase}`);
+      if (step > 0 && step < 4) expect(Math.abs(middle(p) - middle(platformAt(seed, f - 1)))).toBeLessThanOrEqual(1.5);
+    }
+    expect(beats.size).toBe(1);
+  });
+  it('nebula: pairs on both sides, and missing floors only between them', () => {
+    for (const seed of SEEDS) {
+      let side = 0, count = 0, gaps = 0;
+      for (let f = 676; f < 700; f++) {
+        const p = platformAt(seed, f), now = Math.sign(middle(p) - 5);
+        if (p.kind === Kind.Gap) { expect(count).toBe(2); gaps++; continue; }
+        if (now !== side) { if (side) expect(count).toBe(2); side = now; count = 0; }
+        count++;
+      }
+      expect(gaps).toBeLessThan(6);
+    }
+  });
 });
 
 describe('places of boosts and hazards', () => {
   it('one boost in about 25 floors, each zone its own, none below floor 25', () => {
     for (const seed of SEEDS) {
-      const found = Array.from({ length: 300 }, (_, f) => f).filter((f) => platformAt(seed, f).boost);
+      const found = Array.from({ length: 1400 }, (_, f) => f).filter((f) => platformAt(seed, f).boost);
       expect(found[0]).toBeGreaterThan(25);
-      expect(found.length).toBeGreaterThanOrEqual(10);
-      expect(found.length).toBeLessThanOrEqual(11);
+      expect(found.length).toBeGreaterThanOrEqual(50);
+      expect(found.length).toBeLessThanOrEqual(55);
       for (const f of found) {
         const p = platformAt(seed, f);
-        expect(p.boost).toBe(ZONES.findIndex((z) => z > f));
+        expect(p.boost).toBe(eventZone(f) + 1);
         expect(p.kind).toBe(Kind.Plain);
         expect(p.boostX).toBeGreaterThanOrEqual(0.75);
         expect(p.boostX).toBeLessThanOrEqual(p.right - p.left - 0.75);
@@ -83,15 +113,25 @@ describe('places of boosts and hazards', () => {
     const bad = (p: Platform): boolean => p.hazard !== 0 || p.kind === Kind.Gap;
     for (const seed of SEEDS) {
       for (let f = 0; f < 50; f++) expect(bad(platformAt(seed, f))).toBe(false);
-      for (const zone of [50, 120, 200]) {
+      for (const zone of ZONES.slice(1)) {
         for (let f = zone; f < zone + HAZARD.quietFloors; f++) expect(bad(platformAt(seed, f))).toBe(false);
         expect(Array.from({ length: 4 }, (_, i) => platformAt(seed, zone + HAZARD.quietFloors + i)).some(bad)).toBe(true);
       }
       expect(platformAt(seed, 127).hazard).toBe(Hazard.Gust);
       const target = platformAt(seed, 209);
       expect([platformAt(seed, 207).aim, target.right - target.left]).toEqual([2, 5]);
-      for (let f = 200; f < 300; f++) { const p = platformAt(seed, f); if (p.hazard) expect([Kind.Crumble, Kind.Gap]).not.toContain(platformAt(seed, f + p.aim).kind); }
+      for (let f = 200; f < 1400; f++) { const p = platformAt(seed, f); if (p.hazard === Hazard.Bolt) expect([Kind.Crumble, Kind.Gap]).not.toContain(platformAt(seed, f + p.aim).kind); }
     }
+  });
+  it('every zone has its own hazard, and beyond time every hundred floors borrows from another earlier zone', () => {
+    const own = [0, 0, Hazard.Gust, Hazard.Bolt, Hazard.Frost, Hazard.Meteor, Hazard.Hole], seen = Array.from({ length: 7 }, () => new Set<number>());
+    for (const seed of SEEDS) for (let f = 0; f < 1500; f++) { const { hazard, kind, boost } = platformAt(seed, f); if (!hazard) continue; seen[eventZone(f)]!.add(hazard); if (hazard === Hazard.Frost) expect([kind, boost]).toEqual([Kind.Plain, 0]); }
+    expect(seen.map((s) => [...s])).toEqual(own.map((h) => (h ? [h] : [])));
+    const hundreds = Array.from({ length: 10 }, (_, i) => eventZone(900 + 100 * i));
+    expect(new Set(hundreds.slice(0, 5)).size).toBe(5);
+    for (let i = 1; i < 10; i++) expect(hundreds[i]).not.toBe(hundreds[i - 1]);
+    // The next time the same layout comes with something else.
+    for (let i = 0; i < 5; i++) expect(hundreds[i]).not.toBe(hundreds[i + 5]);
   });
 });
 
@@ -147,6 +187,74 @@ describe('boosts', () => {
     press(best.s, Right | Jump);
     expect(best.p.vy).toBeLessThanOrEqual(SPRING.most);
   });
+  it('Glow: the combo bar stands still for 4 s, also with the clock of the owl', () => {
+    for (const hero of [null, 'owl'] as const) {
+      const { s, p } = take(Boost.Glow, {}, hero);
+      Object.assign(p, { comboFloors: 6, comboJumps: 2, comboTicks: 100 });
+      hang(p);
+      fall(s, 0, BOOST.glowS * STEP_HZ - 1);
+      expect([p.boost, p.comboTicks]).toEqual([Boost.Glow, 100]);
+      fall(s, 0, 10);
+      expect([p.boost, p.comboTicks]).toEqual([0, hero ? 95 : 90]);
+    }
+  });
+  it('Magnet: catches the feet beside an edge for 6 s and holds them there', () => {
+    const { seed, floor } = find((p) => p.kind === Kind.Plain && !moves(p) && p.left >= 2 && p.right <= 8 && !p.boost && !p.hazard);
+    const plat = platformAt(seed, floor);
+    for (const side of [-1, 1]) for (const [beside, boost, caught] of [[0.6, Boost.Magnet, true], [0.6, 0, false], [0.8, Boost.Magnet, false]] as const) {
+      const s = createSim(seed, [0], floor), p = s.players[0]!, edge = side < 0 ? plat.left : plat.right;
+      Object.assign(p, { x: edge + side * (BODY.half + beside), y: floorY(floor) + 0.1, floor: AIR, vx: side * 0.5, boost, boostLeft: boost ? boostTicks(boost) : 0, boostFloor: floor + 9 });
+      fall(s, 0, 10);
+      expect(p.floor === floor).toBe(caught);
+      if (caught) { fall(s, 0, BOOST.magnetS * STEP_HZ); expect([p.floor, p.boost]).toEqual([floor, 0]); }
+    }
+  });
+  describe('Stardust', () => {
+    const high = (hero: HeroId | null = null, more: Partial<PlayerState> = {}): { s: SimState; p: PlayerState } => {
+      const { s, p } = take(Boost.Dust, {}, hero);
+      hang(p);
+      Object.assign(p, { vy: -5, ...more });
+      return { s, p };
+    };
+    it('gives exactly one more jump in the air, and waits for it on the ground', () => {
+      const ground = take(Boost.Dust);
+      press(ground.s, Jump);
+      expect([ground.p.floor, ground.p.boost]).toEqual([AIR, Boost.Dust]);
+      const { s, p } = high();
+      fall(s, Jump);
+      expect([p.boost, p.vy]).toEqual([0, BOOST.dustJump - MOVE.gravity / STEP_HZ]);
+      fall(s, 0, 40);
+      const before = p.vy;
+      fall(s, Jump);
+      expect(p.vy).toBeLessThan(before);
+    });
+    it('does not waste itself while rising fast', () => {
+      const { s, p } = high(null, { vy: 25 });
+      fall(s, Jump);
+      expect([p.boost, p.vy]).toEqual([Boost.Dust, 25 - MOVE.gravity / STEP_HZ]);
+    });
+    it('the wings of the dragon and a lit wall go first', () => {
+      const { s, p } = high('dragon');
+      fall(s, Jump);
+      expect([p.power, p.boost, p.vy]).toEqual([1, Boost.Dust, DRAGON.beat - MOVE.gravity / STEP_HZ]);
+      fall(s, 0, 30);
+      fall(s, Jump);
+      expect([p.power, p.boost]).toEqual([1, 0]);
+      const wall = high(null, { wallTicks: 5, vx: 8, comboFloors: COMBO.tiers[0], comboJumps: 3, comboTicks: 90 });
+      fall(wall.s, Jump);
+      expect([wall.p.kicked, wall.p.boost]).toEqual([1, Boost.Dust]);
+    });
+    it('a tap just before the landing is still the next jump', () => {
+      for (const hero of [null, 'dragon'] as const) {
+        const { s, p, floor } = take(Boost.Dust, {}, hero);
+        Object.assign(p, { y: floorY(floor) + 0.4, floor: AIR, vy: -8 });
+        press(s, Jump);
+        expect([p.vy < 0, p.power]).toEqual([true, 0]);
+        press(s, 0, 6);
+        expect([p.vy > 0, p.boost, p.power]).toEqual([true, Boost.Dust, 0]);
+      }
+    });
+  });
   it('only one works at a time: the next one takes its place', () => {
     const { p } = take(Boost.Feather, { boost: Boost.Charge, boostLeft: 2 });
     expect([p.boost, p.boostLeft]).toEqual([Boost.Feather, boostTicks(Boost.Feather)]);
@@ -191,17 +299,98 @@ describe('hazards', () => {
       expect([p.alive, p.comboFloors]).toEqual([1, 6]);
     }
   });
+  it('frost: a marked platform turns into ice after 0.6 s of standing, melts elsewhere, and the golem does not mind', () => {
+    const slide = (hero: HeroId | null, wait: number): number => {
+      const { s, p, seed, floor } = start(Hazard.Frost, hero), plat = platformAt(seed, floor);
+      for (let i = 0; i < wait; i++) { p.cameraY = p.y - 6; press(s, 0); }
+      expect(isFrozen(p, seed, floor)).toBe(wait >= FROST);
+      Object.assign(p, { x: plat.left, vx: 3 });
+      press(s, 0, 8);
+      return p.vx;
+    };
+    expect(FROST).toBe(Math.round(0.6 * STEP_HZ));
+    expect(slide(null, FROST)).toBeGreaterThan(2.5);
+    expect(slide(null, FROST - 9)).toBeLessThan(0.4);
+    expect(slide('golem', FROST)).toBeLessThan(0.4);
+    const { s, p, seed, floor } = start(Hazard.Frost);
+    press(s, 0, FROST);
+    expect(isFrozen(p, seed, floor)).toBe(true);
+    // In the air the time stands still. After a landing elsewhere it is forgotten.
+    const plat = platformAt(seed, floor + 1);
+    Object.assign(p, { y: floorY(floor + 1) + 0.2, floor: AIR, vy: 0, x: (plat.left + plat.right) / 2 + offsetAt(plat, s.tick + 5) });
+    press(s, 0, 2);
+    expect(isFrozen(p, seed, floor)).toBe(true);
+    press(s, 0, 8);
+    expect([p.floor, isFrozen(p, seed, floor)]).toEqual([floor + 1, false]);
+  });
+  it('the sign of the frost is in the view for at least 1 s before anybody can slip', () => {
+    let least = 1e9, met = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const since = new Map<number, number>(), inputs: number[] = [];
+      play(seed, { jitter: 1, lag: 2, reach: 5 }, 40 * STEP_HZ, (b) => inputs.push(b), 0, 306);
+      const s = createSim(seed, [0], 306), p = s.players[0]!;
+      for (const b of inputs) {
+        press(s, b);
+        for (let f = Math.max(0, p.topFloor - 2); floorY(f) < p.cameraY + VIEW_HEIGHT; f++) if (!since.has(f)) since.set(f, s.tick);
+        if (p.floor !== AIR && p.floor > 312 && p.hazardFloor === p.floor && p.hazardTicks === 1 && eventZone(p.floor) === 4) { least = Math.min(least, s.tick - since.get(p.floor)! + FROST - 1); met++; }
+      }
+    }
+    expect(met).toBeGreaterThan(50);
+    expect(least).toBeGreaterThanOrEqual(STEP_HZ);
+  }, 60_000);
+  it('meteor: at least 1 s of warning, then it stops whoever rises through it and nobody else', () => {
+    expect(METEOR_WARN).toBeGreaterThanOrEqual(STEP_HZ);
+    const run = (before: Partial<PlayerState>, off = 0): PlayerState => {
+      const { s, p, floor, aim } = start(Hazard.Meteor), k = 0.5;
+      p.hazardTicks = METEOR_WARN + Math.round(k * (METEOR_END - METEOR_WARN)) - 1;
+      Object.assign(p, { floor: AIR, x: meteorX(aim, k) + off, y: meteorY(floor, k) - 0.6, vx: 0, boostFloor: floor + 50, ...before });
+      fall(s, 0);
+      return p;
+    };
+    const hit = run({ vy: 20 });
+    expect([hit.vy, hit.hazardFloor, hit.alive]).toEqual([0, AIR, 1]);
+    expect(run({ vy: 20 }, 1.6).vy).toBeGreaterThan(19);
+    expect(run({ vy: -5 }).vy).toBeLessThan(-5);
+    const early = start(Hazard.Meteor);
+    for (let i = 0; i < METEOR_WARN - 1; i++) {
+      Object.assign(early.p, { floor: AIR, x: meteorX(early.aim, 0.2), y: meteorY(early.floor, 0.2) - 0.6, vy: 20 });
+      fall(early.s, 0);
+      expect(early.p.vy).toBeGreaterThan(19);
+    }
+  });
+  it('black hole: at least 1 s of warning, pulls sideways only in the air and only near it', () => {
+    expect(HOLE_WARN).toBeGreaterThanOrEqual(STEP_HZ);
+    for (const [at, pulls] of [[0.5, true], [HAZARD.holeReach + 1, false]] as const) {
+      const { s, p, floor, aim } = start(Hazard.Hole);
+      for (let i = 0; i < HOLE_END; i++) {
+        if (p.hazardFloor === AIR) break;
+        const warns = p.hazardTicks < HOLE_WARN;
+        Object.assign(p, { floor: AIR, x: 5, y: holeY(floor) + at, vx: 0, vy: 0, boostFloor: floor + 50 });
+        fall(s, 0);
+        if (warns || !pulls) expect(p.vx).toBe(0); else expect(p.vx * aim).toBeGreaterThan(0);
+        expect(p.vy).toBeCloseTo(-MOVE.gravity / STEP_HZ, 9);
+      }
+      expect([p.hazardFloor, p.alive]).toEqual([AIR, 1]);
+      expect(Math.abs(holeX(aim) - 5)).toBe(HAZARD.holeOff);
+    }
+    const ground = start(Hazard.Hole), x = ground.p.x;
+    press(ground.s, 0, HOLE_WARN + 30);
+    expect([ground.p.x, ground.p.vx]).toEqual([x, 0]);
+  });
 });
 
 it('a climb through all of them replays exactly and goes on after saving at any step', () => {
   const seen = new Set<string>();
-  for (const seed of [1, 4, 5, 6, 7, 8]) {
+  for (const [seed, from] of [[1, 0], [4, 0], [5, 0], [6, 0], [7, 0], [8, 0], [1, 300], [2, 300], [1, 450], [2, 450], [3, 650], [4, 650], [5, 650], [6, 650]] as const) {
     const log = new InputLog(), all: number[] = [];
-    const sim = play(seed, { jitter: 1, lag: 2, reach: 5 }, 100 * STEP_HZ, (buttons) => { log.add({ tick: all.length, playerId: 0, buttons }); all.push(buttons); });
-    const replay = makeReplay(sim, log);
-    expect(checksum(playReplay(replay))).toBe(checksum(sim));
-    expect(verifyReplay(replay)).toBe(true);
-    let s = createSim(seed, [0]);
+    const sim = play(seed, { jitter: 1, lag: 2, reach: 5 }, 100 * STEP_HZ, (buttons) => { log.add({ tick: all.length, playerId: 0, buttons }); all.push(buttons); }, 0, from);
+    // Only climbs from the bottom have a replay.
+    if (from === 0) {
+      const replay = makeReplay(sim, log);
+      expect(checksum(playReplay(replay))).toBe(checksum(sim));
+      expect(verifyReplay(replay)).toBe(true);
+    }
+    let s = createSim(seed, [0], from);
     for (const buttons of all) {
       const p = s.players[0]!;
       // Every time something is at work.
@@ -214,8 +403,8 @@ it('a climb through all of them replays exactly and goes on after saving at any 
     }
     expect(checksum(s)).toBe(checksum(sim));
   }
-  expect([...seen].sort()).toEqual(['boost 1', 'boost 2', 'boost 3', 'boost 4', 'hazard 1', 'hazard 2']);
-});
+  expect([...seen].sort()).toEqual(['boost 1', 'boost 2', 'boost 3', 'boost 4', 'boost 5', 'boost 6', 'boost 7', 'hazard 1', 'hazard 2', 'hazard 3', 'hazard 4', 'hazard 5']);
+}, 60_000);
 it('turning left against the wind still works', () => {
   const { s, p, aim } = start(Hazard.Gust);
   p.hazardTicks = GUST_WARN;

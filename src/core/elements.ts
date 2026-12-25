@@ -17,7 +17,7 @@ export interface Platform {
   /** What lies on it (`Boost`, 0: nothing) and how far from its left edge. */
   readonly boost: number;
   readonly boostX: number;
-  /** What starts here (`Hazard`, 0: nothing). Gust: the way it blows, -1 or 1. Bolt: how many floors higher it strikes. */
+  /** What starts here (`Hazard`, 0: nothing). Gust, meteor: the way it goes, -1 or 1. Black hole: its side. Bolt: how many floors higher it strikes. */
   readonly hazard: number;
   readonly aim: number;
 }
@@ -48,12 +48,16 @@ const CENTURIES: readonly Recipe[] = [
   r(0.15, 0.08, 0.2, 0.1, 0.03, true), r(0.2, 0.08, 0.05, 0.4, 0.03, true),
 ];
 const LAST_ZONE = ZONES[ZONES.length - 1]!;
-export const layoutAt = (floor: number): number => (floor < LAST_ZONE ? 0 : Math.floor((floor - LAST_ZONE) / CENTURY) % LAYOUTS.length);
+export const isLastZone = (floor: number): boolean => floor >= LAST_ZONE;
+/** The hundreds beyond time, from 0. */
+export const centuryOf = (floor: number): number => Math.floor((floor - LAST_ZONE) / CENTURY);
+export const layoutAt = (floor: number): number => (isLastZone(floor) ? centuryOf(floor) % LAYOUTS.length : 0);
 
 function recipeAt(floor: number): Recipe {
   if (floor >= LAST_ZONE) return CENTURIES[layoutAt(floor)]!;
   if (floor >= 650) return r(0.2, 0.15, 0.07, 0.16, 0.04, true);
-  if (floor >= 450) return r(0.1, 0.09, 0.05, 0.09, 0.13);
+  // Orbit gets its moving rows from its rhythm, all in one beat.
+  if (floor >= 450) return r(0, 0.09, 0.05, 0.09);
   if (floor >= 300) return r(0.14, 0.08, 0.04, 0.3);
   if (floor >= 200) return r(0.18, 0.1, 0.13, 0);
   return r(0.32, floor >= 160 ? 0.2 : 0, 0, 0);
@@ -87,6 +91,8 @@ export function addElements(seed: number, start: number, floors: Platform[]): vo
   const rng = new Rng(seed ^ Math.imul(start + 7, 0x85ebca6b)), count = floors.length;
   const middle = (i: number): number => (floors[i]!.left + floors[i]!.right) / 2;
   let row = 0, before = 0;
+  // The run-up before a missing platform and the landing behind it stand still.
+  const byGap = (i: number): boolean => floors[i - 1]?.kind === Kind.Gap || floors[i + 1]?.kind === Kind.Gap;
   for (let i = 1; i < count; i++) {
     const floor = start + i, recipe = recipeAt(floor), { left, right } = floors[i]!, hard = floor / (floor + 300);
     // Always the same number of random numbers for a floor.
@@ -99,15 +105,17 @@ export function addElements(seed: number, start: number, floors: Platform[]): vo
       const next = i + 1 < count ? Math.abs(middle(i + 1) - middle(i)) : 0;
       reach = Math.min(1.5 + Math.floor(hard * 4) * GRID, SHIFT_MOST - next, SHIFT_MOST - before - Math.abs(middle(i) - middle(i - 1)));
     }
+    if (floors[i]!.kind === Kind.Gap || byGap(i)) reach = 0;
     const lo = -Math.min(left, reach), hi = Math.min(TOWER.width - right, reach);
     if (reach > 0 && hi - lo >= 1) {
       const speed = 1.1 + 1.3 * hard + 0.6 * pace, period = Math.floor((2 * (hi - lo) * STEP_HZ) / speed);
       floors[i] = { ...floors[i]!, lo, hi, period, phase: Math.floor(beginning * period) };
       before = Math.max(-lo, hi);
-    } else before = 0;
+    } else before = Math.max(-floors[i]!.lo, floors[i]!.hi);
   }
   for (let i = 1; i < count; i++) {
     const p = floors[i]!, floor = start + i, recipe = recipeAt(floor), chance = rng.float();
+    if (p.kind === Kind.Gap) continue;
     let kind: number = LESSONS[floor] ?? Kind.Plain;
     if (kind === Kind.Plain && (!moves(p) || recipe.mixed)) {
       const { crumble, spring, ice } = recipe;
@@ -118,7 +126,7 @@ export function addElements(seed: number, start: number, floors: Platform[]): vo
     if (kind === Kind.Crumble) {
       const next = floors[i + 1];
       // The floor after a wave is as wide as the tower.
-      if (moves(p) || (next && (moves(next) || Math.max(next.left - p.right, p.left - next.right) > CLOSE))) kind = Kind.Plain;
+      if (moves(p) || byGap(i) || (next && (moves(next) || Math.max(next.left - p.right, p.left - next.right) > CLOSE))) kind = Kind.Plain;
     }
     if (kind !== Kind.Plain) floors[i] = { ...p, kind };
   }

@@ -1,4 +1,4 @@
-import { HAZARD, TOWER, ZONES } from './config';
+import { HAZARD, STEP_HZ, TOWER, ZONES } from './config';
 import { Kind, still, type Platform } from './elements';
 import type { Rng } from './rng';
 
@@ -75,7 +75,60 @@ const storm: Rhythm = (rng, count, breath) => {
   return floors;
 };
 
-const RHYTHMS: readonly Rhythm[] = [street, roofs, clouds, storm];
+/** Aurora: one gentle wave from wall to wall and back. The first 25 floors are a little wider. */
+const aurora: Rhythm = (rng, count, breath, inside) => {
+  const floors: Platform[] = [];
+  let side = rng.int(2) ? 1 : -1, middle = 5;
+  for (let i = 1; i < count; i++) {
+    const width = (inside === 0 ? 3.5 : 3) + (rng.int(3) ? 0 : GRID), step = pick(rng, 1, 1.5);
+    if (i < breath) { floors.push(rest(rng)); continue; }
+    if (middle + side * step > 8.25 || middle + side * step < 1.75) side = -side;
+    middle += side * step;
+    // The first frost is met where there is room.
+    floors.push(around(middle, i < 2 * breath ? 5 : width));
+  }
+  return floors;
+};
+
+/** Orbit: a column of four, then a row of five that moves. All rows of the zone share one beat. */
+const ORBIT_BEAT = 4 * STEP_HZ, COLUMN = 4, ROW = 5;
+const orbit: Rhythm = (rng, count, breath) => {
+  const floors: Platform[] = [], first = Math.max(1, breath);
+  let side = rng.int(2) ? 1 : -1, middle = 5;
+  for (let i = 1; i < count; i++) {
+    const width = rng.int(3) ? 2.5 : 3, near = pick(rng, -0.5, 0.5), corner = pick(rng, 1.5, 2.5);
+    if (i < breath) { floors.push(rest(rng)); continue; }
+    const step = (i - first) % (COLUMN + ROW);
+    if (step === 0) { side = -side; middle = 5 + side * corner; }
+    if (step < COLUMN) floors.push(around(middle + near, i < 2 * breath ? 4 : width));
+    else floors.push({ ...around(5 + near, width), lo: -2, hi: 2, period: ORBIT_BEAT });
+  }
+  return floors;
+};
+
+/** Nebula: pairs, left and right in turn. Sometimes the floor between two pairs is missing. */
+const nebula: Rhythm = (rng, count, breath) => {
+  const floors: Platform[] = [], first = Math.max(1, breath);
+  let side = rng.int(2) ? 1 : -1, middle = 5, step = 0, gap = false;
+  for (let i = 1; i < count; i++) {
+    const missing = rng.float(), width = pick(rng, 2.5, 3), near = pick(rng, -0.5, 0.5), corner = pick(rng, 2, 2.5);
+    if (i < breath) { floors.push(rest(rng)); continue; }
+    if (step === 2) { step = 0; floors.push(around(middle, 4, Kind.Gap)); continue; }
+    if (step === 0) {
+      side = -side;
+      middle = 5 + side * corner;
+      gap = i > first && i + 3 < count && missing < HAZARD.pairGapShare;
+      floors.push(around(middle, i < 2 * breath ? 5 : width));
+      step = 1;
+    } else {
+      floors.push(around(middle + near, gap ? HAZARD.gapBefore : i < 2 * breath ? 5 : width));
+      step = gap ? 2 : 0;
+    }
+  }
+  return floors;
+};
+
+const RHYTHMS: readonly Rhythm[] = [street, roofs, clouds, storm, aurora, orbit, nebula];
 export function rhythmOf(floor: number): Rhythm | null {
   for (let i = 0; i < RHYTHMS.length; i++) if (floor < ZONES[i + 1]!) return RHYTHMS[i]!;
   return null;

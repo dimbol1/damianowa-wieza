@@ -63,9 +63,9 @@ function choose(p: PlayerState, seed: number, tick: number, reach: number): Plan
   return best;
 }
 
-/** Plays one run and returns its last state. */
-export function play(seed: number, skill: Skill, maxTicks: number, onInput?: (buttons: number) => void, perks = 0): SimState {
-  const sim = createSim(seed, [0], 0, perks), p = sim.players[0]!, rng = new Rng(seed ^ 0x5bd1e995);
+/** Plays one run and returns its last state. `startFloor`: only to measure the zones that a run from the bottom rarely sees. */
+export function play(seed: number, skill: Skill, maxTicks: number, onInput?: (buttons: number) => void, perks = 0, startFloor = 0): SimState {
+  const sim = createSim(seed, [0], startFloor, perks), p = sim.players[0]!, rng = new Rng(seed ^ 0x5bd1e995);
   let plan: Plan | null = null, age = 0, jumped = false;
   const lagged: number[] = new Array(skill.lag).fill(0) as number[];
   while (p.alive && sim.tick < maxTicks) {

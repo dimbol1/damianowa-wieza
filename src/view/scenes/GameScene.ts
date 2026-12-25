@@ -5,7 +5,7 @@ import { AIR } from '../../core/movement';
 import { wallsLit } from '../../core/perks';
 import { is } from '../../core/powers';
 import type { PlayerState, SimState } from '../../core/simulation';
-import { Boost, BOLT_WARN, boltFloor, GUST_WARN } from '../../core/events';
+import { Boost, BOLT_WARN, boltFloor, FROST, GUST_WARN, Hazard, hazardNow, HOLE_WARN, isFrozen, METEOR_END, METEOR_WARN } from '../../core/events';
 import { Kind, moves, offsetAt, type Platform } from '../../core/elements';
 import { floorY, platformAt, zoneIndex, zoneStart } from '../../core/tower';
 import { ghostFor } from '../../meta/plans';
@@ -222,8 +222,8 @@ export class GameScene extends BaseScene {
     const { audio, input, runs, frameLog } = this.app;
     const p = this.player;
     this.remember();
-    const { floor, vx, vy, wallTicks, comboFloors, bonus, kicked, crackFloor, crackTicks, lastFloor, rescues, power, boostFloor, hazardFloor, hazardTicks } = p;
-    const target = boltFloor(p, this.sim.seed);
+    const { floor, vx, vy, wallTicks, comboFloors, bonus, kicked, crackFloor, crackTicks, lastFloor, rescues, power, boost, boostFloor, hazardFloor, hazardTicks } = p;
+    const target = boltFloor(p, this.sim.seed), hazard = hazardNow(p, this.sim.seed);
     runs.step(input.sample(this.sim.tick, 0));
     this.ghost.step(this.sim.tick);
     this.app.tips.step(p);
@@ -247,6 +247,10 @@ export class GameScene extends BaseScene {
       audio.beat();
       this.hero.beat();
       this.fx.takeOff(oldTier + 1, p.x, p.y, p.vx);
+    } else if (boost === Boost.Dust && p.boost === 0) {
+      audio.beat();
+      this.hero.jumped(p, oldTier);
+      this.fx.takeOff(oldTier + 3, p.x, p.y, p.vx);
     } else if (taken && p.boost === Boost.Chimney) {
       audio.rescue();
       this.hero.jumped(p, oldTier);
@@ -278,10 +282,9 @@ export class GameScene extends BaseScene {
       if (p.boost !== Boost.Chimney) { audio.points(); this.fx.takeOff(4, p.x, p.y + 0.6, p.vx); }
       this.numbers.showBoost();
     }
-    if (p.hazardFloor !== AIR && p.hazardFloor !== hazardFloor) audio.crack();
+    this.hazardSounds(p, hazard, hazardFloor, hazardTicks + 1);
     if (target >= 0 && hazardTicks + 1 === BOLT_WARN) { this.extras.strike(target); audio.thunder(0.7); }
     if (target >= 0 && hazardTicks + 1 >= BOLT_WARN && p.floor === target && p.hazardFloor === AIR) { audio.stumble(); this.fx.kick(p.x, p.y, p.vx || 1); }
-    if (target < 0 && hazardFloor !== AIR && hazardTicks + 1 === GUST_WARN) audio.beat();
     if (p.wallTicks > wallTicks) {
       audio.bounce(Math.abs(vx) / MOVE.maxSpeed);
       this.hero.bounced();
@@ -336,6 +339,16 @@ export class GameScene extends BaseScene {
     return true;
   }
 
+  /** `hazard`, `floor`: what was at work before this step, `ticks`: its time now. The lightning has its own lines above. */
+  private hazardSounds(p: PlayerState, hazard: number, floor: number, ticks: number): void {
+    const { audio } = this.app, now = hazardNow(p, this.sim.seed);
+    // Frost makes no sound until it is ice.
+    if (p.hazardFloor !== AIR && p.hazardFloor !== floor && now !== Hazard.Frost) audio.crack();
+    if (hazard === Hazard.Frost && ticks === FROST && p.hazardTicks === FROST) audio.crack();
+    if (hazard === Hazard.Gust && ticks === GUST_WARN || hazard === Hazard.Hole && ticks === HOLE_WARN || hazard === Hazard.Meteor && ticks === METEOR_WARN) audio.beat();
+    if (hazard === Hazard.Meteor && now === 0 && ticks > METEOR_WARN && ticks < METEOR_END) { audio.stumble(); this.fx.kick(p.x, p.y + 0.8, p.vx || 1); }
+  }
+
   private remember(): void {
     const { x, y, cameraY } = this.player;
     this.old.x = x;
@@ -371,7 +384,7 @@ export class GameScene extends BaseScene {
       slot.shade.setVisible(!gate).setPosition(x, y).setDisplaySize(3 * unit, 1.5 * unit).setTint(this.look.night).setAlpha(0.55);
     }
 
-    this.extras.draw(p, this.sim.seed, this.toX, this.toY);
+    this.extras.draw(p, this.sim.seed, k, this.toX, this.toY);
     this.ghost.draw(k, this.toX, this.toY);
     this.hints.draw(this.app.tips, this.cameraY, this.toX, this.toY);
     const tier = comboTier(p.comboFloors);
@@ -402,8 +415,8 @@ export class GameScene extends BaseScene {
     if (plat.kind === Kind.Gap) this.path.skip(floor);
     else this.path.draw(floor, floorY(floor), plat.left + moved, plat.right + moved, this.toX, this.toY);
     const way = moves(plat) ? offsetAt(plat, tick + 1) - offsetAt(plat, tick) : 0;
-    this.track.drawPlatform(this.track.platforms[floor % SLOTS]!, floor, plat, moved, way, p.crackFloor, p.crackTicks, this.toX, this.toY);
-    this.extras.platform(floor, plat, moved, p, this.toX, this.toY);
+    this.track.drawPlatform(this.track.platforms[floor % SLOTS]!, floor, plat, moved, way, isFrozen(p, this.sim.seed, floor), p.crackFloor, p.crackTicks, this.toX, this.toY);
+    this.extras.platform(floor, plat, moved, p, this.sim.seed, this.toX, this.toY);
   }
   /** Between the last two steps, like the player who may be standing on it. */
   private movedAt(plat: Platform): number {

@@ -15,7 +15,7 @@ Neonowa gra zręcznościowa na telefon (pionowo, w przeglądarce). Phaser 4, Typ
 - **Klawiatura:** strzałki lub A/D, skok: spacja, strzałka w górę lub W, pauza: Esc.
 
 ## Zasady
-Od 120. piętra platformy jeżdżą, od 160 kruszą się po lądowaniu, od 200 są sprężyny, od 300 lód. Każda strefa do 300. piętra ma własny układ platform i jedno dopalenie (Espresso, Komin, Pióro, Ładunek), a od Dachów także zagrożenie: wyrwy, podmuchy, pioruny. Zagrożenie przeszkadza, ale samo nie kończy gry.
+Od 120. piętra platformy jeżdżą, od 160 kruszą się po lądowaniu, od 200 są sprężyny, od 300 lód. Każda strefa ma własny układ platform i jedno dopalenie (Espresso, Komin, Pióro, Ładunek, Blask, Magnes, Gwiezdny pył), a od Dachów także zagrożenie: wyrwy, podmuchy, pioruny, szron, meteory, czarne dziury. Od 900. piętra co 100 pięter zmienia się układ, dopalenie i zagrożenie. Zagrożenie przeszkadza, ale samo nie kończy gry.
 
 Skok o co najmniej 2 piętra zaczyna combo. Każdy kolejny odnawia pasek czasu (3 s). 10 punktów za nowe piętro, a za combo jego piętra do kwadratu.
 

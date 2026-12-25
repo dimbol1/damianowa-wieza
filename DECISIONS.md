@@ -279,3 +279,11 @@
 - Piorun zabiera połowę czasu, który został, więc sam nie kończy combo. Podmuch 8 j./s², bo przy 6 hamowanie w locie zjadało połowę siły.
 - Nowe dopalenie zastępuje trwające. Komin liczy wysokość od swojej platformy, więc daje 4 piętra także złapany w locie, i nie kończy się nad wyrwą.
 - `MAX_FLASHES` 3 → 2 (życzenie Damiana), dlatego napis „Wieża” na starcie zapala się 0,3 s później.
+
+## v0.6.4: rytm stref, część B (zasady 11)
+- Bez nowych pól stanu: Szron, Meteor i Czarna dziura używają `hazardFloor` i `hazardTicks`. Szron liczy tylko stanie i topnieje po lądowaniu gdzie indziej.
+- Magnes łapie do 0,7 j. od krawędzi, dosuwa stopy na platformę i zatrzymuje bieg na zewnątrz, inaczej gracz od razu by zbiegł.
+- Gwiezdny pył czeka na użycie jak Ładunek. Kolejność w powietrzu: świecąca ściana, skrzydła Smoka, pył. Tuż przed lądowaniem dotknięcie zostaje następnym skokiem.
+- Meteor ostrzega 1,4 s i zeruje tylko prędkość w górę. Czarna dziura działa 2,5 s i 7 j. w górę i w dół. Szeroka platforma i brak ruchu przy wyrwie są teraz sprawdzane testem.
+- Szerokości zwężone o 6%, nie 10%: najwięcej wspinaczek kończy się na platformach 2,5 j., więc ubyło szerokich, a nie przybyło wąskich. Zagrożenia prawie nie zmieniają wyniku bota.
+- Poza czasem Szron jest pierwszy, bo jest najłagodniejszy. Granicę 15% liczę na 300 ziarnach.

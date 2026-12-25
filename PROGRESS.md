@@ -1,21 +1,22 @@
 # Stan prac
 
-**Etapy 0-5** zatwierdzone (v0.5.1, 25.12.2026). **Etap 6 (v0.6.3) zrobiony, czeka na akceptację Damiana. Rytm stref: część A gotowa, część B tylko po jego „rób część B”.** Potem Etap 7, w nowej rozmowie z plikiem `PROMPT_Etap_7.md`.
+**Etapy 0-5** zatwierdzone (v0.5.1, 25.12.2026). **Etap 6 (v0.6.4) zrobiony razem z rytmem stref (części A i B), czeka na akceptację Damiana.** Potem Etap 7, w nowej rozmowie z plikiem `PROMPT_Etap_7.md`.
 
 Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` na `main`). Rekordy Damiana: 654 piętra, combo 632, z umiejętnościami 963 piętra.
 
+## Nowe w v0.6.4: rytm stref, część B (zasady 11)
+- **Zorza:** fala od ściany do ściany, Blask i Szron. **Orbita:** 4 piętra w kolumnie i 5 jadących w jednym takcie, Magnes i Meteor. **Mgławica:** pary i wyrwy, Gwiezdny pył i Czarna dziura. **Poza czasem:** układy bez zmian, setki od 900 biorą kolejno z: Zorzy, Chmur, Burzy, Orbity, Mgławicy, po 5 setkach lista przesuwa się o jedną. Piętra 0-299 bez zmian.
+- Średnia szerokość: Zorza 3,81 → 3,69 j., Orbita 3,57 → 3,09, Mgławica 3,43 → 3,37 (bez wyrw), razem 300-899 3,57 → 3,36 (-6%), od 900 3,28 → 3,23. Mniej niż planowane 10%, bo bot spadał o ponad 15%.
+- Bot, 300 ziaren, mediana zdobytych pięter, przeciętny / dobry: od 0: 144,5 / 414 → 144,5 / 424; od 300: 34 / 157,5 → 29 / 147; od 450: 25 / 141,5 → 29 / 153; od 650: 20 / 96,5 → 19 / 83,5; od 900: 18 / 90 → 18 / 81,5. Na 10 ziarnach od 0: 152 / 411,5 → 152 / 400,5.
+- Pomiar startu z piętra: `play(…, perks, startFloor)` w `tests/bot.ts`. Mediana z 10 ziaren jest tam bezużyteczna (od 900 dobry bot: 150,5 → 44,5 przy średniej 194 → 131), do strojenia brać 300 i więcej.
+- Draw calls w strefach 5-7: najwyżej 20 (Chrome). Nowe zagrożenia nie błyskają.
+- Do oceny na iPhonie: czy Szron i tor Meteoru widać od razu, czy Czarna dziura nie irytuje, czy Magnes nie szarpie postacią, czy da się trafić w dodatkowy skok.
+
 ## Nowe w v0.6.3: rytm stref, część A (zasady 10)
-- **Ulica:** równe szerokości i małe kroki, od 25. piętra Espresso. **Dachy:** 3 blisko, potem duży krok, Komin i Wyrwa. **Ponad chmurami:** lewa-prawa, Pióro i Podmuch. **Burza:** 3 wąskie i szeroka, Ładunek i Piorun. Od 300. piętra bez zmian.
+- **Ulica:** równe szerokości i małe kroki, od 25. piętra Espresso. **Dachy:** 3 blisko, potem duży krok, Komin i Wyrwa. **Ponad chmurami:** lewa-prawa, Pióro i Podmuch. **Burza:** 3 wąskie i szeroka, Ładunek i Piorun. 
 - Platformy 0-299 średnio 4,65 → 4,20 j. (-9,5%). Bot, ziarna 1-10, mediana: przeciętny 164,5 → 152, dobry 328,5 → 411,5.
 - Draw calls w strefach 2-4: najwyżej 21 (Chrome). Błyski: strażnik przepuszcza teraz 2 na sekundę, nie 3.
 - Do oceny na iPhonie: czy wyrwa i znak pioruna są od razu czytelne, czy podmuch nie irytuje, czy ikona dopalenia nie ginie obok pauzy.
-
-## Część B (v0.6.4, nie zaczynać bez zgody)
-- **Zorza:** łagodna fala od ściany do ściany. „Blask”: pasek combo stoi 4 s. „Szron”: platforma zamienia się w lód po 0,6 s stania.
-- **Orbita:** kolumny i ruchome rzędy w jednym takcie. „Magnes”: 6 s łatwiejszego lądowania na krawędzi. „Meteor”: leci po oznaczonej linii i zatrzymuje wznoszenie.
-- **Mgławica:** pary platform i wyrwy. „Gwiezdny pył”: jeden dodatkowy skok w powietrzu. „Czarna dziura”: przyciąga w bok w powietrzu.
-- **Poza czasem:** układy co 100 pięter zostają, każda setka bierze dopalenie i zagrożenie z innej wcześniejszej strefy.
-- Gdzie: układ w `RHYTHMS` (`rhythm.ts`), miejsca w `ZONE_BOOST` i `ZONE_HAZARD` (`events.ts`), liczby w `BOOST` i `HAZARD` (`config.ts`), ikony w `eventArt.ts`, rysowanie w `EventView.ts`, nazwy w `boosts` i `zoneNews`. Zasady wspólne i strojenie jak w części A, platformy tych stref też ok. 10% węższe. Potrzebne nowe zasady 11 i nagrania, na to trzeba zgody.
 
 ## Nowe w v0.6.2
 - **Rzadsze platformy:** odstęp 2,25 zamiast 2, zasady 9. Z miejsca 1 piętro, z pełnego rozpędu 5 (od 99% prędkości), sprężyna 3, Sowa 2, najwyższe combo 9.
@@ -47,7 +48,7 @@ Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` n
 - Na iPhonie tryb cichy wycisza grę. Jest o tym podpowiedź w ustawieniach.
 
 ## Mapa
-- `src/core/`: `config.ts` strojenie, `perks.ts` umiejętności, `powers.ts` postacie, `tower.ts` generator, `rhythm.ts` układy stref 1-4, `events.ts` dopalenia i zagrożenia, `elements.ts`, `movement.ts`, `combo.ts`, `simulation.ts`
+- `src/core/`: `config.ts` strojenie, `perks.ts` umiejętności, `powers.ts` postacie, `tower.ts` generator, `rhythm.ts` układy stref 1-7, `events.ts` dopalenia i zagrożenia, `elements.ts`, `movement.ts`, `combo.ts`, `simulation.ts`
 - `src/meta/`: `save.ts`, `backup.ts`, `missions.ts`, `achievements.ts`, `shop.ts` ceny i wymogi, `progress.ts` rozliczenie gry, `plans.ts` rodzaje gier, `day.ts`, `link.ts`, `tips.ts`, `stats.ts`, `handover.ts` zapis dla gry z ekranu początkowego
 - `src/view/`: `app.ts`, `extras.ts` (misje, sklep, wyzwania), `…Panel.ts` okna menu, `runKeeper.ts`, `frameLog.ts`, `quality.ts`, `updates.ts` nowe wersje, `dialogs.ts` fokus okien
 - `src/view/scenes/`: GameScene, Scenery, Track, Hints, Numbers, EventView (dopalenia i zagrożenia), StartScene, ZoneShow, ZoneGate. `src/view/hero/`: Hero, Ghost, Trail, `showModel.ts` (same liczby) i SkinShow

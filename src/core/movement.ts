@@ -1,6 +1,6 @@
 import { comboTier, countDown, finishCombo, landedOn } from './combo';
-import { BODY, BOOST, CAMERA, COMBO, CRUMBLE, HAZARD, ICE, MOVE, SCROLL, SPRING, STEP_HZ, STEP_S, TOWER, WALL_KICK } from './config';
-import { boostReached, boostTicks, Boost, fallMost, gustAt, hazardStarts, hazardStep } from './events';
+import { BODY, BOOST, CAMERA, COMBO, CRUMBLE, ICE, MOVE, SCROLL, SPRING, STEP_HZ, STEP_S, TOWER, WALL_KICK } from './config';
+import { boostReached, boostTicks, Boost, fallMost, hazardStarts, hazardStep, isCounted, isFrozen, pushAt } from './events';
 import { isGone, Kind, offsetAt } from './elements';
 import { Button } from './input';
 import { comboTicks, PERK, perkLevel, RESCUE_SPEED, wallsLit } from './perks';
@@ -26,17 +26,29 @@ export const runAcceleration = (tier: number): number => MOVE.acceleration + COM
 export const canKick = (p: PlayerState): boolean =>
   p.floor === AIR && p.wallTicks > 0 && p.kicked === 0 && wallsLit(p.perks, p.comboFloors);
 
-/** `tick`: the step after which the platforms are where they are now looked at. */
-function supports(p: PlayerState, seed: number, floor: number, tick: number, x = p.x): boolean {
+/** `tick`: the step after which the platforms are where they are now looked at. `beside`: how far from the edge the feet still count. */
+function supports(p: PlayerState, seed: number, floor: number, tick: number, x = p.x, beside = 0): boolean {
   if (isGone(floor, p.crackFloor, p.crackTicks)) return false;
   const f = platformAt(seed, floor), moved = offsetAt(f, tick);
   if (f.kind === Kind.Gap) return false;
-  return x + BODY.half > f.left + moved && x - BODY.half < f.right + moved;
+  return x + BODY.half + beside > f.left + moved && x - BODY.half - beside < f.right + moved;
+}
+/** How far beside a platform a falling climber is still caught. */
+const reachOf = (p: PlayerState): number => (p.boost === Boost.Magnet ? BOOST.magnetReach : 0);
+/** Whoever was caught beside the platform stands on its edge and does not run off it. */
+function pulledOn(p: PlayerState, seed: number, floor: number, tick: number): void {
+  const f = platformAt(seed, floor), moved = offsetAt(f, tick), hold = BODY.half - BOOST.magnetHold;
+  const x = Math.max(f.left + moved - hold, Math.min(f.right + moved + hold, p.x));
+  if ((p.x - x) * p.vx > 0) p.vx = 0;
+  p.x = Math.max(BODY.half, Math.min(TOWER.width - BODY.half, x));
 }
 
 /** Is there still a beat of the wings for this flight? */
 export const canBeat = (p: PlayerState): boolean =>
   is(p, 'dragon') && p.floor === AIR && p.vy < DRAGON.below && p.power < (p.comboFloors >= DRAGON.twiceFrom ? 2 : 1);
+
+/** Is there a jump from the stardust? Wings and lit walls go first, because they come back. */
+const canDust = (p: PlayerState): boolean => p.boost === Boost.Dust && p.floor === AIR && p.vy < BOOST.dustBelow;
 
 /** Will the feet touch a platform while the press is remembered? Then it was meant for the jump after the landing. */
 function landsSoon(p: PlayerState, seed: number, tick: number): boolean {
@@ -46,7 +58,7 @@ function landsSoon(p: PlayerState, seed: number, tick: number): boolean {
     const before = y;
     y += vy * STEP_S;
     vy = Math.max(-fallMost(p), vy - MOVE.gravity * STEP_S);
-    for (let f = Math.floor(before / TOWER.floorGap); f >= 0 && floorY(f) >= y; f--) if (supports(p, seed, f, tick + i, p.x + p.vx * i * STEP_S)) return true;
+    for (let f = Math.floor(before / TOWER.floorGap); f >= 0 && floorY(f) >= y; f--) if (supports(p, seed, f, tick + i, p.x + p.vx * i * STEP_S, reachOf(p))) return true;
   }
   return false;
 }
@@ -74,7 +86,7 @@ function carried(p: PlayerState, seed: number, tick: number): number {
 function steer(p: PlayerState, seed: number): void {
   let dir = ((p.buttons & Button.Right) !== 0 ? 1 : 0) - ((p.buttons & Button.Left) !== 0 ? 1 : 0);
   const grounded = p.floor !== AIR;
-  const ice = grounded && platformAt(seed, p.floor).kind === Kind.Ice && !is(p, 'golem');
+  const ice = grounded && !is(p, 'golem') && (platformAt(seed, p.floor).kind === Kind.Ice || isFrozen(p, seed, p.floor));
   let brake: number = !grounded ? MOVE.airBrake : ice ? ICE.brake : MOVE.groundBrake;
   if (p.wallTicks > 0) {
     p.wallTicks--;
@@ -118,7 +130,10 @@ function moveUpDown(p: PlayerState, seed: number, tick: number): void {
   if (p.y >= before) return;
   // One-way platforms: only a top edge crossed downwards in this step can catch the feet.
   for (let f = Math.floor(before / TOWER.floorGap); f >= 0 && floorY(f) >= p.y; f--) {
-    if (!supports(p, seed, f, tick + 1)) continue;
+    if (!supports(p, seed, f, tick + 1)) {
+      if (!supports(p, seed, f, tick + 1, p.x, reachOf(p))) continue;
+      pulledOn(p, seed, f, tick + 1);
+    }
     p.y = floorY(f);
     p.vy = 0;
     p.floor = f;
@@ -127,7 +142,8 @@ function moveUpDown(p: PlayerState, seed: number, tick: number): void {
     if (is(p, 'dragon')) p.power = 0;
     // Landing again on a platform that is already breaking does not make it new.
     if (f !== p.crackFloor && platformAt(seed, f).kind === Kind.Crumble && !is(p, 'golem')) { p.crackFloor = f; p.crackTicks = 0; }
-    if (f > p.topFloor) { hazardStarts(p, seed, p.topFloor, f); p.topFloor = f; }
+    hazardStarts(p, seed, p.topFloor, f);
+    p.topFloor = Math.max(p.topFloor, f);
     landedOn(p, f);
     return;
   }
@@ -179,10 +195,10 @@ export function stepPlayer(p: PlayerState, buttons: number, seed: number, tick: 
 
   const before = p.vx;
   if (p.crackFloor !== AIR && ++p.crackTicks >= CRUMBLE.backS * STEP_HZ) { p.crackFloor = AIR; p.crackTicks = 0; }
-  if (p.boost !== 0 && p.boost !== Boost.Charge && --p.boostLeft <= 0) endBoost(p);
+  if (p.boost !== 0 && !isCounted(p.boost) && --p.boostLeft <= 0) endBoost(p);
   steer(p, seed);
-  const wind = p.floor === AIR ? gustAt(p, seed) : 0;
-  if (wind !== 0) p.vx = Math.max(-MOVE.maxSpeed, Math.min(MOVE.maxSpeed, p.vx + wind * HAZARD.gustPush * STEP_S));
+  const wind = pushAt(p, seed);
+  if (wind !== 0) p.vx = Math.max(-MOVE.maxSpeed, Math.min(MOVE.maxSpeed, p.vx + wind * STEP_S));
   let carry = carried(p, seed, tick);
   if (p.buffer > 0 && (p.floor !== AIR || p.coyote > 0)) {
     const charged = p.boost === Boost.Charge ? 1 : 0;
@@ -209,10 +225,14 @@ export function stepPlayer(p: PlayerState, buttons: number, seed: number, tick: 
     p.power++;
     p.buffer = 0;
     if (p.comboTicks > 0) p.comboTicks = comboTicks(p.perks);
+  } else if (p.buffer > 0 && canDust(p) && !landsSoon(p, seed, tick)) {
+    p.vy = BOOST.dustJump;
+    p.buffer = 0;
+    endBoost(p);
   }
   if (p.buffer > 0) p.buffer--;
   if (p.coyote > 0) p.coyote--;
-  countDown(p, tick);
+  if (p.boost !== Boost.Glow) countDown(p, tick);
   moveSideways(p, before, carry);
   moveUpDown(p, seed, tick);
   hazardStep(p, seed);

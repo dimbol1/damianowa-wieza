@@ -128,7 +128,7 @@ describe('elements of the tower', () => {
 
 it('high runs through all elements replay exactly and survive saving at any step', () => {
   const seen = new Set<string>();
-  for (const [seed, start] of [[11, 150], [12, 310], [12, 480], [14, 700], [15, 950], [16, 1120]] as const) {
+  for (const [seed, start] of [[11, 150], [12, 310], [12, 480], [14, 700], [15, 950], [16, 1120], [17, 260], [18, 730]] as const) {
     const a = createSim(seed, [0], start);
     let b = createSim(seed, [0], start);
     for (let i = 0; i < 1500; i++) {

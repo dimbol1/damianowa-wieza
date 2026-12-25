@@ -1,5 +1,5 @@
 /** All gameplay tuning lives here. Units: j. (tower units), seconds. */
-export const RULES_VERSION = 10;
+export const RULES_VERSION = 11;
 export const STEP_HZ = 60;
 export const STEP_S = 1 / STEP_HZ;
 /** Longer gaps pause the game instead of being caught up. */
@@ -121,6 +121,15 @@ export const BOOST = {
   featherFall: 9,
   /** Charge: so many jumps as if the combo stood one threshold higher. */
   chargeJumps: 3,
+  /** Glow: seconds in which the combo bar stands still. */
+  glowS: 4,
+  /** Magnet: seconds, how far beside a platform the feet are still caught, and how much of them then stands on it, tower units. */
+  magnetS: 6,
+  magnetReach: 0.7,
+  magnetHold: 0.2,
+  /** Stardust: upward speed of one more jump in the air, j./s, only while the climber rises slower than `dustBelow`. */
+  dustJump: 20,
+  dustBelow: 12,
   /** Half of the width in which it is touched, and its height above the platform, tower units. */
   half: 0.5,
   height: 1.2,
@@ -138,13 +147,36 @@ export const HAZARD = {
   boltWarnS: 1.2,
   boltS: 0.25,
   boltKeeps: 0.5,
+  /** Frost: standing so long on a marked platform turns it into ice, until somebody lands elsewhere. */
+  frostS: 0.6,
+  /** Meteor: warning, flight from wall to wall, its size, and where its line starts and ends, floors above its own. */
+  meteorWarnS: 1.4,
+  meteorS: 0.7,
+  meteorHalf: 0.6,
+  meteorFrom: 5.5,
+  meteorTo: 2.5,
+  /** Black hole: warning, pull, its push in the air, j./s², how far it is from the middle, how many floors above its own, and how far up and down it reaches. */
+  holeWarnS: 1.2,
+  holeS: 2.5,
+  holePull: 9,
+  holeOff: 3,
+  holeUp: 4,
+  holeReach: 7,
   /** Floors from one to the next: at least, and up to so many more. */
   gustEvery: 11,
   gustMore: 6,
   boltEvery: 8,
   boltMore: 6,
+  frostEvery: 6,
+  frostMore: 4,
+  meteorEvery: 10,
+  meteorMore: 5,
+  holeEvery: 11,
+  holeMore: 6,
   /** Share of the groups of three platforms on the roofs that miss their middle one. */
   gapShare: 0.35,
+  /** The same for the pairs of the nebula: how many of them have a missing floor behind them. */
+  pairGapShare: 0.2,
   /** The platform before a missing one is at least so wide. */
   gapBefore: 5,
 } as const;

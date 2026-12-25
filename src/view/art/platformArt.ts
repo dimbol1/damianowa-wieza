@@ -203,6 +203,7 @@ export interface PlatformParts { shade: Image; solid: Image[]; marks: Image[]; n
 /** One platform on the screen. */
 export class PlatformView {
   floor = -1;
+  frozen = false;
   zone = 0;
   private wide = 1;
   private gate = false;
@@ -216,20 +217,21 @@ export class PlatformView {
 
   hide(): void { for (const i of this.all) i.setVisible(false); }
 
-  dress(floor: number, p: Platform, zone: number, gate: boolean): void {
+  dress(floor: number, p: Platform, zone: number, gate: boolean, frozen = false): void {
     const { solid, marks, neon, wheels, rail, stops } = this.parts, { u } = this, width = p.right - p.left;
     this.hide();
     this.floor = floor;
     this.zone = zone;
     this.wide = width;
     this.gate = gate;
-    this.kind = p.kind;
+    this.frozen = frozen;
+    this.kind = frozen ? Kind.Ice : p.kind;
     this.moving = moves(p);
     const shallow = gate && width === TOWER.width, swap = floor >= HALFWAY[zone]! ? 1 : 0;
     const size = (i: Image, name: string) => { i.setFrame(cut(name, width, shallow)); i.setRotation(0).setAlpha(1).setDisplaySize((width / 2 + GLOW) * u, i.frame.height); };
     for (const i of solid) size(i, `platform-${zone}`);
     for (const i of neon) size(i, `neon-${zone}-${swap}`);
-    if (p.kind) for (const i of marks) size(i, `mark-${p.kind}`);
+    if (this.kind) for (const i of marks) size(i, `mark-${this.kind}`);
     if (!this.moving) return;
     rail.setDisplaySize((width + p.hi - p.lo) * u, 0.12 * u).setAlpha(0.5);
     for (const s of stops) s.setAlpha(0.7);

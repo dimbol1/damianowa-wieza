@@ -15,10 +15,12 @@ const WAVE = {
 const WIDTH = {
   narrowest: 2.5,
   widest: 7,
+  /** Beyond time the widest ones were cut, not the narrow ones: that is where climbs end. */
+  usual: 3.5,
   /** Average width at the bottom, what height takes away, what the end of a wave takes away. */
-  start: 6.5,
+  start: 6.3,
   height: 3.5,
-  wave: 1.5,
+  wave: 1,
 } as const;
 /** How far the middle may move from one floor to the next: at the bottom, and added by height. */
 const SHIFT = { start: 3, height: 3.5 } as const;
@@ -62,7 +64,7 @@ function buildWave(seed: number, start: number, end: number): Wave {
     const hard = (start + i) / (start + i + HARD_HALF);
     const average = WIDTH.start - WIDTH.height * hard - (WIDTH.wave * i) / WAVE.length;
     const varied = average + (rng.int(5) - 2) * GRID;
-    const width = i < breath ? WIDTH.widest : toGrid(Math.max(WIDTH.narrowest, Math.min(WIDTH.widest, varied)));
+    const width = i < breath ? WIDTH.widest : toGrid(Math.max(WIDTH.narrowest, Math.min(WIDTH.usual, varied)));
     const shift = SHIFT.start + SHIFT.height * hard;
     let min = 0, max = TOWER.width - width;
     if (middle >= 0) {

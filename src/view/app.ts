@@ -29,7 +29,7 @@ import { Session, type Phase } from './session';
 import { Ui } from './ui';
 import { goOffline, Updates } from './updates';
 
-const VERSION = 'v0.6.3 · Etap 6';
+const VERSION = 'v0.6.4 · Etap 6';
 const KEEP_RUN_MS = 5000;
 /** Longer than this, a frame is visibly late. */
 const LATE_MS = 25;

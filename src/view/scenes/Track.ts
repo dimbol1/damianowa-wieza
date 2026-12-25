@@ -168,10 +168,10 @@ export class Track {
     this.light = mixed(main, accent, 0.4);
   }
 
-  /** `moved`: where a moving platform is now, `way`: where it is going. `crackFloor`, `crackTicks`: the one breaking under the player. */
-  drawPlatform(view: PlatformView, floor: number, p: Platform, moved: number, way: number, crackFloor: number, crackTicks: number, toX: (x: number) => number, toY: (y: number) => number): void {
+  /** `moved`: where a moving platform is now, `way`: where it is going, `frozen`: the frost made it ice. `crackFloor`, `crackTicks`: the one breaking under the player. */
+  drawPlatform(view: PlatformView, floor: number, p: Platform, moved: number, way: number, frozen: boolean, crackFloor: number, crackTicks: number, toX: (x: number) => number, toY: (y: number) => number): void {
     const y = toY(floorY(floor)), i = floor % this.slots, left = p.left + moved, right = p.right + moved;
-    if (view.floor !== floor) view.dress(floor, p, zoneIndex(floor), floor > 0 && ZONES.includes(floor as never));
+    if (view.floor !== floor || view.frozen !== frozen) view.dress(floor, p, zoneIndex(floor), floor > 0 && ZONES.includes(floor as never), frozen);
     view.tone(this.night, this.tubeTint, this.light);
     const flare = this.touchedFloor[i] === floor ? 1 - this.touched[i]! / FLARE_STEPS : 0;
     if (this.cracked === floor && crackFloor !== floor) { view.whole(); this.cracked = -1; }

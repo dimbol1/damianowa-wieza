@@ -10,6 +10,8 @@ import { play } from './bot';
 
 const { Left, Right, Jump } = Button;
 const TOWERS = 1000, FLOORS = 1000;
+/** So many of them go on through all layouts beyond time. */
+const HIGH_TOWERS = 150, HIGH_FLOORS = 1400;
 
 const list = (seed: number, from = 0, count = 300) => Array.from({ length: count }, (_, f) => platformAt(seed, from + f));
 
@@ -70,7 +72,7 @@ describe('generator', () => {
     expect(list(6)).not.toEqual(up);
   });
 
-  it(`every next floor can be reached in ${TOWERS} towers of ${FLOORS} floors`, () => {
+  it(`every next floor can be reached in ${TOWERS} towers of ${FLOORS} floors, and in ${HIGH_TOWERS} up to ${HIGH_FLOORS}`, () => {
     // Only the shapes of two neighbouring floors matter, so every different pair is played once.
     // Moving ones start at one of many moments, so there the shape counts and the moment is taken as it comes.
     const checked = new Set<number>(), special = new Set<number>();
@@ -78,7 +80,7 @@ describe('generator', () => {
     for (let n = 0; n < TOWERS; n++) {
       const seed = Math.imul(n + 1, 0x9e3779b1) >>> 0;
       let prev = platformAt(seed, 0), last = 0;
-      for (let f = 1; f <= FLOORS; f++) {
+      for (let f = 1; f <= (n < HIGH_TOWERS ? HIGH_FLOORS : FLOORS); f++) {
         const next = platformAt(seed, f);
         if (next.left < 0 || next.right > TOWER.width || next.right - next.left < 2.5) throw new Error(`bad floor ${seed}/${f}`);
         if (f < ELEMENTS_FROM && ((next.kind && next.kind !== Kind.Gap) || moves(next))) throw new Error(`element too low ${seed}/${f}`);
@@ -86,6 +88,7 @@ describe('generator', () => {
         if (next.kind === Kind.Gap) {
           if (last !== f - 1) throw new Error(`two gaps in a row ${seed}/${f}`);
           if (prev.right - prev.left < HAZARD.gapBefore) throw new Error(`narrow before a gap ${seed}/${f}`);
+          for (const near of [prev, platformAt(seed, f + 1)]) if (moves(near) || near.kind === Kind.Crumble) throw new Error(`restless beside a gap ${seed}/${f}`);
           continue;
         }
         // A floor from wall to wall is near everything.
@@ -117,7 +120,8 @@ describe('generator', () => {
     };
     expect(average(26, 50)).toBeGreaterThan(average(326, 350) + 1);
     expect(average(326, 350)).toBeGreaterThan(average(926, 950));
-    expect(average(326, 334)).toBeGreaterThan(average(342, 350) + 0.5);
+    // Zones with a rhythm keep it. Only beyond time a wave gets narrower towards its end.
+    expect(average(926, 934)).toBeGreaterThan(average(942, 950) + 0.1);
     for (const zone of ZONES) {
       expect(platformAt(3, zone)).toEqual(still(0, TOWER.width));
       if (zone > 0) expect(average(zone + 1, zone + 6)).toBe(7);
