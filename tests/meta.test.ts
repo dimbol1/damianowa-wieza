@@ -21,6 +21,7 @@ import { Ghost } from '../src/view/hero/Ghost';
 import { RunKeeper } from '../src/view/runKeeper';
 import { play } from './bot';
 import { GOLDEN } from './golden';
+import { RUNS_V061, SAVE_V061, SPARKS_V061 } from './saveV061';
 
 function memory(start: Record<string, string> = {}) {
   const data = new Map(Object.entries(start));
@@ -73,7 +74,7 @@ describe('missions', () => {
       expect(parseMissions(bad as never)).toEqual(freshMissions());
   });
   it('the numbers come from the run itself and are the same after an interruption', () => {
-    const r = GOLDEN[3]!, full = statsOf({ ...r, rules: 8, result: result(0) });
+    const r = GOLDEN[3]!, full = statsOf({ ...r, rules: 9, result: result(0) });
     expect(full.jumps).toBeGreaterThan(40);
     expect(full.high).toBeGreaterThanOrEqual(5);
     expect(full.high).toBeLessThanOrEqual(10);
@@ -227,6 +228,28 @@ describe('save', () => {
     expect(loadSave(store, 'pl')).toEqual(save);
     expect(store().getItem(OLD_KEY)).toBe(V1);
   });
+  it('a save of v0.6.1 keeps records, sparks, missions and purchases; only runs with the old rules go', async () => {
+    const old = JSON.parse(SAVE_V061), store = memory({ 'damianowa-wieza': SAVE_V061, 'damianowa-wieza-ranking': RUNS_V061 }), save = loadSave(store, 'pl');
+    expect([old.daily.replay.rules, old.duel.replay.rules, JSON.parse(RUNS_V061).length]).toEqual([8, 8, 3]);
+    // Everything but the two ghosts is exactly as it was.
+    const kept = { ...old, daily: { ...old.daily, replay: null }, duel: { ...old.duel, replay: null } };
+    expect(save).toEqual(kept);
+    expect(sparks(save)).toBe(SPARKS_V061);
+    const board = new LocalLeaderboard(store);
+    expect(await board.top(10)).toEqual([]);
+    writeSave(store, save);
+    expect(loadSave(store, 'pl')).toEqual(kept);
+    // The same through a backup file made by v0.6.1.
+    const file = JSON.stringify({ game: 'damianowa-wieza', version: 1, save: old, runs: JSON.parse(RUNS_V061) });
+    const moved = (await importBackup(file, freshSave('pl'), board))!;
+    expect(moved).toEqual(kept);
+    expect(sparks(moved)).toBe(SPARKS_V061);
+    // The next climb adds to it.
+    const replay = record(4, 900);
+    settleRun(save, climbPlan(0), replay, statsOf(replay));
+    expect(save).toMatchObject({ records: old.records, boosted: old.boosted, total: old.total + replay.result.score });
+    expect(await board.submit({ at: 1, replay })).toBe(1);
+  });
   it('comes back as it was written, and nonsense is left out field by field', () => {
     const save = parseSave(V1, 'pl');
     buy(save, { kind: 'skin', id: 'cat' });
@@ -336,7 +359,7 @@ describe('challenge link', () => {
   it('brings the tower and the points over', () => {
     for (const c of [{ seed: 0, target: 0 }, { seed: 4294967295, target: 412345 }, { seed: 12345, target: 999999999 }]) {
       const link = challengeLink(`${page}#old`, c);
-      expect(link.startsWith(`${page}#wyzwanie=8-`)).toBe(true);
+      expect(link.startsWith(`${page}#wyzwanie=9-`)).toBe(true);
       expect(readChallenge(hash(link))).toEqual({ ok: true, challenge: c });
     }
     expect(readChallenge('')).toBeNull();
@@ -345,13 +368,13 @@ describe('challenge link', () => {
   it('says so when it is damaged, cut or made up', () => {
     const good = hash(challengeLink(page, { seed: 987654321, target: 5000 }));
     for (let i = 1; i < 9; i++) expect(readChallenge(good.slice(0, -i))).toEqual({ ok: false, why: 'damaged' });
-    for (const bad of ['#wyzwanie', '#wyzwanie=', '#wyzwanie=<script>', `${good}x`, good.replace('=8-', '=8-1'), `#wyzwanie=${'9'.repeat(5000)}`, '#wyzwanie=8-zzzzzzz-1-0', '#wyzwanie=8--1-5-a'])
+    for (const bad of ['#wyzwanie', '#wyzwanie=', '#wyzwanie=<script>', `${good}x`, good.replace('=9-', '=9-1'), `#wyzwanie=${'9'.repeat(5000)}`, '#wyzwanie=9-zzzzzzz-1-0', '#wyzwanie=9--1-5-a'])
       expect(readChallenge(bad)).toEqual({ ok: false, why: 'damaged' });
   });
   it('another version of the rules has its own message', () => {
-    // A link that a game with the rules 7 would have made: the same shape, a right check.
+    // A link that a game with older rules would have made: the same shape, a right check.
     const check = (t: string) => { let h = 0x811c9dc5; for (const ch of t) h = Math.imul(h ^ ch.charCodeAt(0), 0x01000193) >>> 0; return (h % 1679616).toString(36); };
-    for (const rules of [7, 9]) expect(readChallenge(`#wyzwanie=${rules}-abc-1x-${check(`${rules}-abc-1x`)}`)).toEqual({ ok: false, why: 'rules' });
+    for (const rules of [7, 8]) expect(readChallenge(`#wyzwanie=${rules}-abc-1x-${check(`${rules}-abc-1x`)}`)).toEqual({ ok: false, why: 'rules' });
   });
 });
 

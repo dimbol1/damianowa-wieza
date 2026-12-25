@@ -4,14 +4,16 @@ import { TRACKS } from './trackColours';
 import { tube } from './tube';
 
 /** One piece of the side of the tower. Every zone starts at a multiple of this height. */
-export const PIECE = 4;
+export const PIECE = 4.5;
+/** The pictures below are drawn this high and stretched to a piece. */
+const DRAWN = 4;
 /** The pillars stand outside the track, so they never take any room from it. */
 export const PILLAR = 0.95;
 /** Space around the tubes for their glow. */
 export const PILLAR_GLOW = 0.3;
 
 const rgb = (color: string): string => [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16)).join(',');
-const W = PILLAR, H = PIECE;
+const W = PILLAR, H = DRAWN;
 
 /** Left pillar, tower units: x = PILLAR is the wall of the track, y grows down. Lines that leave a piece meet in the next one. */
 interface Pillar { solid: (c: Ctx, light: string, deep: string) => void; neon: (c: Ctx, u: number, a: string, b: string) => void }
@@ -60,7 +62,7 @@ const PILLARS: readonly Pillar[] = [
 export function pillarDrawings(u: number): Drawing[] {
   return PILLARS.map((p, i) => ({ name: `pillar-${i}`, width: PILLAR * u, height: PIECE * u, inset: 0, draw: (c) => {
     const { light, deep } = TRACKS[i]!;
-    c.scale(u, u);
+    c.scale(u, (u * PIECE) / DRAWN);
     c.fillStyle = gradient(c, 0, 0, W, 0, [[0, 'rgba(8,4,20,.25)'], [1, deep]]);
     // Above the city the view goes on behind the pillars.
     c.globalAlpha = i < 2 ? 0.7 : 0.34;
@@ -72,7 +74,7 @@ export function pillarDrawings(u: number): Drawing[] {
 export function pillarNeon(u: number): Drawing[] {
   return PILLARS.map((p, i) => ({ name: `pillar-neon-${i}`, width: (PILLAR + 2 * PILLAR_GLOW) * u, height: PIECE * u, draw: (c) => {
     const { a, b } = TRACKS[i]!;
-    c.scale(u, u);
+    c.scale(u, (u * PIECE) / DRAWN);
     // The glow of a line that crosses an edge goes on in the next piece.
     for (const dy of [-H, 0, H]) { c.save(); c.translate(PILLAR_GLOW, dy); p.neon(c, u, a, b); c.restore(); }
   } }));
@@ -87,7 +89,7 @@ export function drawGlass(c: Ctx, w: number, h: number, u: number, zone: number)
   c.fillStyle = `rgba(12,6,28,${city ? 0.2 : 0.05})`;
   c.fillRect(0, 0, w, h);
   for (const [x0, x1] of [[0, side], [w, w - side]] as const) { c.fillStyle = gradient(c, x0, 0, x1, 0, [[0, `rgba(${rgb(a)},.13)`], [1, `rgba(${rgb(a)},0)`]]); c.fillRect(Math.min(x0, x1), 0, side, h); }
-  const quiet = `rgba(${rgb(a)},.06)`, t = 0.07 * u;
-  if (zone === 0) for (let r = 0; r < 4; r++) { c.fillStyle = quiet; c.fillRect(0, r * u, w, t * 0.7); for (let x = (r % 2) * u; x < w; x += 2 * u) c.fillRect(x, r * u, t * 0.7, u); }
+  const quiet = `rgba(${rgb(a)},.06)`, t = 0.07 * u, row = h / 4;
+  if (zone === 0) for (let r = 0; r < 4; r++) { c.fillStyle = quiet; c.fillRect(0, r * row, w, t * 0.7); for (let x = (r % 2) * u; x < w; x += 2 * u) c.fillRect(x, r * row, t * 0.7, row); }
   if (zone === 1) for (let i = 0; i < 2; i++) { line(c, t, quiet, (i * w) / 2, 0, ((i + 1) * w) / 2, h); line(c, t, quiet, ((i + 1) * w) / 2, 0, (i * w) / 2, h); }
 }

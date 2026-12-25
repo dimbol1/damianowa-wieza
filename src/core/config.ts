@@ -1,11 +1,11 @@
 /** All gameplay tuning lives here. Units: j. (tower units), seconds. */
-export const RULES_VERSION = 8;
+export const RULES_VERSION = 9;
 export const STEP_HZ = 60;
 export const STEP_S = 1 / STEP_HZ;
 /** Longer gaps pause the game instead of being caught up. */
 export const MAX_GAP_MS = 250;
 
-export const TOWER = { width: 10, floorGap: 2 } as const;
+export const TOWER = { width: 10, floorGap: 2.25 } as const;
 
 /** Collision box of a player. The position is the middle of the feet. */
 export const BODY = { half: 0.35, height: 1.25 } as const;
@@ -22,7 +22,7 @@ export const MOVE = {
   airTurn: 30,
   gravity: 40,
   maxFall: 36,
-  /** Five floors need 88% of the top speed, six are out of reach. */
+  /** Five floors need 99% of the top speed, six are out of reach. */
   jumpBase: 14,
   jumpPerSpeed: 1.35,
   wallKeep: 0.9,
@@ -103,7 +103,7 @@ export const CRUMBLE = {
 
 export const SPRING = {
   /** Added to the take-off speed: from a standstill 3 floors instead of 1. */
-  add: 9,
+  add: 9.5,
   /** No jump is ever faster than a full run in the longest combo, so the picture always has room for it. */
   most: 41.2,
 } as const;

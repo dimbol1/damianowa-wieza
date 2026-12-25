@@ -114,7 +114,7 @@ export const en: Texts = {
   perkText: {
     combo: ['Combo bar longer by 0.4 s', 'Combo bar longer by 0.8 s', 'Combo bar longer by 1.2 s'],
     run: ['Run-up on a platform 17% quicker', 'Run-up on a platform 33% quicker', 'Run-up on a platform 50% quicker'],
-    jump: ['A jump of 5 floors from 83% speed (usually 88%)', 'A jump of 5 floors from 78% speed', 'A jump of 5 floors from 73% speed'],
+    jump: ['A jump of 5 floors from 94% speed (usually 99%)', 'A jump of 5 floors from 89% speed', 'A jump of 5 floors from 84% speed'],
     wall: ['Walls kick from combo 6 (usually 10)', 'Walls kick from combo 2', 'Walls always kick'],
     rescue: ['Throws you back up after a fall, once in a run', 'Rescues twice in a run', 'Rescues 3 times in a run'],
   },

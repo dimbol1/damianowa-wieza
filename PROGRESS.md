@@ -1,8 +1,13 @@
 # Stan prac
 
-**Etapy 0-5** zatwierdzone (v0.5.1, 25.12.2026). **Etap 6 (v0.6.1) zrobiony, czeka na akceptację Damiana.** Potem Etap 7, w nowej rozmowie z plikiem `PROMPT_Etap_7.md`.
+**Etapy 0-5** zatwierdzone (v0.5.1, 25.12.2026). **Etap 6 (v0.6.2) zrobiony, czeka na akceptację Damiana.** Potem Etap 7, w nowej rozmowie z plikiem `PROMPT_Etap_7.md`.
 
 Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` na `main`). Rekordy Damiana: 654 piętra, combo 632, z umiejętnościami 963 piętra.
+
+## Nowe w v0.6.2
+- **Rzadsze platformy:** odstęp 2,25 zamiast 2, zasady 9. Z miejsca 1 piętro, z pełnego rozpędu 5 (od 99% prędkości), sprężyna 3, Sowa 2, najwyższe combo 9.
+- Bot, mediana pięter: przeciętny 186 → 164, dobry 457 → 311. Stare powtórki, duchy, linki i lista wspinaczek odpadły, postęp gracza został.
+- Do oceny na iPhonie: czy skok o 5 pięter nie jest za trudny i czy po odbiciu od ściany 4 piętra wystarczają.
 
 ## Nowe w v0.6.0
 - **4 postacie** malowane, nie neonowe, każda z 3 własnymi umiejętnościami: Papierowy Żuraw 1500 ✦, Omszały Golem 3500, Zegarowa Sowa 7500, Smok Wawelski 15 000. Wymogi: strefa, combo, suma punktów (`HERO_TERMS` w `shop.ts`).
@@ -15,7 +20,7 @@ Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` n
 - Wspinaczka bota, 3300 klatek: draw calls najwyżej 28 (limit 50), tekstury 78 MB na wysokiej i 23 MB na niskiej (limit 100), praca JS: mediana 0,4-0,8 ms, 95% poniżej 2,5 ms. Postacie kosztują tyle co skórki.
 - Cała gra: 2,7 MB, kod po kompresji 0,5 MB. Błyski: najwyżej 2 na sekundę.
 - Offline sprawdzony w Chrome: start bez sieci, aktualizacja czeka do końca gry, niepełna publikacja odrzucona.
-- Gra bez umiejętności jest bit w bit taka jak wcześniej (`tests/golden.ts` bez zmian, zasady 8).
+- W v0.6.0 i v0.6.1 gra bez umiejętności była bit w bit taka jak wcześniej (zasady 8).
 
 ## Niesprawdzone (tylko telefon)
 - Tryb samolotowy, automatyczne przeniesienie zapisu i 120 Hz w grze z ekranu początkowego (według zgłoszeń WebKit działa od iOS 26 po wyłączeniu flagi).
@@ -38,4 +43,4 @@ Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` n
 - `offline/`: `sw.js` i wtyczka, która wpisuje listę plików. `tools/icon.html`: ikona
 
 ## Zrzuty ekranu bez telefonu
-Playwright poza projektem, flagi `--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist`, user agent iPhone'a. Podmień `performance.now` i `requestAnimationFrame` na ręczny zegar 1/60 s, WebGL twórz z `preserveDrawingBuffer`, a `drawElements` i `drawArrays` przepuszczaj tylko w klatce do zrzutu (potem `readPixels`). W locie dopisz `window.app=` do `src/main.ts`, wejścia bota (`play` z `tests/bot.ts`) podawaj przez `app.input.sample` według `sim.tick`. Niebo rysuje się do osobnej tekstury, więc `drawElements` przepuszczaj też wtedy, gdy ustawiony jest framebuffer. Całą wspinaczkę daje nagranie `play(463, dobry bot)`: 1480 pięter.
+Playwright poza projektem, flagi `--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist`, user agent iPhone'a. Podmień `performance.now` i `requestAnimationFrame` na ręczny zegar 1/60 s, WebGL twórz z `preserveDrawingBuffer`, a `drawElements` i `drawArrays` przepuszczaj tylko w klatce do zrzutu (potem `readPixels`). W locie dopisz `window.app=` do `src/main.ts`, wejścia bota (`play` z `tests/bot.ts`) podawaj przez `app.input.sample` według `sim.tick`. Niebo rysuje się do osobnej tekstury, więc `drawElements` przepuszczaj też wtedy, gdy ustawiony jest framebuffer. Wspinaczkę do 374. piętra daje pierwsze nagranie z `tests/golden.ts`.

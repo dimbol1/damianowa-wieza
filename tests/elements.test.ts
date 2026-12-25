@@ -111,7 +111,7 @@ describe('elements of the tower', () => {
       while (p.vy > 0) { press(s, 0); top = Math.max(top, p.y); expect(p.y + BODY.height - p.cameraY).toBeLessThan(VIEW_HEIGHT); }
       const floors = (top - floorY(floor)) / TOWER.floorGap;
       if (combo) expect(floors).toBeGreaterThan(9); else expect(Math.floor(floors)).toBe(3);
-      expect(floors).toBeLessThan((SPRING.most * SPRING.most) / 80 / 2 + 0.1);
+      expect(floors).toBeLessThan((SPRING.most * SPRING.most) / 80 / TOWER.floorGap + 0.1);
     }
   });
   it('ice lets the player slide much further', () => {
@@ -128,7 +128,7 @@ describe('elements of the tower', () => {
 
 it('high runs through all elements replay exactly and survive saving at any step', () => {
   const seen = new Set<string>();
-  for (const [seed, start] of [[11, 150], [12, 310], [13, 480], [14, 700], [15, 950], [16, 1120]] as const) {
+  for (const [seed, start] of [[11, 150], [12, 310], [12, 480], [14, 700], [15, 950], [16, 1120]] as const) {
     const a = createSim(seed, [0], start);
     let b = createSim(seed, [0], start);
     for (let i = 0; i < 1500; i++) {

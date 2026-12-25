@@ -36,7 +36,7 @@ describe('running', () => {
     expect(p.vx).toBe(MOVE.maxSpeed);
   });
   it('brakes on the ground, brakes harder against the direction, keeps momentum in the air', () => {
-    const coast = start({ vx: 6, x: 2 }), turn = start({ vx: 6, x: 2 }), air = start({ vx: 6, x: 2, y: 9, floor: AIR });
+    const coast = start({ vx: 6, x: 2 }), turn = start({ vx: 6, x: 2 }), air = start({ vx: 6, x: 2, y: 10, floor: AIR });
     for (const s of [coast, air]) s.step(0, 10);
     turn.step(Left, 10);
     expect(coast.p.vx).toBeCloseTo(6 - MOVE.groundBrake / 6, 5);
@@ -54,10 +54,10 @@ describe('jumping', () => {
       expect(Math.abs(apex(vx) - (v * v) / (2 * MOVE.gravity))).toBeLessThan(0.003);
     }
   });
-  it('gives 1 floor from a standstill, 5 at 90% of the top speed, never 6', () => {
+  it('gives 1 floor from a standstill, 5 at the top speed, never 6', () => {
     const floors = (share: number) => Math.floor(jumpSpeed(MOVE.maxSpeed * share) ** 2 / (2 * MOVE.gravity) / TOWER.floorGap);
-    expect([0, 0.3, 0.55, 0.75, 0.9, 1].map(floors)).toEqual([1, 2, 3, 4, 5, 5]);
-    expect(floors(0.85)).toBe(4);
+    expect([0, 0.35, 0.6, 0.8, 0.99, 1].map(floors)).toEqual([1, 2, 3, 4, 5, 5]);
+    expect(floors(0.95)).toBe(4);
   });
   it('one press is one jump, also when held', () => {
     const { p, step } = start();
@@ -150,7 +150,7 @@ describe('camera and falling', () => {
 describe('climbing', () => {
   it('a longer combo lifts a running player higher, but not a standing one', () => {
     const floors = (vx: number, tier: number) => Math.floor(jumpSpeed(vx, tier) ** 2 / (2 * MOVE.gravity) / TOWER.floorGap);
-    expect([0, 1, 2, 3, 4, 5, 6, 7, 8].map((t) => floors(MOVE.maxSpeed, t))).toEqual([5, 6, 6, 7, 7, 7, 8, 9, 10]);
+    expect([0, 1, 2, 3, 4, 5, 6, 7, 8].map((t) => floors(MOVE.maxSpeed, t))).toEqual([5, 5, 5, 6, 6, 7, 7, 8, 9]);
     expect(jumpSpeed(0, 8)).toBe(jumpSpeed(0));
   });
   it('a longer combo shortens the run-up on a platform, but changes nothing in the air', () => {
@@ -163,7 +163,7 @@ describe('climbing', () => {
     expect(ground[0]).toBeCloseTo(3, 5);
     expect(ground[8]).toBeCloseTo(6, 5);
     for (let i = 1; i < ground.length; i++) expect(ground[i]).toBeGreaterThan(ground[i - 1]!);
-    expect(speedAfter({ comboFloors: 200, floor: AIR, y: 9.9 })).toBeCloseTo(3, 5);
+    expect(speedAfter({ comboFloors: 200, floor: AIR, y: 11.1 })).toBeCloseTo(3, 5);
   });
   describe('kick off the wall', () => {
     const atWall = { x: TOWER.width - BODY.half - 0.05, y: 21, vx: 10, vy: -3, floor: AIR, cameraY: 10, lastFloor: 5 };

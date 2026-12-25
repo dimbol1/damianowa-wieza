@@ -33,6 +33,6 @@ it('ignores damaged data and missing storage', () => {
 it('a run interrupted in v0.4.1 goes on: it knew no abilities and no plans', () => {
   const { store, data } = memory(), sim = createSim(5, [0], 120);
   const players = sim.players.map((p) => { const old: Record<string, number> = { ...p }; delete old.perks; delete old.rescues; return old; });
-  data.set('damianowa-wieza-run', JSON.stringify({ rules: 8, at: 1000, sim: { ...sim, players }, startFloor: 120, inputs: '' }));
+  data.set('damianowa-wieza-run', JSON.stringify({ rules: 9, at: 1000, sim: { ...sim, players }, startFloor: 120, inputs: '' }));
   expect(restoreRun(store, 2000)).toEqual({ sim, plan: trainingPlan(120), inputs: '' });
 });

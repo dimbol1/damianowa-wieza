@@ -14,7 +14,7 @@ function run(sim: SimState, buttons: number, steps: number): void {
 }
 
 describe('abilities', () => {
-  it('a run without them is bit for bit the same as in v0.4.1', () => {
+  it('a run without them is bit for bit the same as recorded with these rules', () => {
     for (const { seed, ticks, floor, sum, inputs } of GOLDEN) {
       const sim = createSim(seed, [0]), input = new ReplayInput(inputs);
       while (sim.tick < ticks) stepSim(sim, [input.sample(sim.tick, 0)]);

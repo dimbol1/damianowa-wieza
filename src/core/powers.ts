@@ -26,7 +26,7 @@ export const GOLEM = { wallKeep: 1 } as const;
 
 export const OWL = {
   /** Slowest take-off, j./s: from a standstill 2 floors. */
-  jump: 18.4,
+  jump: 19.2,
   /** Floors until the clock can turn back the next fall. */
   every: 150,
   /** The platform he comes back to lies at least so high above the lower edge of the view. */

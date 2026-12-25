@@ -112,7 +112,7 @@ export const pl = {
   perkText: {
     combo: ['Pasek combo dłuższy o 0,4 s', 'Pasek combo dłuższy o 0,8 s', 'Pasek combo dłuższy o 1,2 s'],
     run: ['Rozbieg na platformie szybszy o 17%', 'Rozbieg na platformie szybszy o 33%', 'Rozbieg na platformie szybszy o 50%'],
-    jump: ['Skok o 5 pięter już od 83% rozpędu (zwykle 88%)', 'Skok o 5 pięter już od 78% rozpędu', 'Skok o 5 pięter już od 73% rozpędu'],
+    jump: ['Skok o 5 pięter już od 94% rozpędu (zwykle 99%)', 'Skok o 5 pięter już od 89% rozpędu', 'Skok o 5 pięter już od 84% rozpędu'],
     wall: ['Ściany wybijają od combo 6 (zwykle 10)', 'Ściany wybijają od combo 2', 'Ściany wybijają zawsze'],
     rescue: ['Po spadnięciu wyrzuca Cię w górę, 1 raz w grze', 'Ratuje 2 razy w grze', 'Ratuje 3 razy w grze'],
   },

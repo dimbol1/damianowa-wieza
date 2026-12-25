@@ -264,3 +264,10 @@
 **Płynność:** pomiar Damiana (69 i 92 spóźnione na 1000) przy 358 klatkach ma niepewność ok. 16, więc nie dowodzi winy gry. Kodu klatki nie zmieniono. Wiersz panelu jest krótszy.
 
 **Odblokowanie do testów (v0.6.1):** działa na kopii zapisu, której gra nigdy nie zapisuje (`trialSave` w `shop.ts`), a wspinaczki są w trybie `training`. Rekordy, Iskry, misje i posiadane rzeczy zostają bez zmian. Zamknięcie panelu kończy test. Drugi stan, „same postacie”, pozwala ocenić postać bez kupionych umiejętności.
+
+## v0.6.2: rzadsze platformy (zasady 9)
+- Odstęp pięter 2 → **2,25** (prośba Damiana), szerokości, `SHIFT` i `MOVE` bez zmian. Pięć pięter wymaga teraz 99% prędkości maksymalnej (było 88%), więc po odbiciu od ściany (90%) wychodzą 4. Progi: 2 piętra 31%, 3 piętra 57%, 4 piętra 79%. Opisy umiejętności „Sprężysty krok” mają nowe liczby: 94, 89 i 84%.
+- `SPRING.add` 9,5 (z miejsca 3 piętra), `OWL.jump` 19,2 (z miejsca 2). Najwyższe combo daje 9 pięter, misja „10 pięter jednym skokiem” wymaga więc wybicia od ściany albo postaci.
+- Bot (ziarna 1-5, 150 s, bez umiejętności), mediana pięter: przeciętny 186 → 164, dobry 457 → 311. Rozrzut przy 5 ziarnach jest duży.
+- `RULES_VERSION` 9: stare powtórki, duchy, linki i lista wspinaczek odpadają. Rekordy, Iskry, misje i zakupy zostają (test na zapisie z v0.6.1, `tests/saveV061.ts`). `golden.ts` nagrane od nowa botem 1/2/5.
+- Kawałek filaru ma 4,5 j. zamiast 4 (`PIECE`), bo granice stref wypadają teraz co wielokrotność 22,5. Rysunek jest rozciągnięty o 12,5%.
