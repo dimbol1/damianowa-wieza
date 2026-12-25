@@ -146,7 +146,7 @@ describe('director', () => {
 const mostInSecond = (times: number[], second: number) => Math.max(0, ...times.map((t) => times.filter((v) => v >= t && v < t + second).length));
 
 describe('flashes', () => {
-  it('at most 3 in any second, whatever happens', () => {
+  it('at most 2 in any second, whatever happens', () => {
     const g = new FlashGuard(), at: number[] = [];
     for (let t = 0; t < 2000; t++) { g.step(); if ((t * 7919) % 5 < 2 && g.allow()) at.push(t); }
     expect(at.length).toBeGreaterThan(50);
@@ -160,7 +160,7 @@ describe('flashes', () => {
     for (let i = 0; i < 200; i++) g.step();
     expect(g.allow()).toBe(false);
   });
-  it('the sign flickers at most 3 times in a second', () => {
+  it('the sign flickers at most 2 times in a second', () => {
     const on = Object.values(SIGN_FLICKER).flatMap((keys) => keys.filter(([, v], i) => i > 0 && v > keys[i - 1]![1]).map(([t]) => t));
     expect(mostInSecond(on, 1000)).toBeLessThanOrEqual(MAX_FLASHES);
   });

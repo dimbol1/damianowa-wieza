@@ -1,5 +1,5 @@
 /** All gameplay tuning lives here. Units: j. (tower units), seconds. */
-export const RULES_VERSION = 9;
+export const RULES_VERSION = 10;
 export const STEP_HZ = 60;
 export const STEP_S = 1 / STEP_HZ;
 /** Longer gaps pause the game instead of being caught up. */
@@ -106,6 +106,47 @@ export const SPRING = {
   add: 9.5,
   /** No jump is ever faster than a full run in the longest combo, so the picture always has room for it. */
   most: 41.2,
+} as const;
+
+/** Boosts lie on platforms and work when touched. One at a time, for everybody. */
+export const BOOST = {
+  /** Espresso: seconds, and extra acceleration of a run on a platform, j./s². The top speed stays. */
+  espressoS: 6,
+  espressoRun: 10,
+  /** Chimney: warm air lifts so many floors above its own, and a little more, so the feet clear the edge. */
+  chimneyFloors: 4,
+  chimneySpare: 0.35,
+  /** Feather: seconds, and the quickest fall, j./s. */
+  featherS: 5,
+  featherFall: 9,
+  /** Charge: so many jumps as if the combo stood one threshold higher. */
+  chargeJumps: 3,
+  /** Half of the width in which it is touched, and its height above the platform, tower units. */
+  half: 0.5,
+  height: 1.2,
+} as const;
+
+/** Hazards start when somebody first lands on their floor or above it. None of them ends a run by itself. */
+export const HAZARD = {
+  /** No hazard on the first floors of a zone. */
+  quietFloors: 6,
+  /** Gust: warning, wind, and its push in the air, j./s². */
+  gustWarnS: 1.2,
+  gustS: 2,
+  gustPush: 8,
+  /** Bolt: warning, how long the platform is dangerous, and the share of the combo bar that stays. */
+  boltWarnS: 1.2,
+  boltS: 0.25,
+  boltKeeps: 0.5,
+  /** Floors from one to the next: at least, and up to so many more. */
+  gustEvery: 11,
+  gustMore: 6,
+  boltEvery: 8,
+  boltMore: 6,
+  /** Share of the groups of three platforms on the roofs that miss their middle one. */
+  gapShare: 0.35,
+  /** The platform before a missing one is at least so wide. */
+  gapBefore: 5,
 } as const;
 
 /** Ice takes away stopping and turning, not the run-up. */

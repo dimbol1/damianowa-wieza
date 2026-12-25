@@ -50,6 +50,8 @@ export class PlatformLights {
       this.lit[i] = combo ? Math.max(Math.min(v, 0.55), v - 0.03) : Math.max(0, v - 0.05);
     }
   }
+  /** Nothing hangs there, so nothing may shine. */
+  skip(floor: number): void { this.images[floor % this.images.length]!.setVisible(false); }
   draw(floor: number, y: number, left: number, right: number, toX: (x: number) => number, toY: (y: number) => number): void {
     const i = floor % this.images.length, image = this.images[i]!;
     if (this.floors[i] !== floor) { this.floors[i] = floor; this.lit[i] = 0; }

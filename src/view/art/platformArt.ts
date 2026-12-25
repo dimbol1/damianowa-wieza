@@ -254,6 +254,10 @@ export class PlatformView {
       images[0]!.setVisible(on).setPosition(left - GLOW * u, top);
       images[1]!.setVisible(on).setPosition(middle, top);
     };
+    if (this.kind === Kind.Gap) {
+      pair(marks, true);
+      return;
+    }
     pair(solid, true);
     shade.setVisible(true).setPosition(middle, y + 0.3 * u).setDisplaySize((this.wide + 2.2) * u, 2.5 * u).setAlpha(SHADE);
     pair(marks, special);

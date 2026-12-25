@@ -3,6 +3,7 @@ import { glyphDrawings, type GlyphFont } from '../scenes/Glyphs';
 import { bakeAtlas, type Drawing } from './atlas';
 import { drawPad, type PadIcon } from './gameArt';
 import { moverDrawings } from './elementArt';
+import { eventDrawings } from './eventArt';
 import { cutPlatforms, markDrawings, platformDrawings } from './platformArt';
 import { heroDrawings } from './heroArt';
 import { echoDrawings, ghostDrawings } from './heroPicture';
@@ -21,7 +22,7 @@ export interface Dress { skin: Skin; trail: TrailLook }
 /** Everything solid in front of the scenery, in one texture. */
 export function bakeBase(scene: Phaser.Scene, u: number, dress: Dress, padSize: number, fonts: readonly GlyphFont[], more: readonly Drawing[] = []): void {
   const list: Drawing[] = [...heroDrawings(u, dress.skin, dress.trail), ...ghostDrawings(u), ...echoDrawings(u, dress.skin), ...fonts.flatMap(glyphDrawings), ...more];
-  list.push(...platformDrawings(u), ...markDrawings(u), ...moverDrawings(u), ...pillarDrawings(u));
+  list.push(...platformDrawings(u), ...markDrawings(u), ...moverDrawings(u), ...eventDrawings(u), ...pillarDrawings(u));
   for (const icon of PADS) list.push({ name: `pad-${icon}`, width: padSize, height: padSize, draw: (c) => drawPad(c, padSize, icon) });
   list.push({ name: 'solid', width: 8, height: 8, inset: 2, draw: (c) => { c.fillStyle = `rgb(${DARK})`; c.fillRect(0, 0, 8, 8); } });
   list.push({ name: 'white', width: 8, height: 8, inset: 2, draw: (c) => { c.fillStyle = '#ffffff'; c.fillRect(0, 0, 8, 8); } });

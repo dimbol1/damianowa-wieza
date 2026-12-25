@@ -1,5 +1,7 @@
 import { TOWER, ZONES } from './config';
 import { addElements, layoutMiddle, still, type Platform } from './elements';
+import { addEvents } from './events';
+import { rhythmOf } from './rhythm';
 import { Rng } from './rng';
 
 /** Platforms sit on a half-j. grid, so widths repeat and the view draws each only once. */
@@ -53,8 +55,10 @@ function buildWave(seed: number, start: number, end: number): Wave {
   const floors: Platform[] = [FULL];
   const toGrid = (v: number): number => Math.floor(v / GRID + 0.5) * GRID;
   const breath = start > 0 && start === zoneStart(start) ? BREATH_FLOORS : 0;
+  const rhythm = rhythmOf(start);
   let middle = -1;
-  for (let i = 1; i < end - start; i++) {
+  if (rhythm) floors.push(...rhythm(rng, end - start, breath, start - zoneStart(start)));
+  else for (let i = 1; i < end - start; i++) {
     const hard = (start + i) / (start + i + HARD_HALF);
     const average = WIDTH.start - WIDTH.height * hard - (WIDTH.wave * i) / WAVE.length;
     const varied = average + (rng.int(5) - 2) * GRID;
@@ -71,6 +75,7 @@ function buildWave(seed: number, start: number, end: number): Wave {
     middle = left + width / 2;
   }
   addElements(seed, start, floors);
+  addEvents(seed, start, floors, breath > 0);
   return { seed, start, end, floors };
 }
 

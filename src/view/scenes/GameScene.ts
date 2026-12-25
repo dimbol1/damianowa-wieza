@@ -5,6 +5,7 @@ import { AIR } from '../../core/movement';
 import { wallsLit } from '../../core/perks';
 import { is } from '../../core/powers';
 import type { PlayerState, SimState } from '../../core/simulation';
+import { Boost, BOLT_WARN, boltFloor, GUST_WARN } from '../../core/events';
 import { Kind, moves, offsetAt, type Platform } from '../../core/elements';
 import { floorY, platformAt, zoneIndex, zoneStart } from '../../core/tower';
 import { ghostFor } from '../../meta/plans';
@@ -19,6 +20,7 @@ import { BaseScene } from './BaseScene';
 import { ComboFx } from './ComboFx';
 import { ControlsOverlay } from './ControlsOverlay';
 import { bakeAtlases, bigFont, smallFont } from './atlases';
+import { EventView } from './EventView';
 import { Glyphs } from './Glyphs';
 import { Hints } from './Hints';
 import { Numbers } from './Numbers';
@@ -69,6 +71,7 @@ export class GameScene extends BaseScene {
   private path!: PlatformLights;
   private overdrive!: Overdrive;
   private numbers!: Numbers;
+  private extras!: EventView;
   private ghost!: Ghost;
   private hints!: Hints;
   private shownTier = 0;
@@ -129,11 +132,14 @@ export class GameScene extends BaseScene {
     this.hints = new Hints(this, this.app);
     this.ghost = new Ghost(this);
     this.chase();
+    this.extras = new EventView(this, l, calm, contrast, this.flash);
+    this.extras.moved = (plat) => this.movedAt(plat);
     this.track.buildPlatforms(this);
     this.track.reset(this.player.y);
     this.labels = [];
     const shades = Array.from({ length: LABELS }, () => this.add.image(0, 0, 'base', 'shade').setVisible(false));
     for (const shade of shades) this.labels.push({ floor: -1, text: new Glyphs(this, small, 5), shade });
+    this.extras.buildFront(this);
     this.fx = new ComboFx(this, l, height, calm, this.flash, particles);
 
     this.overdrive.buildAura(this);
@@ -201,6 +207,7 @@ export class GameScene extends BaseScene {
     this.hero.reset(this.player, true);
     this.fx.reset();
     this.numbers.reset();
+    this.extras.reset();
     this.track.reset(this.player.y);
     for (const s of this.labels) s.floor = -1;
     this.news.reset();
@@ -215,7 +222,8 @@ export class GameScene extends BaseScene {
     const { audio, input, runs, frameLog } = this.app;
     const p = this.player;
     this.remember();
-    const { floor, vx, vy, wallTicks, comboFloors, bonus, kicked, crackFloor, crackTicks, lastFloor, rescues, power } = p;
+    const { floor, vx, vy, wallTicks, comboFloors, bonus, kicked, crackFloor, crackTicks, lastFloor, rescues, power, boostFloor, hazardFloor, hazardTicks } = p;
+    const target = boltFloor(p, this.sim.seed);
     runs.step(input.sample(this.sim.tick, 0));
     this.ghost.step(this.sim.tick);
     this.app.tips.step(p);
@@ -227,7 +235,7 @@ export class GameScene extends BaseScene {
       return false;
     }
     const oldTier = comboTier(comboFloors);
-    const used = p.power > power;
+    const used = p.power > power, taken = p.boostFloor > boostFloor;
     if (used && is(p, 'owl')) {
       audio.turnBack();
       this.hero.turnedBack(p);
@@ -239,6 +247,10 @@ export class GameScene extends BaseScene {
       audio.beat();
       this.hero.beat();
       this.fx.takeOff(oldTier + 1, p.x, p.y, p.vx);
+    } else if (taken && p.boost === Boost.Chimney) {
+      audio.rescue();
+      this.hero.jumped(p, oldTier);
+      this.fx.rescue(p.x, p.y);
     } else if (p.rescues > rescues) {
       audio.rescue();
       this.hero.kicked(p);
@@ -262,6 +274,14 @@ export class GameScene extends BaseScene {
       if (p.comboFloors > 0) this.path.land(p.floor);
       if (used) audio.stumble();
     }
+    if (taken) {
+      if (p.boost !== Boost.Chimney) { audio.points(); this.fx.takeOff(4, p.x, p.y + 0.6, p.vx); }
+      this.numbers.showBoost();
+    }
+    if (p.hazardFloor !== AIR && p.hazardFloor !== hazardFloor) audio.crack();
+    if (target >= 0 && hazardTicks + 1 === BOLT_WARN) { this.extras.strike(target); audio.thunder(0.7); }
+    if (target >= 0 && hazardTicks + 1 >= BOLT_WARN && p.floor === target && p.hazardFloor === AIR) { audio.stumble(); this.fx.kick(p.x, p.y, p.vx || 1); }
+    if (target < 0 && hazardFloor !== AIR && hazardTicks + 1 === GUST_WARN) audio.beat();
     if (p.wallTicks > wallTicks) {
       audio.bounce(Math.abs(vx) / MOVE.maxSpeed);
       this.hero.bounced();
@@ -309,6 +329,7 @@ export class GameScene extends BaseScene {
     this.flash.step();
     this.hero.step(p, this.sim.seed, tier);
     this.fx.step();
+    this.extras.step(p, this.sim.seed);
     this.news.step();
     this.path.step(p.comboFloors > 0);
     this.overdrive.step(tier, p.cameraY - this.old.cameraY);
@@ -329,6 +350,7 @@ export class GameScene extends BaseScene {
     this.cameraY = old.cameraY + (p.cameraY - old.cameraY) * k;
 
     this.track.tone(this.look.night, this.look.main, this.look.accent);
+    this.extras.begin();
     const first = Math.max(0, Math.floor(this.cameraY / TOWER.floorGap));
     for (let floor = first; floor < first + SLOTS; floor++) this.placePlatform(floor);
     // Before the climb starts, the lowest slots may still show floors from the previous run.
@@ -349,6 +371,7 @@ export class GameScene extends BaseScene {
       slot.shade.setVisible(!gate).setPosition(x, y).setDisplaySize(3 * unit, 1.5 * unit).setTint(this.look.night).setAlpha(0.55);
     }
 
+    this.extras.draw(p, this.sim.seed, this.toX, this.toY);
     this.ghost.draw(k, this.toX, this.toY);
     this.hints.draw(this.app.tips, this.cameraY, this.toX, this.toY);
     const tier = comboTier(p.comboFloors);
@@ -376,9 +399,11 @@ export class GameScene extends BaseScene {
 
   private placePlatform(floor: number): void {
     const plat = platformAt(this.sim.seed, floor), moved = this.movedAt(plat), p = this.player, { tick } = this.sim;
-    this.path.draw(floor, floorY(floor), plat.left + moved, plat.right + moved, this.toX, this.toY);
+    if (plat.kind === Kind.Gap) this.path.skip(floor);
+    else this.path.draw(floor, floorY(floor), plat.left + moved, plat.right + moved, this.toX, this.toY);
     const way = moves(plat) ? offsetAt(plat, tick + 1) - offsetAt(plat, tick) : 0;
     this.track.drawPlatform(this.track.platforms[floor % SLOTS]!, floor, plat, moved, way, p.crackFloor, p.crackTicks, this.toX, this.toY);
+    this.extras.platform(floor, plat, moved, p, this.toX, this.toY);
   }
   /** Between the last two steps, like the player who may be standing on it. */
   private movedAt(plat: Platform): number {

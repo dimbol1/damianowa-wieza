@@ -1,5 +1,6 @@
 import { comboTier, countDown, finishCombo, landedOn } from './combo';
-import { BODY, CAMERA, COMBO, CRUMBLE, ICE, MOVE, SCROLL, SPRING, STEP_HZ, STEP_S, TOWER, WALL_KICK } from './config';
+import { BODY, BOOST, CAMERA, COMBO, CRUMBLE, HAZARD, ICE, MOVE, SCROLL, SPRING, STEP_HZ, STEP_S, TOWER, WALL_KICK } from './config';
+import { boostReached, boostTicks, Boost, fallMost, gustAt, hazardStarts, hazardStep } from './events';
 import { isGone, Kind, offsetAt } from './elements';
 import { Button } from './input';
 import { comboTicks, PERK, perkLevel, RESCUE_SPEED, wallsLit } from './perks';
@@ -29,6 +30,7 @@ export const canKick = (p: PlayerState): boolean =>
 function supports(p: PlayerState, seed: number, floor: number, tick: number, x = p.x): boolean {
   if (isGone(floor, p.crackFloor, p.crackTicks)) return false;
   const f = platformAt(seed, floor), moved = offsetAt(f, tick);
+  if (f.kind === Kind.Gap) return false;
   return x + BODY.half > f.left + moved && x - BODY.half < f.right + moved;
 }
 
@@ -43,7 +45,7 @@ function landsSoon(p: PlayerState, seed: number, tick: number): boolean {
   for (let i = 1; i <= p.buffer; i++) {
     const before = y;
     y += vy * STEP_S;
-    vy = Math.max(-MOVE.maxFall, vy - MOVE.gravity * STEP_S);
+    vy = Math.max(-fallMost(p), vy - MOVE.gravity * STEP_S);
     for (let f = Math.floor(before / TOWER.floorGap); f >= 0 && floorY(f) >= y; f--) if (supports(p, seed, f, tick + i, p.x + p.vx * i * STEP_S)) return true;
   }
   return false;
@@ -51,7 +53,7 @@ function landsSoon(p: PlayerState, seed: number, tick: number): boolean {
 
 /** The owl turns back time: standing on a platform in the view again, with the combo as it was. */
 function turnBack(p: PlayerState, seed: number, tick: number): void {
-  const f = Math.floor((p.cameraY + OWL.above) / TOWER.floorGap) + 1, plat = platformAt(seed, f);
+  const above = Math.floor((p.cameraY + OWL.above) / TOWER.floorGap) + 1, f = platformAt(seed, above).kind === Kind.Gap ? above + 1 : above, plat = platformAt(seed, f);
   p.x = (plat.left + plat.right) / 2 + offsetAt(plat, tick + 1);
   p.y = floorY(f);
   p.floor = p.lastFloor = f;
@@ -85,7 +87,7 @@ function steer(p: PlayerState, seed: number): void {
     return;
   }
   const turning = dir * p.vx < 0;
-  const rate = turning ? (!grounded ? (is(p, 'paper') ? PAPER.airTurn : MOVE.airTurn) : ice ? ICE.turn : MOVE.groundTurn) : grounded ? runAcceleration(comboTier(p.comboFloors)) + PERK.run[perkLevel(p.perks, 'run')]! : is(p, 'dragon') ? DRAGON.air : MOVE.acceleration;
+  const rate = turning ? (!grounded ? (is(p, 'paper') ? PAPER.airTurn : MOVE.airTurn) : ice ? ICE.turn : MOVE.groundTurn) : grounded ? runAcceleration(comboTier(p.comboFloors)) + (p.boost === Boost.Espresso ? BOOST.espressoRun : 0) + PERK.run[perkLevel(p.perks, 'run')]! : is(p, 'dragon') ? DRAGON.air : MOVE.acceleration;
   p.vx = Math.max(-MOVE.maxSpeed, Math.min(MOVE.maxSpeed, p.vx + dir * rate * STEP_S));
 }
 
@@ -111,7 +113,7 @@ function moveUpDown(p: PlayerState, seed: number, tick: number): void {
   const before = p.y;
   // Exact for constant gravity, so jump heights do not depend on the step length.
   p.y += p.vy * STEP_S - (MOVE.gravity * STEP_S * STEP_S) / 2;
-  p.vy = Math.max(-MOVE.maxFall, p.vy - MOVE.gravity * STEP_S);
+  p.vy = Math.max(-fallMost(p), p.vy - MOVE.gravity * STEP_S);
   if ((p.buttons & Button.Jump) !== 0 && is(p, 'paper')) p.vy = Math.max(-PAPER.glide, p.vy);
   if (p.y >= before) return;
   // One-way platforms: only a top edge crossed downwards in this step can catch the feet.
@@ -125,7 +127,7 @@ function moveUpDown(p: PlayerState, seed: number, tick: number): void {
     if (is(p, 'dragon')) p.power = 0;
     // Landing again on a platform that is already breaking does not make it new.
     if (f !== p.crackFloor && platformAt(seed, f).kind === Kind.Crumble && !is(p, 'golem')) { p.crackFloor = f; p.crackTicks = 0; }
-    if (f > p.topFloor) p.topFloor = f;
+    if (f > p.topFloor) { hazardStarts(p, seed, p.topFloor, f); p.topFloor = f; }
     landedOn(p, f);
     return;
   }
@@ -151,6 +153,23 @@ function moveCamera(p: PlayerState, tick: number): void {
   p.cameraY += Math.max(p.cameraV, p.scrollV) * STEP_S;
 }
 
+function endBoost(p: PlayerState): void { p.boost = p.boostLeft = 0; }
+
+/** Whatever is touched starts at once and takes the place of the one before. */
+function takeBoost(p: PlayerState, seed: number, tick: number): void {
+  const f = boostReached(p, seed, tick);
+  if (f < 0) return;
+  p.boost = platformAt(seed, f).boost;
+  p.boostLeft = boostTicks(p.boost);
+  p.boostFloor = f;
+  if (p.boost !== Boost.Chimney) return;
+  // Just enough to pass the edge so many floors higher, whether the climber stood there or flew by. A quicker flight goes on.
+  const rise = floorY(f + BOOST.chimneyFloors) + BOOST.chimneySpare - p.y;
+  p.vy = Math.min(SPRING.most, Math.max(p.vy, Math.sqrt(2 * MOVE.gravity * rise)));
+  p.floor = AIR;
+  p.coyote = p.buffer = 0;
+}
+
 /** One fixed step of one player. */
 export function stepPlayer(p: PlayerState, buttons: number, seed: number, tick: number): void {
   if (p.alive === 0) return;
@@ -160,10 +179,15 @@ export function stepPlayer(p: PlayerState, buttons: number, seed: number, tick: 
 
   const before = p.vx;
   if (p.crackFloor !== AIR && ++p.crackTicks >= CRUMBLE.backS * STEP_HZ) { p.crackFloor = AIR; p.crackTicks = 0; }
+  if (p.boost !== 0 && p.boost !== Boost.Charge && --p.boostLeft <= 0) endBoost(p);
   steer(p, seed);
+  const wind = p.floor === AIR ? gustAt(p, seed) : 0;
+  if (wind !== 0) p.vx = Math.max(-MOVE.maxSpeed, Math.min(MOVE.maxSpeed, p.vx + wind * HAZARD.gustPush * STEP_S));
   let carry = carried(p, seed, tick);
   if (p.buffer > 0 && (p.floor !== AIR || p.coyote > 0)) {
-    p.vy = jumpSpeed(p.vx, comboTier(p.comboFloors));
+    const charged = p.boost === Boost.Charge ? 1 : 0;
+    p.vy = jumpSpeed(p.vx, Math.min(COMBO.tiers.length, comboTier(p.comboFloors) + charged));
+    if (charged && --p.boostLeft <= 0) endBoost(p);
     if (p.perks > 0) p.vy = Math.min(SPRING.most, p.vy + PERK.jump[perkLevel(p.perks, 'jump')]!);
     if (is(p, 'owl')) p.vy = Math.max(OWL.jump, p.vy);
     // The last floor stood on: also right for a late jump after leaving an edge.
@@ -191,6 +215,8 @@ export function stepPlayer(p: PlayerState, buttons: number, seed: number, tick: 
   countDown(p, tick);
   moveSideways(p, before, carry);
   moveUpDown(p, seed, tick);
+  hazardStep(p, seed);
+  takeBoost(p, seed, tick + 1);
   moveCamera(p, tick);
   if (p.y + BODY.height >= p.cameraY) return;
   if (is(p, 'owl') && p.topFloor >= p.power) { turnBack(p, seed, tick); return; }

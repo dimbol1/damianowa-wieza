@@ -271,3 +271,11 @@
 - Bot (ziarna 1-5, 150 s, bez umiejętności), mediana pięter: przeciętny 186 → 164, dobry 457 → 311. Rozrzut przy 5 ziarnach jest duży.
 - `RULES_VERSION` 9: stare powtórki, duchy, linki i lista wspinaczek odpadają. Rekordy, Iskry, misje i zakupy zostają (test na zapisie z v0.6.1, `tests/saveV061.ts`). `golden.ts` nagrane od nowa botem 1/2/5.
 - Kawałek filaru ma 4,5 j. zamiast 4 (`PIECE`), bo granice stref wypadają teraz co wielokrotność 22,5. Rysunek jest rozciągnięty o 12,5%.
+
+## v0.6.3: rytm stref, część A (zasady 10)
+- Układy stref 1-4 są w `rhythm.ts`, dopalenia i zagrożenia w `events.ts` z osobnym losowaniem. Od 300. piętra wieża jest taka jak w v0.6.2, zwężenie czeka na część B.
+- Podmuch i piorun ruszają, gdy gracz pierwszy raz wyląduje na ich piętrze (nie z zegara), więc ostrzeżenie zawsze widać. Naraz działa jedno, a brama strefy je ucisza.
+- Wyrwa to `Kind.Gap`, środkowa z trójki na Dachach: 35% trójek (było 50%), bo przeciętny bot spadał o 17%. Z tego samego powodu Dachy mają 3,5-4 j., a kroki na Ulicy 0,5-1,5 j.
+- Piorun zabiera połowę czasu, który został, więc sam nie kończy combo. Podmuch 8 j./s², bo przy 6 hamowanie w locie zjadało połowę siły.
+- Nowe dopalenie zastępuje trwające. Komin liczy wysokość od swojej platformy, więc daje 4 piętra także złapany w locie, i nie kończy się nad wyrwą.
+- `MAX_FLASHES` 3 → 2 (życzenie Damiana), dlatego napis „Wieża” na starcie zapala się 0,3 s później.

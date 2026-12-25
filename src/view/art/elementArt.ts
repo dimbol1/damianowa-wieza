@@ -46,8 +46,24 @@ function ice(c: Ctx): void {
   for (const [x, l] of [[0.9, 0.2], [1.7, 0.32], [2.9, 0.18], [3.8, 0.3], [4.7, 0.22]] as const) { c.fillStyle = '#b59ae0'; c.beginPath(); c.moveTo(x - 0.08, 0.59); c.lineTo(x + 0.08, 0.59); c.lineTo(x, 0.6 + l); c.fill(); }
 }
 
+/** Nothing to land on: a frame torn into pieces, with crosses inside and no line along the top. */
+function gap(c: Ctx): void {
+  c.lineCap = 'round';
+  for (const [w, color] of [[0.17, '#2a0f2c'], [0.085, '#ffb08a']] as const) {
+    line(c, w, color, 0.34, 0.04, 0.05, 0.08, 0.14, 0.74, 0.42, 0.68);
+    every(0.85, 1.3, (x, i) => {
+      const t = i % 2 ? 0.13 : -0.1;
+      line(c, w, color, x, 0.12 + t, x + 0.42, 0.12 - t);
+      line(c, w, color, x + 0.1, 0.78 - t, x + 0.5, 0.78 + t * 0.6);
+      line(c, w * 0.8, color, x + 0.62, 0.3, x + 0.94, 0.6);
+      line(c, w * 0.8, color, x + 0.94, 0.3, x + 0.62, 0.6);
+    });
+  }
+  c.lineCap = 'butt';
+}
+
 /** In the order of `Kind`, without the plain one. */
-export const MARKS: readonly ((c: Ctx) => void)[] = [crumble, spring, ice];
+export const MARKS: readonly ((c: Ctx) => void)[] = [crumble, spring, ice, gap];
 
 /** Wheel with an arrow to the left. Size in tower units. */
 export const WHEEL = 0.92;

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { BODY, ELEMENTS_FROM, SCROLL, SHIFT_MOST, STEP_HZ, TOWER, ZONES } from '../src/core/config';
+import { BODY, ELEMENTS_FROM, HAZARD, SCROLL, SHIFT_MOST, STEP_HZ, TOWER, ZONES } from '../src/core/config';
 import { Button } from '../src/core/input';
 import { AIR, scrollSpeed, stepPlayer } from '../src/core/movement';
 import { resultOf } from '../src/core/combo';
 import { createSim, stepSim, type PlayerState } from '../src/core/simulation';
-import { moves, offsetAt, still, type Platform } from '../src/core/elements';
+import { Kind, moves, offsetAt, still, type Platform } from '../src/core/elements';
 import { floorY, platformAt } from '../src/core/tower';
 import { play } from './bot';
 
@@ -19,15 +19,16 @@ const steerTo = (p: PlayerState, x: number): number => {
 };
 
 /**
- * Stands still at x on the lower floor and tries simple plans until one lands exactly on the next floor.
+ * Stands still at x on the lower floor and tries simple plans until one lands on `above`, the next floor that exists, or higher.
+ * Boosts count as taken, so none of them helps.
  * The real rules are used; the camera is kept away, because it has its own tests.
  */
-function reaches(seed: number, floor: number, from: number, tick: number): boolean {
-  const next = platformAt(seed, floor + 1), here = platformAt(seed, floor);
+function reaches(seed: number, floor: number, above: number, from: number, tick: number): boolean {
+  const next = platformAt(seed, above), here = platformAt(seed, floor);
   const base = createSim(seed, [0], floor).players[0]!, start = offsetAt(here, tick), x = from + start;
   let middle = (next.left + next.right) / 2;
   const attempt = (before: (p: PlayerState, i: number) => number | null): boolean => {
-    const p: PlayerState = { ...base, x };
+    const p: PlayerState = { ...base, x, boostFloor: floor + 50 };
     let jumped = -1;
     for (let i = 0; i < 300; i++) {
       middle = (next.left + next.right) / 2 + offsetAt(next, tick + i + 12);
@@ -76,24 +77,31 @@ describe('generator', () => {
     const code = (p: Platform) => ((p.left * 2 * 21 + p.right * 2) * 4 + p.kind) * 6 + Math.round((p.hi - p.lo) * 0.99);
     for (let n = 0; n < TOWERS; n++) {
       const seed = Math.imul(n + 1, 0x9e3779b1) >>> 0;
-      let prev = platformAt(seed, 0);
+      let prev = platformAt(seed, 0), last = 0;
       for (let f = 1; f <= FLOORS; f++) {
         const next = platformAt(seed, f);
         if (next.left < 0 || next.right > TOWER.width || next.right - next.left < 2.5) throw new Error(`bad floor ${seed}/${f}`);
-        if (f < ELEMENTS_FROM && (next.kind || moves(next))) throw new Error(`element too low ${seed}/${f}`);
+        if (f < ELEMENTS_FROM && ((next.kind && next.kind !== Kind.Gap) || moves(next))) throw new Error(`element too low ${seed}/${f}`);
+        // Nobody can land in a gap: the way goes past it, from a wide platform.
+        if (next.kind === Kind.Gap) {
+          if (last !== f - 1) throw new Error(`two gaps in a row ${seed}/${f}`);
+          if (prev.right - prev.left < HAZARD.gapBefore) throw new Error(`narrow before a gap ${seed}/${f}`);
+          continue;
+        }
         // A floor from wall to wall is near everything.
         const whole = [prev, next].some((p) => p.right - p.left === TOWER.width), between = whole ? 0 : Math.abs((next.left + next.right - prev.left - prev.right) / 2);
         if (between + Math.max(-next.lo, next.hi) + Math.max(-prev.lo, prev.hi) > SHIFT_MOST) throw new Error(`too far apart ${seed}/${f}`);
         if (next.left + next.lo < 0 || next.right + next.hi > TOWER.width) throw new Error(`leaves the tower ${seed}/${f}`);
-        const key = code(prev) * 1e6 + code(next);
+        const key = (code(prev) * 1e6 + code(next)) * 2 + (f - last - 1);
         if (!checked.has(key)) {
           checked.add(key);
           const min = Math.max(BODY.half, prev.left), max = Math.min(TOWER.width - BODY.half, prev.right);
           for (const x of [min, (min + max) / 2, max])
-            if (!reaches(seed, f - 1, x, n * 7)) throw new Error(`floor ${f} of tower ${seed} cannot be reached from x = ${x}`);
+            if (!reaches(seed, last, f, x, n * 7)) throw new Error(`floor ${f} of tower ${seed} cannot be reached from x = ${x}`);
           if (prev.kind || next.kind || moves(prev) || moves(next)) special.add(key);
         }
         prev = next;
+        last = f;
       }
     }
     expect(checked.size).toBeGreaterThan(500);

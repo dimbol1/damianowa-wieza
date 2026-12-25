@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { comboTicks } from '../../core/perks';
-import { COMBO, POINTS_PER_FLOOR } from '../../core/config';
+import { Boost, boostTicks } from '../../core/events';
+import { BOOST, COMBO, POINTS_PER_FLOOR } from '../../core/config';
 import type { PlayerState } from '../../core/simulation';
 import type { Texts } from '../../locales/pl';
 import type { ViewSize } from '../app';
@@ -16,6 +17,8 @@ const fonts = (dpr: number): Record<'score' | 'text', GlyphFont> => ({
 });
 /** Screen points. */
 const BAR = { width: 132, height: 8 } as const;
+/** The boost at work: its picture right of the bar, and under it a line that gets shorter, or a dot for every use. */
+const ICON = { size: 34, off: 26, line: 30, name: 100 } as const;
 const POP_FRAMES = 13, BONUS_FRAMES = 78;
 const INK = 0xf4ecff, AMBER = 0xffc46b;
 
@@ -39,6 +42,7 @@ function word(name: string, text: string, dpr: number): Drawing {
 export function numberDrawings(dpr: number, texts: Texts): Drawing[] {
   const f = fonts(dpr);
   return [...glyphDrawings(f.score), ...glyphDrawings(f.text), word('word-floor', texts.floor, dpr), word('word-combo', texts.combo, dpr),
+    ...texts.boosts.map((name, i) => word(`word-boost-${i + 1}`, name, dpr)),
     { name: 'white', width: 8, height: 8, inset: 2, draw: (c) => { c.fillStyle = '#ffffff'; c.fillRect(0, 0, 8, 8); } }];
 }
 
@@ -56,6 +60,12 @@ export class Numbers {
   private readonly comboWord: Image;
   private readonly back: Image;
   private readonly fill: Image;
+  private readonly icon: Image;
+  private readonly iconName: Image;
+  private readonly iconBack: Image;
+  private readonly uses: Image[] = [];
+  private shownBoost = 0;
+  private nameLeft = 0;
   private readonly dpr: number;
   private readonly left: number;
   private readonly top: number;
@@ -80,6 +90,10 @@ export class Numbers {
     this.fill = image('white').setOrigin(0, 0.5);
     this.floorWord = image('word-floor').setOrigin(0, 0.5).setTint(INK);
     this.comboWord = image('word-combo').setOrigin(0, 0.5);
+    this.icon = image('boost-1');
+    this.iconName = image('word-boost-1').setTint(INK);
+    this.iconBack = image('solid').setAlpha(0.85);
+    for (let i = 0; i < BOOST.chargeJumps; i++) this.uses.push(image('white').setTint(AMBER));
     this.score = new Glyphs(scene, f.score, 9);
     this.floor = new Glyphs(scene, f.text, 5);
     this.combo = new Glyphs(scene, f.text, 5);
@@ -91,11 +105,39 @@ export class Numbers {
   }
   reset(): void {
     this.shownScore = this.shownFloor = this.shownCombo = -1;
-    this.pop = this.bonusLeft = 0;
+    this.pop = this.bonusLeft = this.nameLeft = this.shownBoost = 0;
   }
   hide(): void {
     for (const g of [this.score, this.floor, this.combo, this.worth, this.bonus]) g.hide();
     for (const i of [this.back, this.fill, this.floorWord, this.comboWord]) i.setVisible(false);
+    this.hideBoost();
+  }
+  private hideBoost(): void {
+    for (const i of [this.icon, this.iconName, this.iconBack, ...this.uses]) i.setVisible(false);
+  }
+  /** Somebody has just taken it: its name is written for a moment. */
+  showBoost(): void { this.shownBoost = 0; this.nameLeft = ICON.name; }
+  private drawBoost(p: PlayerState): void {
+    if (!p.boost) {
+      if (this.shownBoost) { this.shownBoost = 0; this.hideBoost(); }
+      if (this.nameLeft > 0) this.nameLeft = 0;
+      return;
+    }
+    const { dpr, uses } = this, x = this.middle + (BAR.width / 2 + ICON.off) * dpr, y = this.top + 20 * dpr, lineY = y + 21 * dpr, wide = ICON.line * dpr;
+    if (p.boost !== this.shownBoost) {
+      this.shownBoost = p.boost;
+      this.icon.setFrame(`boost-${p.boost}`).setDisplaySize(ICON.size * dpr, ICON.size * dpr).setPosition(x, y).setVisible(true);
+      this.iconName.setFrame(`word-boost-${p.boost}`).setPosition(x, y + 37 * dpr).setScale(0.8);
+      this.iconBack.setPosition(x, lineY).setDisplaySize(wide + 3 * dpr, 7 * dpr).setVisible(true);
+    }
+    const charge = p.boost === Boost.Charge, part = p.boostLeft / boostTicks(p.boost), step = wide / uses.length;
+    for (let i = 0; i < uses.length; i++) {
+      const u = uses[i]!.setVisible(charge ? i < p.boostLeft : i === 0);
+      if (charge) u.setPosition(x + (i - (uses.length - 1) / 2) * step, lineY).setDisplaySize(step - 3 * dpr, 4 * dpr);
+      else if (i === 0) u.setPosition(x - (wide * (1 - part)) / 2, lineY).setDisplaySize(Math.max(1, wide * part), 4 * dpr);
+    }
+    if (this.nameLeft > 0) this.nameLeft--;
+    this.iconName.setVisible(this.nameLeft > 0).setAlpha(Math.min(1, this.nameLeft / 15));
   }
   showBonus(points: number): void {
     const text = `+${points}`;
@@ -120,6 +162,7 @@ export class Numbers {
       this.bonus.place(from(21 * dpr, this.bonusLength, left), top + 72 * dpr, 1, Math.min(1, k * 10, (1 - k) * 3));
     } else this.bonus.hide();
 
+    this.drawBoost(p);
     const on = p.comboFloors > 0;
     if (p.comboFloors !== this.shownCombo) {
       this.shownCombo = p.comboFloors;

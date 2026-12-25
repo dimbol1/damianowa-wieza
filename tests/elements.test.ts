@@ -32,7 +32,7 @@ describe('elements of the tower', () => {
       return n / (100 * (to - from));
     };
     const kind = (k: number) => (p: Platform) => p.kind === k;
-    expect(share(0, ELEMENTS_FROM, (p) => moves(p) || p.kind !== Kind.Plain)).toBe(0);
+    expect(share(0, ELEMENTS_FROM, (p) => moves(p) || (p.kind !== Kind.Plain && p.kind !== Kind.Gap))).toBe(0);
     for (const [from, to] of [[120, 200], [200, 300], [300, 450], [450, 650], [650, 900], [900, 1400]] as const) expect(share(from, to, moves)).toBeGreaterThan(0.08);
     expect(share(120, 160, kind(Kind.Crumble))).toBe(0);
     expect(share(160, 200, kind(Kind.Crumble))).toBeGreaterThan(0.05);

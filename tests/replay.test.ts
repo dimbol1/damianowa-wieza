@@ -31,7 +31,7 @@ describe('replay', () => {
     }
   });
   it('notices a changed score, tower, length, inputs or rules', () => {
-    const r = runs[0]!.replay;
+    const r = runs[1]!.replay;
     const bad: unknown[] = [null, {}, { ...r, seed: r.seed + 1 }, { ...r, ticks: r.ticks - 300 }, { ...r, inputs: '' }, { ...r, inputs: 'zz9' },
       { ...r, rules: r.rules + 1 }, { ...r, ticks: 1e9 }, { ...r, result: { ...r.result, score: r.result.score + 10 } }];
     for (const b of bad) expect(verifyReplay(b)).toBe(false);

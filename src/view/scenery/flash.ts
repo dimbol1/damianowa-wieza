@@ -1,5 +1,5 @@
 /** Photosensitive safety: no more than this many flashes in any second. */
-export const MAX_FLASHES = 3;
+export const MAX_FLASHES = 2;
 const SECOND = 60;
 
 /** Every bright effect asks here first. Refused ones play without their flash. */
@@ -22,8 +22,8 @@ export class FlashGuard {
   }
 }
 
-/** [time ms, brightness] of the sign when the game starts. A short flicker, at most 3 flashes in any second. */
+/** [time ms, brightness] of the sign when the game starts. A short flicker, at most 2 flashes in any second. */
 export const SIGN_FLICKER = {
   name: [[0, 0], [250, 1], [330, 0.2], [620, 1]],
-  tower: [[0, 0], [950, 1], [1040, 0.25], [1500, 1]],
+  tower: [[0, 0], [1260, 1], [1350, 0.25], [1800, 1]],
 } as const;

@@ -40,6 +40,13 @@ export interface PlayerState {
   /** The platform that falls apart under this player, or -1, and steps since the first landing on it. */
   crackFloor: number;
   crackTicks: number;
+  /** The boost at work (`Boost`, 0: none), its steps or jumps left, and the floor of the last one taken: those up to it are gone. */
+  boost: number;
+  boostLeft: number;
+  boostFloor: number;
+  /** The floor whose hazard is at work, or -1, and steps since it started. */
+  hazardFloor: number;
+  hazardTicks: number;
   /** 0 after falling below the lower edge. */
   alive: number;
   /** Levels of abilities (`perks.ts`), 0 for a clean run, and how often the rope has already helped. */
@@ -56,13 +63,16 @@ export interface SimState {
   players: PlayerState[];
 }
 
-function createPlayer(id: number, seed = 0, floor = 0, perks = 0): PlayerState {
+function createPlayer(id: number, seed = 0, wanted = 0, perks = 0): PlayerState {
+  // Nobody can stand where a platform is missing.
+  const floor = platformAt(seed, wanted).kind === Kind.Gap ? wanted - 1 : wanted;
   const start = platformAt(seed, floor), y = floorY(floor);
   return {
     id, buttons: 0, x: (start.left + start.right) / 2 + offsetAt(start, 0), y, vx: 0, vy: 0, floor, topFloor: floor,
     coyote: 0, buffer: 0, wallTicks: 0, kicked: 0, cameraY: y - CAMERA.rest, cameraV: 0, scrollV: 0,
     lastFloor: floor, comboFloors: 0, comboJumps: 0, comboTicks: 0, bestCombo: 0, bonus: 0,
-    crackFloor: start.kind === Kind.Crumble ? floor : -1, crackTicks: 0, alive: 1, perks, rescues: 0, power: 0,
+    crackFloor: start.kind === Kind.Crumble ? floor : -1, crackTicks: 0,
+    boost: 0, boostLeft: 0, boostFloor: -1, hazardFloor: -1, hazardTicks: 0, alive: 1, perks, rescues: 0, power: 0,
   };
 }
 

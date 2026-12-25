@@ -2,7 +2,7 @@ import { CRUMBLE, ELEMENTS_FROM, SHIFT_MOST, STEP_HZ, TOWER, ZONES } from './con
 import { Rng } from './rng';
 
 /** What happens on a platform. Movement is separate, so high in the tower a slippery platform may also move. */
-export const Kind = { Plain: 0, Crumble: 1, Spring: 2, Ice: 3 } as const;
+export const Kind = { Plain: 0, Crumble: 1, Spring: 2, Ice: 3, /** There is none: a broken frame hangs in its place. */ Gap: 4 } as const;
 
 export interface Platform {
   /** Edges in the middle position. */
@@ -14,9 +14,15 @@ export interface Platform {
   readonly hi: number;
   readonly period: number;
   readonly phase: number;
+  /** What lies on it (`Boost`, 0: nothing) and how far from its left edge. */
+  readonly boost: number;
+  readonly boostX: number;
+  /** What starts here (`Hazard`, 0: nothing). Gust: the way it blows, -1 or 1. Bolt: how many floors higher it strikes. */
+  readonly hazard: number;
+  readonly aim: number;
 }
 
-export const still = (left: number, right: number): Platform => ({ left, right, kind: Kind.Plain, lo: 0, hi: 0, period: 1, phase: 0 });
+export const still = (left: number, right: number): Platform => ({ left, right, kind: Kind.Plain, lo: 0, hi: 0, period: 1, phase: 0, boost: 0, boostX: 0, hazard: 0, aim: 0 });
 export const moves = (p: Platform): boolean => p.hi > p.lo;
 
 /** Distance from the middle position. Slow at both ends, only plain arithmetic, the same on every phone. */
@@ -96,7 +102,7 @@ export function addElements(seed: number, start: number, floors: Platform[]): vo
     const lo = -Math.min(left, reach), hi = Math.min(TOWER.width - right, reach);
     if (reach > 0 && hi - lo >= 1) {
       const speed = 1.1 + 1.3 * hard + 0.6 * pace, period = Math.floor((2 * (hi - lo) * STEP_HZ) / speed);
-      floors[i] = { left, right, kind: Kind.Plain, lo, hi, period, phase: Math.floor(beginning * period) };
+      floors[i] = { ...floors[i]!, lo, hi, period, phase: Math.floor(beginning * period) };
       before = Math.max(-lo, hi);
     } else before = 0;
   }
