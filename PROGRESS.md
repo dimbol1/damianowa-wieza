@@ -1,6 +1,6 @@
 # Stan prac
 
-**Etapy 0-4** zatwierdzone. **Etap 5: Zawartość** wydany w v0.5.0, poprawki Damiana w **v0.5.1** (25.12.2026), czeka na akceptację. Następny: Etap 6, w nowej rozmowie z plikiem `PROMPT_Etap_6.md`.
+**Etapy 0-5** zatwierdzone (v0.5.1, 25.12.2026). Następny: Etap 6, w nowej rozmowie z plikiem `PROMPT_Etap_6.md`.
 
 Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` na `main`). Rekordy Damiana: 654 piętra, combo 632, z umiejętnościami 963 piętra.
 
@@ -18,8 +18,8 @@ Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` n
 - Gra bez umiejętności jest bit w bit taka jak wcześniej (`tests/golden.ts` bez zmian, zasady 8).
 
 ## Niesprawdzone (tylko iPhone)
-- **Czy przycięcia zniknęły.** Safari domyślnie rysuje strony w 60 Hz na ekranie 120 Hz i 2-5% klatek pokazuje o jedno odświeżenie za późno (25 + 8 ms). Kod strony nie ma na to wpływu. Do porównania: Ustawienia > Aplikacje > Safari > Zaawansowane > Flagi funkcji > „Prefer Page Rendering Updates near 60fps” wyłączone.
-- Wiersz `all runs, own ms: <4 … 4-8 … 8+ …`: wyraźnie więcej spóźnień przy `4-8` i `8+` = winna jest praca gry, podobnie wszędzie = winne jest Safari.
+- Zmierzone przez Damiana w v0.5.1: przy 60 Hz (niska jakość) 28 z 474 klatek ponad 25 ms, przy 120 Hz (wysoka) 0 z 36 981, najdłuższa 24 ms, ok. 2% gubi jedno odświeżenie. 120 Hz wymaga wyłączenia flagi Safari „Prefer Page Rendering Updates near 60fps”, strona sama tego nie zrobi.
+- Czy gra z ekranu początkowego dostaje 120 Hz i ile zużywa baterii. Wiersz `all runs, own ms` w panelu nie mieści się na ekranie.
 - Przewijanie list, arkusz udostępniania linku, siła umiejętności, Android i starszy iPhone.
 
 ## Znane ograniczenia
