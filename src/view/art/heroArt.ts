@@ -2,6 +2,7 @@ import type { Skin, TrailLook } from '../../meta/looks';
 import type { Drawing } from './atlas';
 import { SKIN_LOOKS, TRAIL_STYLES, type SkinLook } from './skins';
 import { gradient, TAU, type Ctx } from './paint';
+import { SHOWS } from './shows';
 
 /** Lengths of the bones, tower units. Proportions of an adult: legs make half of the height. */
 export const BONES = { thigh: 0.39, shin: 0.39, torso: 0.46, arm: 0.28, forearm: 0.27, neck: 0.05 } as const;
@@ -141,6 +142,36 @@ function visor(c: Ctx, x: number, y: number, look: SkinLook): void {
   }
 }
 
+/** Free space around a part for its neon line, tower units. */
+export const RIM = 0.2;
+/** Point of a part in the bigger picture of its line. */
+export const rimOrigin = (origin: number, size: number, u: number): number => (origin * size + RIM * u) / (size + 2 * RIM * u);
+/** The shape of a part in one colour, a little bigger and glowing. All lines lie behind all parts, so together they go around the body. */
+function rimmed(d: Drawing, u: number, colour: string): Drawing {
+  const m = RIM * u;
+  return { name: `${d.name}-rim`, width: d.width + 2 * m, height: d.height + 2 * m, draw: (c) => {
+    const shape = document.createElement('canvas'), s = c.getTransform().a;
+    shape.width = Math.ceil(d.width * s);
+    shape.height = Math.ceil(d.height * s);
+    const q = shape.getContext('2d');
+    if (!q) return;
+    q.scale(s, s);
+    d.draw(q);
+    q.setTransform(1, 0, 0, 1, 0, 0);
+    q.globalCompositeOperation = 'source-in';
+    q.fillStyle = colour;
+    q.fillRect(0, 0, shape.width, shape.height);
+    const stamp = (r: number): void => { for (let i = 0; i < 12; i++) c.drawImage(shape, m + r * u * Math.cos((i / 12) * TAU), m + r * u * Math.sin((i / 12) * TAU), d.width, d.height); };
+    c.shadowColor = colour;
+    c.shadowBlur = 0.13 * u;
+    c.globalAlpha = 0.3;
+    stamp(0.03);
+    c.shadowBlur = 0;
+    c.globalAlpha = 1;
+    stamp(0.028);
+  } };
+}
+
 /** All parts of the climber, drawn facing right. */
 export function heroDrawings(u: number, skin: Skin = 'night', trail: TrailLook = 'ribbon'): Drawing[] {
   const look = SKIN_LOOKS[skin], [scarfLight, scarfDeep] = TRAIL_STYLES[trail].scarf;
@@ -155,6 +186,8 @@ export function heroDrawings(u: number, skin: Skin = 'night', trail: TrailLook =
     }
   list.push({ name: 'torso', width: TORSO.width * u, height: TORSO.height * u, draw: (c) => torso(c, u, look) });
   list.push({ name: 'head', width: HEAD.width * u, height: HEAD.height * u, draw: (c) => head(c, u, look) });
+  const show = SHOWS[skin];
+  if (show) list.push(...list.map((d) => rimmed(d, u, show.rim)));
   // A piece of the scarf.
   list.push({ name: 'scarf', width: 0.26 * u, height: 0.2 * u, draw: (c) => {
     c.fillStyle = OUTLINE; c.fillRect(0, 0, u, u);

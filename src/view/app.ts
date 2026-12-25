@@ -27,7 +27,7 @@ import { Stock } from './scenery/stock';
 import { Session, type Phase } from './session';
 import { Ui } from './ui';
 
-const VERSION = 'v0.5.0 · Etap 5';
+const VERSION = 'v0.5.1 · Etap 5';
 const KEEP_RUN_MS = 5000;
 /** Longer than this, a frame is visibly late. */
 const LATE_MS = 25;
@@ -119,8 +119,6 @@ export class App implements Host {
     const { calm, flashes, shake } = this.save.settings;
     return { calm: calm ?? this.motion.matches, flashes: flashes ?? !this.motion.matches, shake };
   }
-  /** The diagnostics are open. */
-  get testing(): boolean { return !this.ui.diag.hidden; }
   get level(): Level { const { quality } = this.save.settings; return quality === 'auto' ? this.tuner.level : quality; }
   get quality(): Quality { return QUALITY[this.level]; }
 
@@ -234,7 +232,6 @@ export class App implements Host {
       if (counts) {
         this.frames++;
         this.tuner.add(measured);
-        if (measured > 0) this.frameLog.add(measured);
         if (measured > this.worst) {
           this.worst = measured;
           this.worstNote = `own ${this.ownMs.toFixed(0)} @${this.runs.sim?.players[0]?.topFloor ?? 0}`;
@@ -246,6 +243,7 @@ export class App implements Host {
       }
       const even = this.frameTime.next(measured);
       this.stepsThisFrame = session.frame(even);
+      if (counts && measured > 0) this.frameLog.add(measured, this.ownMs, this.stepsThisFrame);
       this.lastFrame = now;
       // Phones may drop the page without any event, so a running game is also kept regularly.
       if (session.phase === 'running' && now - this.keptAt > KEEP_RUN_MS) { this.keptAt = now; this.runs.keep(Date.now()); this.frameLog.mark('save'); }

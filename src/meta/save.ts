@@ -30,6 +30,8 @@ export interface TowerBest { best: RunResult; replay: Replay | null }
 export interface DayBest extends TowerBest { day: number }
 export interface DuelBest extends TowerBest { seed: number; target: number }
 
+export interface Early { trails: TrailLook[]; perks: Partial<Record<Perk, number>> }
+
 export interface SaveData {
   version: 2;
   lang: Lang;
@@ -52,6 +54,8 @@ export interface SaveData {
   /** Levels of abilities, and whether the next climb uses them. */
   perks: Partial<Record<Perk, number>>;
   boost: boolean;
+  /** What was bought before the prices went up in v0.5.1: it counts at the old ones. */
+  early: Early;
   daily: DayBest | null;
   duel: DuelBest | null;
   /** Hints during the climb: on until they are finished or skipped. */
@@ -95,7 +99,7 @@ function parseTower(raw: Partial<TowerBest> | null | undefined, seed: (r: Replay
 export function freshSave(lang: Lang): SaveData {
   return {
     version: 2, lang, controls: 'slide', leftHanded: false, records: noRecords(), boosted: noRecords(), settings: { ...DEFAULT_SETTINGS },
-    total: 0, gathered: 0, missions: freshMissions(), skins: [], trails: [], skin: SKINS[0], trail: TRAILS[0], perks: {}, boost: false, daily: null, duel: null, tips: true,
+    total: 0, gathered: 0, missions: freshMissions(), skins: [], trails: [], skin: SKINS[0], trail: TRAILS[0], perks: {}, boost: false, early: { trails: [], perks: {} }, daily: null, duel: null, tips: true,
   };
 }
 
@@ -126,6 +130,10 @@ export function parseSave(text: string | null, fallbackLang: Lang): SaveData {
     if (isSkin(raw.skin) && clean.skins.includes(raw.skin)) clean.skin = raw.skin;
     if (isTrail(raw.trail) && clean.trails.includes(raw.trail)) clean.trail = raw.trail;
     for (const p of PERKS) { const level = Math.min(PERK_LEVELS, count(raw.perks?.[p])); if (level) clean.perks[p] = level; }
+    // A save without the list is older than the new prices, so everything in it was bought at the old ones.
+    const early = raw.early ?? { trails: clean.trails, perks: clean.perks };
+    clean.early.trails = clean.trails.filter((s) => Array.isArray(early.trails) && early.trails.includes(s));
+    for (const p of PERKS) { const level = Math.min(clean.perks[p] ?? 0, count(early.perks?.[p])); if (level) clean.early.perks[p] = level; }
     clean.boost = raw.boost === true;
     clean.tips = raw.tips !== false;
     const { daily, duel } = raw;

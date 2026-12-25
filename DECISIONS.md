@@ -220,3 +220,20 @@
 - Pomiar w Chrome wykluczył drobinki i światło lądowania: te same draw calls i do 0,1 ms pracy. Obrazy stref malowały się paskami po 120 wierszy, a rysunki z dużym rozmyciem zajmowały do 13 ms. Teraz wysokość paska dopasowuje się do czasu (cel 1,5 ms).
 - Lądowanie ze skokiem tworzyło 10 węzłów dźwięku z 6 zmiennymi parametrami w jednej klatce. Teraz to 4 węzły z gotowym nagraniem. Czy to było przyczyną, pokaże iPhone: panel porównuje głośne i ciche lądowania.
 - Wyrównywanie par 25 + 8 ms usunięte, zgodnie z oceną Damiana.
+
+## Poprawki po Etapie 5 (v0.5.1, zasady bez zmian: 8)
+**Płynność**
+- Pomiar Damiana z 4 gier: lądowania głośne 68 z 903 (75 na 1000), ciche 33 z 501 (66). Różnica 9 przy niepewności ok. 14, więc dźwięk jest wykluczony. Ciche lądowania usunięte.
+- Znaleziony błąd gry: w `FixedStep` po każdym kroku zostawało dokładnie 0 ms, więc klatka krótsza o włos nie dostawała kroku, a następna dostawała dwa. W symulacji przy równym 60 Hz działo się to w co trzeciej klatce, a przy spóźnieniach takich jak na iPhonie w 6-30 na 1000. Postać i kamera są interpolowane, ale kończyny, szalik, drobinki i czas reakcji na dotyk stały w miejscu. Teraz zapas stoi w ćwiartce kroku i jest tam łagodnie przyciągany (najwyżej 0,6% tempa).
+- To nie wraca wyrównywania klatek, które Damian odrzucił: obraz nadal pokazuje prawdziwy czas każdej klatki. Zmienia się tylko chwila liczenia kroku. Zasady i powtórki liczą kroki, nie milisekundy, więc są bez zmian.
+- Reszta (pary 25 + 8 ms) bierze się z Safari, które na ekranie 120 Hz rysuje strony w 60 Hz. Panel sprawdza jeszcze, czy zależy to od pracy gry w poprzedniej klatce.
+
+**Skórki** (uwaga Damiana: za mało efektowne)
+- Widowisko to osobny model z samych liczb (`showModel.ts`), z którego rysuje i gra, i sklep. Pula jest stała, nic nie powstaje w trakcie wspinaczki. Koszt: do 2 draw calls i 0,1-0,2 ms.
+- Neonowy obrys to powiększone kształty części ciała za całą postacią, więc biegnie wokół sylwetki, a nie wokół każdej kończyny.
+- Światła zostają najwyżej 2,7 j. od postaci i nie używają zimnego błękitu (test). Ograniczony ruch wyłącza drobinki i echa, niska jakość zostawia 35% drobinek.
+- Nocny wspinacz zostaje skromny, żeby zakup było widać. Ceny skórek bez zmian, bo Damian o nie nie prosił.
+
+**Ceny** (uwaga Damiana: ślady i umiejętności za łatwe)
+- Umiejętności razem 7780 → 25 710 Iskier, sumy punktów 3-10 razy wyższe. Ślady razem 1600 → 6750 Iskier i nowe wymogi: strefa oraz suma punktów.
+- Wydane Iskry wynikają z posiadanych rzeczy, więc sama podwyżka zabrałaby je wstecz. Dlatego `save.early` pamięta, co kupiono przed v0.5.1, i liczy to po starej cenie. Zapis bez tej listy jest starszy, więc wszystko w nim jest „wcześniejsze”.

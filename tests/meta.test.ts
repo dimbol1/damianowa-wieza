@@ -6,10 +6,11 @@ import { exportBackup, importBackup } from '../src/meta/backup';
 import { dayOf, daySeed, nextDayAt } from '../src/meta/day';
 import { challengeLink, readChallenge } from '../src/meta/link';
 import { freshMissions, missionAt, parseMissions, settleMissions } from '../src/meta/missions';
+import { TRAILS } from '../src/meta/looks';
 import { climbPlan, dailyPlan, duelPlan, ghostFor, isPlan, planAgain, trainingPlan } from '../src/meta/plans';
 import { runSparks, settleRun } from '../src/meta/progress';
 import { freshSave, loadSave, OLD_KEY, parseSave, writeSave } from '../src/meta/save';
-import { buy, canBuy, packedPerks, sparks, TERMS } from '../src/meta/shop';
+import { buy, canBuy, packedPerks, sparks, TERMS, TRAIL_TERMS } from '../src/meta/shop';
 import { RunStats } from '../src/meta/stats';
 import { ENOUGH, Tips } from '../src/meta/tips';
 import { LocalLeaderboard } from '../src/services/leaderboard';
@@ -104,7 +105,7 @@ describe('achievements and sparks', () => {
 
 describe('shop', () => {
   it('better abilities ask for more: sparks, points from all runs and a higher zone', () => {
-    for (const levels of Object.values(TERMS)) for (let i = 1; i < levels.length; i++) {
+    for (const levels of [...Object.values(TERMS), TRAILS.map((id) => TRAIL_TERMS[id])]) for (let i = 1; i < levels.length; i++) {
       expect(levels[i]!.price).toBeGreaterThan(levels[i - 1]!.price);
       expect(levels[i]!.points).toBeGreaterThan(levels[i - 1]!.points);
       expect(levels[i]!.zone).toBeGreaterThan(levels[i - 1]!.zone);
@@ -114,11 +115,11 @@ describe('shop', () => {
     expect(canBuy(save, item)).toBe('zone');
     save.records = result(60);
     expect(canBuy(save, item)).toBe('points');
-    save.total = 3000;
+    save.total = TERMS.combo[0]!.points;
     const before = sparks(save);
     expect(packedPerks(save)).toBe(0);
     expect(buy(save, item)).toBe('ok');
-    expect(sparks(save)).toBe(before - 80);
+    expect(sparks(save)).toBe(before - TERMS.combo[0]!.price);
     expect(packedPerks(save)).toBe(packPerks({ combo: 1 }));
     save.boost = false;
     expect(packedPerks(save)).toBe(0);
@@ -131,6 +132,29 @@ describe('shop', () => {
     expect(buy(save, { kind: 'skin', id: 'fox' })).toBe('ok');
     expect(buy(save, { kind: 'skin', id: 'fox' })).toBe('have');
     expect([save.skin, sparks(save), canBuy(save, { kind: 'trail', id: 'ribbon' })]).toEqual(['fox', 10, 'have']);
+  });
+  it('what was bought before the prices went up keeps its price, also after new purchases and a backup', async () => {
+    const old = { ...JSON.parse(V1), version: 2, boosted: { score: 384325, floor: 963, combo: 569 }, total: 9e6, gathered: 3000, skins: ['astro'], trails: ['helix', 'stars'], trail: 'helix', perks: { combo: 3, jump: 1 }, boost: true };
+    const save = parseSave(JSON.stringify(old), 'pl'), free = parseSave(JSON.stringify({ ...old, skins: [], trails: [], perks: {} }), 'pl');
+    // 600 for the skin, 400 and 600 for the trails, 80 + 250 + 600 and 150 for the abilities: as it was in v0.5.0.
+    expect(sparks(free) - sparks(save)).toBe(2680);
+    expect(save).toMatchObject({ trails: ['helix', 'stars'], trail: 'helix', perks: { combo: 3, jump: 1 }, boost: true });
+    const left = sparks(save);
+    expect(buy(save, { kind: 'perk', id: 'jump' })).toBe('ok');
+    expect(buy(save, { kind: 'trail', id: 'beads' })).toBe('ok');
+    const now = left - TERMS.jump[1]!.price - TRAIL_TERMS.beads.price;
+    expect(sparks(save)).toBe(now);
+    const again = parseSave(JSON.stringify(save), 'pl'), board = new LocalLeaderboard(memory());
+    expect(again).toEqual(save);
+    expect(sparks((await importBackup(await exportBackup(save, board), freshSave('pl'), board))!)).toBe(now);
+    // An old file on top of it takes nothing away either.
+    const both = (await importBackup(JSON.stringify({ game: 'damianowa-wieza', version: 1, save: old, runs: [] }), save, board))!;
+    expect([sparks(both), both.perks, both.trails.length]).toEqual([now, { combo: 3, jump: 2 }, 3]);
+  });
+  it('a list of old purchases that nobody could have made is cut to what is owned', () => {
+    const odd = parseSave(JSON.stringify({ ...freshSave('pl'), trails: ['beads'], perks: { run: 1 }, early: { trails: ['beads', 'stars', 5], perks: { run: 9, wall: 2 } } }), 'pl');
+    expect(odd.early).toEqual({ trails: ['beads'], perks: { run: 1 } });
+    expect(parseSave(JSON.stringify({ ...freshSave('pl'), trails: ['beads'], early: 7 }), 'pl').early).toEqual({ trails: [], perks: {} });
   });
   it('runs with abilities have records of their own and stay out of the list of best climbs', async () => {
     const perks = packPerks({ jump: 3, combo: 2 }), save = freshSave('pl'), replay = record(3, 1500, perks);

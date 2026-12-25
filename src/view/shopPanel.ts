@@ -3,14 +3,14 @@ import { PERK_LEVELS, PERKS } from '../core/perks';
 import type { Texts } from '../locales/pl';
 import { SKINS, TRAILS } from '../meta/looks';
 import { bestOf, type SaveData } from '../meta/save';
-import { canBuy, perkCount, sparks, termsOf, type Item } from '../meta/shop';
-import { drawHero, drawTrail, RUN_POSE } from './art/heroPicture';
+import { canBuy, perkCount, sparks, termsOf, type Item, type Terms } from '../meta/shop';
+import { drawDressed, drawHero, drawTrail, RUN_POSE } from './art/heroPicture';
 import { count, el } from './dom';
 
 const TABS = ['perk', 'skin', 'trail'] as const;
 type Tab = (typeof TABS)[number];
 /** Screen points. */
-const PICTURE = { width: 132, height: 96 } as const;
+const PICTURE = { skin: { width: 156, height: 146 }, trail: { width: 132, height: 96 } } as const;
 
 /** Abilities, skins and trails. It only shows the save and says what was pressed. */
 export class ShopPanel {
@@ -59,7 +59,10 @@ export class ShopPanel {
     }
     this.list.replaceChildren();
     if (this.tab === 'perk') this.fillPerks();
-    else this.fillLooks(this.tab);
+    else {
+      if (this.tab === 'trail') el('p', 'hint', this.list).textContent = `${t.totalPoints}: ${count(save.total)}.`;
+      this.fillLooks(this.tab);
+    }
   }
 
   private fillPerks(): void {
@@ -72,7 +75,6 @@ export class ShopPanel {
       b.addEventListener('click', () => this.onBoost());
     }
     el('p', 'hint', list).textContent = `${t.boostHint} ${t.totalPoints}: ${count(save.total)}.`;
-    const best = bestOf(save);
     for (const id of PERKS) {
       const level = save.perks[id] ?? 0, item: Item = { kind: 'perk', id }, terms = termsOf(save, item);
       const card = el('div', 'card', list), top = el('div', 'card-row', card);
@@ -84,13 +86,18 @@ export class ShopPanel {
       if (!terms) { el('small', '', card).textContent = t.maxLevel; continue; }
       const next = el('div', 'card-row', card), what = el('div', '', next);
       el('p', '', what).textContent = level ? `${t.level.replace('$', String(level + 1))}: ${t.perkText[id][level]!}` : t.perkText[id][level]!;
-      const needs: [boolean, string][] = [
-        [best.floor >= ZONES[terms.zone]!, t.needZone.replace('$', t.zones[terms.zone]!)],
-        [save.total >= terms.points, t.needPoints.replace('$', count(terms.points))],
-      ];
-      for (const [met, text] of needs) el('small', met ? 'met' : 'unmet', what).textContent = `${met ? '✓' : '✗'} ${text}`;
+      this.needs(what, terms);
       this.buyButton(next, item, terms.price);
     }
+  }
+  /** What else than sparks it takes, and whether it is there. */
+  private needs(parent: HTMLElement, terms: Terms): void {
+    const { save, texts: t } = this;
+    if (terms.zone) this.need(parent, bestOf(save).floor >= ZONES[terms.zone]!, t.needZone.replace('$', t.zones[terms.zone]!));
+    if (terms.points) this.need(parent, save.total >= terms.points, t.needPoints.replace('$', count(terms.points)));
+  }
+  private need(parent: HTMLElement, met: boolean, text: string): void {
+    el('small', met ? 'met' : 'unmet', parent).textContent = `${met ? '✓' : '✗'} ${text}`;
   }
 
   private fillLooks(kind: 'skin' | 'trail'): void {
@@ -100,7 +107,7 @@ export class ShopPanel {
       this.picture(card, item);
       el('strong', '', card).textContent = name;
       const terms = termsOf(save, item);
-      if (terms) { this.buyButton(card, item, terms.price); return; }
+      if (terms) { this.needs(card, terms); this.buyButton(card, item, terms.price); return; }
       const b = el('button', '', card);
       b.textContent = worn ? `✓ ${t.worn}` : t.wear;
       b.disabled = worn;
@@ -117,17 +124,18 @@ export class ShopPanel {
     b.addEventListener('click', () => this.onBuy(item));
   }
 
-  /** The climber close up, and small in the corner: as he is seen during a climb. */
+  /** The climber with all his lights, or the trail behind him. */
   private picture(parent: HTMLElement, item: Item): void {
-    const canvas = el('canvas', '', parent), dpr = Math.min(3, window.devicePixelRatio || 1), { width: w, height: h } = PICTURE;
+    const canvas = el('canvas', '', parent), dpr = Math.min(3, window.devicePixelRatio || 1), { width: w, height: h } = PICTURE[item.kind === 'trail' ? 'trail' : 'skin'];
     canvas.width = w * dpr;
     canvas.height = h * dpr;
+    canvas.style.width = `${w}px`;
+    canvas.style.height = `${h}px`;
     const c = canvas.getContext('2d');
     if (!c) return;
     const at = (x: number, y: number, draw: () => void): void => { c.save(); c.translate(x * dpr, y * dpr); draw(); c.restore(); };
     if (item.kind === 'skin') {
-      at(52, 57, () => drawHero(c, 44 * dpr, RUN_POSE, item.id));
-      at(110, 65, () => drawHero(c, 27 * dpr, RUN_POSE, item.id));
+      at(86, 82, () => drawDressed(c, 40 * dpr, item.id));
     } else if (item.kind === 'trail') {
       at(91, 38, () => drawTrail(c, 34 * dpr, item.id, 2.5));
       at(100, 54, () => drawHero(c, 34 * dpr, RUN_POSE, this.save.skin));

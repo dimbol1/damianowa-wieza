@@ -14,10 +14,12 @@ it('groups the frames and finds what happens before the late ones', () => {
   expect(log.report()).toContain('all 20: land 333 touch 0');
   expect(log.report()).toContain('pairs 25+8: 20 of 20  8+25: 0');
   log.reset();
-  // Landings are also counted in all runs together: one has too few of them.
-  log.mark('mute');
-  log.add(16.7);
-  expect(log.report()).toContain('sound 20 of 60 = 333  mute 0 of 1 = 0');
+  // Whether our own work makes frames late is counted in all runs together. A usual frame must move the game by one step.
+  log.add(25, 9);
+  log.add(16.7, 9, 0);
+  log.add(16.7, 5, 2);
+  expect(log.report()).toContain('own ms: <4 20 of 1000 = 20  4-8 0 of 1 = 0  8+ 1 of 2 = 500');
+  expect(log.report()).toContain('uneven 2');
   log.reset();
   expect(log.report()).toContain('all -');
 });

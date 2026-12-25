@@ -1,12 +1,15 @@
 import Phaser from 'phaser';
-import { BODY, MOVE } from '../../core/config';
+import { BODY, COMBO, MOVE } from '../../core/config';
 import { AIR } from '../../core/movement';
 import type { PlayerState } from '../../core/simulation';
 import { platformAt } from '../../core/tower';
-import { BONES, HEAD, limbOrigin, limbRadius, TORSO, type Limb } from '../art/heroArt';
-import type { TrailLook } from '../../meta/looks';
+import type { Dress } from '../art/baseArt';
+import { BONES, HEAD, limbOrigin, limbRadius, rimOrigin, TORSO, type Limb } from '../art/heroArt';
+import { SHOWS } from '../art/shows';
 import { Cigarette } from './Cigarette';
 import { copyPose, CROUCH, FALL, flailPose, FLICK, hipHeight, J, JOINTS, PUSH, RISE, runPose, SMOKE, SMOKE_REST, STAND, teeterPose, type Pose } from './poses';
+import type { Body } from './showModel';
+import { SkinShow } from './SkinShow';
 import { Spin } from './Spin';
 import { Trail } from './Trail';
 
@@ -35,6 +38,11 @@ type Image = Phaser.GameObjects.Image;
 export class Hero {
   private readonly root: Phaser.GameObjects.Container;
   private readonly parts = {} as Record<'torso' | 'head' | 'cigarette' | `${Limb}${'' | '-back'}`, Image>;
+  /** The neon line of every part, behind all of them. */
+  private readonly rims: Image[] = [];
+  private readonly lined: Image[];
+  private readonly show: SkinShow;
+  private readonly body: Body = { x: 0, y: 0, vx: 0, vy: 0, facing: 1, angle: 0, ground: 1, energy: 0 };
   private readonly trail: Trail;
   private readonly cigarette: Cigarette;
   private readonly spin = new Spin();
@@ -62,7 +70,8 @@ export class Hero {
   private y = 0;
   private startY = 0;
 
-  constructor(scene: Phaser.Scene, private readonly unit: number, private readonly calm: boolean, trail: TrailLook) {
+  constructor(scene: Phaser.Scene, private readonly unit: number, private readonly calm: boolean, { skin, trail }: Dress, particles: number) {
+    this.show = new SkinShow(scene, unit, calm, particles, skin);
     this.trail = new Trail(scene, unit, calm, trail);
     this.cigarette = new Cigarette(scene, unit);
     this.trail.buildScarf(scene);
@@ -78,9 +87,11 @@ export class Hero {
     this.parts.head.setScale(HEAD_SCALE);
     this.parts.cigarette = part('cigarette', 0.12, 0.5);
     const p = this.parts;
-    this.root = scene.add.container(0, 0, [
-      p['arm-back'], p['forearm-back'], p['shin-back'], p['thigh-back'], p.shin, p.thigh, p.torso, p.head, p.cigarette, p.arm, p.forearm,
-    ]);
+    const order = [p['arm-back'], p['forearm-back'], p['shin-back'], p['thigh-back'], p.shin, p.thigh, p.torso, p.head, p.cigarette, p.arm, p.forearm];
+    if (SHOWS[skin]) for (const o of order) if (o !== p.cigarette) this.rims.push(part(`${o.frame.name}-rim`, rimOrigin(o.originX, o.width, unit), rimOrigin(o.originY, o.height, unit)).setScale(o.scaleX));
+    this.lined = order.filter((o) => o !== p.cigarette);
+    this.root = scene.add.container(0, 0, [...this.rims, ...order]);
+    this.show.buildFront(scene);
     this.cigarette.buildButt(scene);
   }
 
@@ -96,11 +107,20 @@ export class Hero {
     this.cigarette.reset(fresh);
     copyPose(this.now, fresh ? SMOKE_REST : STAND);
     this.trail.reset(p.x, p.y + 1.2);
+    this.show.reset(this.bodyOf(p, 0));
+  }
+  private bodyOf(p: PlayerState, tier: number): Body {
+    const { body } = this;
+    body.x = p.x; body.y = p.y; body.vx = p.vx; body.vy = p.vy;
+    body.facing = this.facing; body.angle = this.spin.angle; body.ground = this.ground;
+    body.energy += (tier / COMBO.tiers.length - body.energy) * 0.08;
+    return body;
   }
   /** The higher the jump, the more flips. They end just after the top, where a landing is likely. */
   jumped(p: PlayerState, tier: number): void {
     this.stretchV = 5;
     this.crouch = 0;
+    this.show.jumped(this.body);
     if (this.calm) return;
     const speed = Math.abs(p.vx), seconds = (p.vy / MOVE.gravity) * 1.18;
     if (speed < FLIP_SPEED) { this.spin.pirouette(seconds); return; }
@@ -111,11 +131,14 @@ export class Hero {
   kicked(p: PlayerState): void {
     this.stretchV = 6;
     this.push = PUSH_STEPS;
+    this.show.jumped(this.body);
     if (!this.calm) this.spin.flip(-Math.sign(p.vx) * 2, (p.vy / MOVE.gravity) * 1.2, 3);
   }
   landed(fall: number, p: PlayerState): void {
     this.stretchV = -Math.min(6, 1.5 + fall * 0.17);
     this.crouch = CROUCH_STEPS;
+    this.body.x = p.x; this.body.y = p.y;
+    this.show.landed(this.body);
     if (this.calm) return;
     if (Math.abs(p.vx) > ROLL_SPEED) { this.crouch = 0; this.spin.rollOver(Math.sign(p.vx), 0.36); }
     else this.spin.settle();
@@ -157,6 +180,7 @@ export class Hero {
     // A run gives a straight line of light, only a flip in the air draws loops.
     const steady = this.ground, tx = x + (p.x - this.facing * 0.1 - x) * steady, ty = y + (p.y + 1.15 - y) * steady;
     this.trail.step(x, y, tx, ty, 2 * p.x - tx, 2 * (p.y + MIDDLE) - ty, this.facing, tier, this.age);
+    this.show.step(this.bodyOf(p, tier));
     this.cigarette.step(x + this.facing * 0.3, y + 0.2, this.facing, this.startY);
   }
 
@@ -232,6 +256,8 @@ export class Hero {
     const jump = spin.angle - this.oldAngle, angle = Math.abs(jump) > 2 ? spin.angle : this.oldAngle + jump * k;
     this.root.setPosition(toX(x), toY(y + MIDDLE * sy)).setScale(sx, sy).setRotation(angle);
     const speed = Math.min(1, (Math.abs(p.vx) + Math.abs(p.vy) * 0.5) / MOVE.maxSpeed);
+    for (let i = 0; i < this.rims.length; i++) { const o = this.lined[i]!; this.rims[i]!.setPosition(o.x, o.y).setRotation(o.rotation); }
+    this.show.draw(x - this.x, y - this.y, toX, toY);
     this.trail.draw(tier, speed, x - this.x, y - this.y, toX, toY);
     this.point.x = toX(x + (this.hand.x + 0.2) * this.facing);
     this.point.y = toY(y + MIDDLE - this.hand.y) + 0.02 * u;

@@ -2,8 +2,11 @@ import { BODY } from '../../core/config';
 import type { Skin, TrailLook } from '../../meta/looks';
 import { FALL, hipHeight, J, RISE, runPose, STAND, type Pose } from '../hero/poses';
 import type { Drawing } from './atlas';
-import { BONES, HEAD, heroDrawings, limbOrigin, limbRadius, TORSO, type Limb } from './heroArt';
+import { BONES, HEAD, heroDrawings, limbOrigin, limbRadius, rimOrigin, TORSO, type Limb } from './heroArt';
+import { basicLights } from './lightArt';
 import { css, type Ctx } from './paint';
+import { ShowModel } from '../hero/showModel';
+import { showDrawings, SHOWS } from './shows';
 import { bent, TRAIL_STYLES } from './skins';
 
 const MIDDLE = BODY.height / 2;
@@ -12,17 +15,23 @@ const running = (phase: number): Pose => { const out = [...STAND]; runPose(out, 
 export const RUN_POSE = running(0.9);
 
 /** The whole climber in one picture, the middle of the body at 0, 0: for the shop and for the ghost. The living one is `Hero`. */
-export function drawHero(c: Ctx, u: number, pose: Pose, skin: Skin, grounded = true): void {
+export function drawHero(c: Ctx, u: number, pose: Pose, skin: Skin, grounded = true, only: 'all' | 'line' = 'all'): void {
   const parts = new Map(heroDrawings(u, skin).map((d) => [d.name, d]));
+  // First the neon line of every part, then the parts themselves.
+  const lines: (() => void)[] = [], bodies: (() => void)[] = [];
   const put = (name: string, ox: number, oy: number, x: number, y: number, turn: number, scale = 1): void => {
-    const d = parts.get(name)!;
-    c.save();
-    c.translate(x * u, y * u);
-    c.rotate(turn);
-    c.scale(scale, scale);
-    c.translate(-d.width * ox, -d.height * oy);
-    d.draw(c);
-    c.restore();
+    const one = (d: Drawing, px: number, py: number): void => {
+      c.save();
+      c.translate(x * u, y * u);
+      c.rotate(turn);
+      c.scale(scale, scale);
+      c.translate(-d.width * px, -d.height * py);
+      d.draw(c);
+      c.restore();
+    };
+    const d = parts.get(name)!, line = parts.get(`${name}-rim`);
+    if (line) lines.push(() => one(line, rimOrigin(ox, d.width, u), rimOrigin(oy, d.height, u)));
+    bodies.push(() => one(d, ox, oy));
   };
   const hipX = -0.04, hipY = grounded ? MIDDLE - hipHeight(pose) : 0.02, lean = pose[J.Torso]!, sin = Math.sin(lean), cos = Math.cos(lean);
   const limb = (upper: Limb, lower: Limb, back: string, x: number, y: number, first: number, second: number): void => {
@@ -38,7 +47,82 @@ export function drawHero(c: Ctx, u: number, pose: Pose, skin: Skin, grounded = t
   put('torso', TORSO.hipX / TORSO.width, TORSO.hipY / TORSO.height, hipX, hipY, lean);
   put('head', HEAD.neckX / HEAD.width, HEAD.neckY / HEAD.height, hipX + (BONES.torso + BONES.neck) * sin, hipY - (BONES.torso + BONES.neck) * cos, lean + pose[J.Head]!, HEAD_SCALE);
   arm(pose[J.ArmF]!, pose[J.ElbowF]!, '', sx);
+  for (const draw of lines) draw();
+  if (only === 'line') c.globalCompositeOperation = 'destination-out';
+  for (const draw of bodies) draw();
 }
+
+/** Pictures of lights in the colour asked for: the shop has no graphics card to tint them. */
+class Tints {
+  private readonly made = new Map<string, HTMLCanvasElement>();
+  private readonly source: Map<string, Drawing>;
+  constructor(u: number, skin: Skin) { this.source = new Map([...basicLights(u), ...showDrawings(u, skin)].map((d) => [d.name, d])); }
+  get(frame: string, colour: number): HTMLCanvasElement | undefined {
+    const key = `${frame} ${colour}`, old = this.made.get(key), d = this.source.get(frame);
+    if (old || !d) return old;
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.ceil(d.width);
+    canvas.height = Math.ceil(d.height);
+    const c = canvas.getContext('2d');
+    if (!c) return undefined;
+    d.draw(c);
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.globalAlpha = 1;
+    c.shadowBlur = 0;
+    c.globalCompositeOperation = 'source-in';
+    c.fillStyle = css(colour);
+    c.fillRect(0, 0, canvas.width, canvas.height);
+    this.made.set(key, canvas);
+    return canvas;
+  }
+}
+
+/** The climber with everything that shines around him, in the middle of a jump, for the shop. */
+export function drawDressed(c: Ctx, u: number, skin: Skin): void {
+  const look = SHOWS[skin], tilt = 0.12, tints = new Tints(u, skin);
+  const model = look && new ShowModel(look, false);
+  const paint = (front: boolean): void => {
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+    for (const g of model?.glows ?? []) {
+      const image = g.on && g.front === front ? tints.get(g.frame, g.colour) : undefined;
+      if (!image) continue;
+      c.save();
+      c.translate(g.x * u, (MIDDLE - g.y) * u);
+      c.rotate(g.turn);
+      c.scale(g.flip ? -1 : 1, 1);
+      c.globalAlpha = g.alpha;
+      c.drawImage(image, (-g.width / 2) * u, (-g.height / 2) * u, g.width * u, g.height * u);
+      c.restore();
+    }
+    c.restore();
+  };
+  if (model) {
+    const body = { x: 0, y: 0, vx: 2, vy: 6, facing: 1, angle: tilt, ground: 0, energy: 0 }, steps = 71;
+    model.reset(body);
+    // He flies up to where the picture is taken.
+    for (let i = 0; i < steps; i++) { body.x = (i + 1 - steps) * 0.018; body.y = (i + 1 - steps) * 0.045; model.step(body); }
+  }
+  paint(false);
+  c.save();
+  c.rotate(tilt);
+  drawHero(c, u, RUN_POSE, skin, false);
+  c.restore();
+  paint(true);
+}
+
+/** Only the line around the body, white: what stays behind a quick one. */
+export const echoDrawings = (u: number, skin: Skin): Drawing[] => (SHOWS[skin]?.echo ? ([['echo-run', RUN_POSE], ['echo-rise', RISE], ['echo-fall', FALL]] as const) : []).map(([name, pose]) => ({
+  name, width: GHOST.width * u, height: GHOST.height * u, draw: (c) => {
+    c.save();
+    c.translate((GHOST.width / 2) * u, (GHOST.height / 2) * u);
+    drawHero(c, u, pose, skin, name === 'echo-run', 'line');
+    c.restore();
+    c.globalCompositeOperation = 'source-atop';
+    c.fillStyle = '#ffffff';
+    c.fillRect(0, 0, GHOST.width * u, GHOST.height * u);
+  },
+}));
 
 const GHOST = { width: 2.1, height: 2.8 } as const;
 export type GhostFrame = 'stand' | 'run-0' | 'run-1' | 'rise' | 'fall';

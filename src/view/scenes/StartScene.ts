@@ -5,6 +5,7 @@ import { bakeAtlas } from '../art/atlas';
 import { bake } from '../art/bake';
 import { drawCity, STREET_UNITS } from '../art/cityArt';
 import { heroDrawings } from '../art/heroArt';
+import { echoDrawings } from '../art/heroPicture';
 import { bakeLights } from '../art/lightArt';
 import { drawSign, SIGN, type SignPart } from '../art/signArt';
 import { Hero } from '../hero/Hero';
@@ -80,12 +81,12 @@ export class StartScene extends BaseScene {
     for (let i = 0; i < RAIN; i++)
       this.rain.push(this.add.image(rng.float() * width, rng.float() * height, 'drop').setAlpha(0.1 + rng.float() * 0.22).setRotation(0.08));
     const big = u * CLOSER, p = this.idle.players[0]!;
-    bakeLights(this, big, false);
     const { skin, trail } = this.app.dress;
-    bakeAtlas(this, 'base', heroDrawings(big, skin, trail), `${skin} ${trail}`);
+    bakeLights(this, big, false, skin);
+    bakeAtlas(this, 'base', [...heroDrawings(big, skin, trail), ...echoDrawings(big, skin)], `${skin} ${trail}`);
     this.toX = (x) => width / 2 - 2.9 * u + (x - p.x) * big;
     this.toY = (y) => street + 0.12 * u - (y - p.y) * big;
-    this.hero = new Hero(this, big, this.app.look.calm, trail);
+    this.hero = new Hero(this, big, this.app.look.calm, this.app.dress, this.app.quality.particles);
     this.hero.reset(p, true);
     this.light();
   }

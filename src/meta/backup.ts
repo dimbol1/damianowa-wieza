@@ -24,8 +24,11 @@ function joined<T extends TowerBest>(a: T | null, b: T | null, same: (a: T, b: T
 
 /** The settings of the file, and of everything gathered the better of both: nothing is lost and nothing counts twice. */
 export function mergeSaves(file: SaveData, here: SaveData): SaveData {
-  const perks: SaveData['perks'] = {};
-  for (const p of PERKS) { const level = Math.max(file.perks[p] ?? 0, here.perks[p] ?? 0); if (level) perks[p] = level; }
+  const higher = (a: SaveData['perks'], b: SaveData['perks']): SaveData['perks'] => {
+    const out: SaveData['perks'] = {};
+    for (const p of PERKS) { const level = Math.max(a[p] ?? 0, b[p] ?? 0); if (level) out[p] = level; }
+    return out;
+  };
   return {
     ...file,
     records: betterRecords(file.records, here.records),
@@ -35,7 +38,8 @@ export function mergeSaves(file: SaveData, here: SaveData): SaveData {
     missions: here.missions.next >= file.missions.next ? here.missions : file.missions,
     skins: [...new Set([...file.skins, ...here.skins])],
     trails: [...new Set([...file.trails, ...here.trails])],
-    perks,
+    perks: higher(file.perks, here.perks),
+    early: { trails: [...new Set([...file.early.trails, ...here.early.trails])], perks: higher(file.early.perks, here.early.perks) },
     daily: joined(checked(file.daily), here.daily, (a, b) => a.day === b.day, (a, b) => (a.day > b.day ? a : b)),
     duel: joined(checked(file.duel), here.duel, (a, b) => a.seed === b.seed, (_, b) => b),
     tips: file.tips && here.tips,

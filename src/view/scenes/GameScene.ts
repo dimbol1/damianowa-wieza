@@ -137,7 +137,7 @@ export class GameScene extends BaseScene {
 
     this.overdrive.buildAura(this);
     this.shownTier = 0;
-    this.hero = new Hero(this, u, calm, this.app.dress.trail);
+    this.hero = new Hero(this, u, calm, this.app.dress, particles);
     this.hero.reset(this.player, this.sim.tick === 0);
 
     // Extra screen above and below the shared slice must not show more of the tower. The city beside it may go on.
@@ -242,12 +242,10 @@ export class GameScene extends BaseScene {
       this.hero.jumped(p, oldTier);
       if (comboFloors > 0) this.fx.takeOff(oldTier, p.x, p.y, p.vx);
     } else if (p.floor !== AIR && floor === AIR) {
-      // With the diagnostics open every second landing is silent: that tells whether sound delays frames.
-      audio.silent = this.app.testing && !audio.silent;
       audio.land(-vy, Math.abs(p.vx) > 7);
       this.hero.landed(-vy, p);
       this.track.land(p.floor, p.x, -vy);
-      frameLog.mark(audio.silent ? 'mute' : 'land');
+      frameLog.mark('land');
       if (p.comboFloors > 0) this.path.land(p.floor);
     }
     if (p.wallTicks > wallTicks) {

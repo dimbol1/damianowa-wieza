@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { checksum } from '../src/core/checksum';
 import { FixedStep } from '../src/core/fixedStep';
+import { FrameTime } from '../src/view/frameTime';
 import type { InputFrame } from '../src/core/input';
 import { Rng } from '../src/core/rng';
 import { createSim, loadSim, saveSim, stepSim } from '../src/core/simulation';
@@ -75,6 +76,28 @@ describe('fixed step', () => {
     let steps = 0;
     for (let i = 0; i < fps * 10; i++) steps += f.advance(1000 / fps);
     expect(Math.abs(steps - 600)).toBeLessThanOrEqual(1);
+  });
+  // Real screens are a little off, Safari gives whole milliseconds, and an iPhone shows some frames one refresh late (25 ms, then 8).
+  it.each([[59.94, 0.02], [60, 0.02], [60.05, 0.02], [59.94, 1], [60, 1], [60.05, 1]])('moves the game in every frame by one step at %d Hz, times rounded to %d ms', (hz, grain) => {
+    const f = new FixedStep(), even = new FrameTime(), rng = new Rng(5);
+    let time = 0, last = 0, early = false, uneven = 0;
+    for (let i = 0; i < 7200; i++) {
+      const late: boolean = !early && rng.float() < 0.035;
+      time += (1000 / hz) * (late ? 1.5 : early ? 0.5 : 1);
+      early = late;
+      const now = Math.floor(time / grain + 0.5) * grain;
+      if (f.advance(even.next(now - last)) !== 1) uneven++;
+      last = now;
+    }
+    expect(uneven).toBe(0);
+  });
+  it('never drifts away from the clock on the wall', () => {
+    for (const fps of [48, 59, 61, 75, 144]) {
+      const f = new FixedStep();
+      let steps = 0;
+      for (let i = 0; i < fps * 60; i++) steps += f.advance(1000 / fps);
+      expect(Math.abs(steps - 3600), `${fps}`).toBeLessThanOrEqual(24);
+    }
   });
   it('asks for a pause after a long freeze and does not catch up', () => {
     const f = new FixedStep();

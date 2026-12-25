@@ -1,7 +1,9 @@
 import type Phaser from 'phaser';
 import { bakeAtlas, type Drawing } from './atlas';
+import type { Skin } from '../../meta/looks';
 import { gradient, type Ctx } from './paint';
 import { cutPlatforms, neonDrawings } from './platformArt';
+import { showDrawings } from './shows';
 import { pillarNeon } from './trackArt';
 import { drawRays } from './titleArt';
 import { drawBeam, drawCurtain, drawSpark } from './zoneArt';
@@ -18,12 +20,10 @@ function radial(c: Ctx, size: number, stops: readonly (readonly [number, number]
   c.fillRect(0, 0, size, size);
 }
 
-/** `track`: also the tubes of platforms and pillars, which the start screen does not need.
- * All additive lights in one texture. White ones are tinted by those who use them. */
-export function bakeLights(scene: Phaser.Scene, u: number, track: boolean): void {
-  const list: Drawing[] = [];
+/** The lights that also the shop draws. White, tinted by those who use them. */
+export function basicLights(u: number): Drawing[] {
+  const list: Drawing[] = [], spark = 0.5 * u, soft = GLOW_SIZE * u * SOFT;
   const add = (name: string, width: number, height: number, draw: (c: Ctx) => void, inset = 0) => list.push({ name, width, height, draw, inset });
-  const spark = 0.5 * u, ring = RING * u * 0.5, rays = RAYS * u * SOFT, soft = GLOW_SIZE * u * SOFT;
   add('spark', spark, spark, (c) => radial(c, spark, [[0, 1], [0.3, 0.7], [1, 0]]));
   // A star: a small hard heart, a faint halo and two thin rays that only the big ones show.
   add('star', 0.8 * u, 0.8 * u, (c) => {
@@ -38,8 +38,25 @@ export function bakeLights(scene: Phaser.Scene, u: number, track: boolean): void
       c.restore();
     }
   });
-  add('cold-spark', spark, spark, (c) => drawSpark(c, spark));
   add('glow', soft, soft, (c) => radial(c, soft, [[0, 0.9], [0.25, 0.45], [0.6, 0.12], [1, 0]]));
+  // A piece of the trail: even along, soft across.
+  add('ribbon', 16, 32, (c) => {
+    for (let y = 0; y < 32; y++) {
+      const off = Math.abs(y - 15.5) / 16;
+      c.fillStyle = `rgba(255,255,255,${Math.min(1, Math.max(0, 1 - off * 1.9) * 0.9 + 0.35 * (1 - off) ** 2).toFixed(3)})`;
+      c.fillRect(0, y, 16, 1);
+    }
+  }, 1);
+  return list;
+}
+
+/** `track`: also the tubes of platforms and pillars, which the start screen does not need.
+ * All additive lights in one texture. White ones are tinted by those who use them. */
+export function bakeLights(scene: Phaser.Scene, u: number, track: boolean, skin: Skin): void {
+  const list: Drawing[] = [...basicLights(u), ...showDrawings(u, skin)];
+  const add = (name: string, width: number, height: number, draw: (c: Ctx) => void, inset = 0) => list.push({ name, width, height, draw, inset });
+  const spark = 0.5 * u, ring = RING * u * 0.5, rays = RAYS * u * SOFT, soft = GLOW_SIZE * u * SOFT;
+  add('cold-spark', spark, spark, (c) => drawSpark(c, spark));
   add('ring', ring, ring, (c) => {
     c.strokeStyle = c.shadowColor = '#ffffff';
     c.lineWidth = u * 0.09;
@@ -53,14 +70,6 @@ export function bakeLights(scene: Phaser.Scene, u: number, track: boolean): void
     c.fillStyle = gradient(c, 0, 0, 0, 2 * u, [[0, 'rgba(255,255,255,0)'], [0.8, 'rgba(255,255,255,.9)'], [1, 'rgba(255,255,255,0)']]);
     c.fillRect(0, 0, u, 2 * u);
   });
-  // A piece of the trail: even along, soft across.
-  add('ribbon', 16, 32, (c) => {
-    for (let y = 0; y < 32; y++) {
-      const off = Math.abs(y - 15.5) / 16;
-      c.fillStyle = `rgba(255,255,255,${Math.min(1, Math.max(0, 1 - off * 1.9) * 0.9 + 0.35 * (1 - off) ** 2).toFixed(3)})`;
-      c.fillRect(0, y, 16, 1);
-    }
-  }, 1);
   // A tube of light seen from its side: soft on both sides, even along.
   add('edge', 32, 16, (c) => {
     for (let x = 0; x < 32; x++) {
@@ -100,5 +109,5 @@ export function bakeLights(scene: Phaser.Scene, u: number, track: boolean): void
     }
   });
   if (track) list.push(...neonDrawings(u), ...pillarNeon(u));
-  if (bakeAtlas(scene, 'light', list) && track) cutPlatforms(scene, u, 'light');
+  if (bakeAtlas(scene, 'light', list, skin) && track) cutPlatforms(scene, u, 'light');
 }

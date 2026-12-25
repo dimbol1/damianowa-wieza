@@ -1,0 +1,231 @@
+import { BODY } from '../../core/config';
+import { WING, type ShowFrame, type ShowLook } from '../art/shows';
+
+/** One picture of light. Tower units, y up. `held`: it moves with the climber between two steps. */
+export interface Glow { frame: ShowFrame; x: number; y: number; width: number; height: number; turn: number; alpha: number; colour: number; flip: boolean; held: boolean; front: boolean; on: boolean }
+/** Where the climber is and what he does. `ground`: 1 with firm feet, 0 in the air. `energy`: 0 to 1, how long the combo is. */
+export interface Body { x: number; y: number; vx: number; vy: number; facing: number; angle: number; ground: number; energy: number }
+
+const TAU = Math.PI * 2;
+export const MOTES = 26;
+const EMBLEMS = 2, EMBLEM_LIFE = 34;
+const MIDDLE = BODY.height / 2;
+/** The hip and the back between the shoulders, from the middle of the body, y down. */
+const HIP = [-0.1, 0.06] as const, BACK = [-0.1, -0.3] as const, HEAD = [0, -0.86] as const;
+/** Faster than this he leaves lights behind. */
+const MOVING = 1.5;
+
+/**
+ * What the light around a skin looks like now: only numbers, so the game and the shop draw the same thing and it can be
+ * tested. Everything has its place from the start, nothing is created during a climb. It never touches the rules.
+ */
+export class ShowModel {
+  readonly glows: Glow[] = [];
+  private readonly aura: Glow;
+  private readonly tail: Glow[] = [];
+  private readonly crown: Glow[] = [];
+  private readonly wings: Glow[] = [];
+  private readonly orbit: Glow[] = [];
+  private readonly jets: Glow[] = [];
+  private readonly motes: Glow[] = [];
+  private readonly emblems: Glow[] = [];
+  /** x, y, old x, old y of the knots of the tail. */
+  private readonly knots: Float64Array;
+  /** vx, vy, steps left, whole life, size, turning. */
+  private readonly data: Float64Array;
+  private readonly left = new Int32Array(EMBLEMS);
+  private next = 0;
+  private nextEmblem = 0;
+  private age = 0;
+  private flap = 0;
+  private thrust = 0;
+  private seed = 1;
+  private readonly at = { x: 0, y: 0 };
+
+  /** `share`: how many of the small lights this phone can afford. `calm`: nothing flies around. */
+  constructor(private readonly look: ShowLook, private readonly calm: boolean, share = 1) {
+    const add = (list: Glow[], count: number, frame: ShowFrame, held = true): void => {
+      for (let i = 0; i < count; i++) { const g: Glow = { frame, x: 0, y: 0, width: 0, height: 0, turn: 0, alpha: 0, colour: 0xffffff, flip: false, held, front: false, on: false }; list.push(g); this.glows.push(g); }
+    };
+    const aura: Glow[] = [];
+    add(aura, 1, 'glow');
+    this.aura = aura[0]!;
+    if (look.wings) add(this.wings, 4, 'show-wing');
+    if (look.jets) add(this.jets, 4, 'show-flame');
+    if (look.tail) add(this.tail, look.tail.pieces, look.tail.frame);
+    if (look.crown) add(this.crown, look.crown.count, 'show-flame');
+    if (look.orbit) add(this.orbit, look.orbit.count, look.orbit.frame);
+    if (!calm) { add(this.motes, Math.round(MOTES * share), look.motes.frame, false); add(this.emblems, EMBLEMS, 'show-emblem', false); }
+    this.knots = new Float64Array(((look.tail?.pieces ?? 0) + 1) * 4);
+    this.data = new Float64Array(this.motes.length * 6);
+  }
+
+  /** How many of the lights may be in front of the climber. */
+  get fronts(): number { return this.orbit.length; }
+  private random(): number { this.seed = (this.seed * 48271) % 2147483647; return this.seed / 2147483647; }
+
+  reset(b: Body): void {
+    this.data.fill(0);
+    this.left.fill(0);
+    this.thrust = 0;
+    for (const g of this.glows) g.on = false;
+    this.place(b, HIP[0], HIP[1]);
+    const { knots, look } = this;
+    for (let i = 0; i < knots.length / 4; i++) { const x = this.at.x - i * b.facing * (look.tail?.step ?? 0) * 0.7, y = this.at.y + i * (look.tail?.step ?? 0) * 0.6; knots.set([x, y, x, y], i * 4); }
+  }
+  jumped(b: Body): void { this.flap = 0; this.throwOut(b, 0.6); }
+  landed(b: Body): void {
+    this.throwOut(b, 1);
+    if (!this.emblems.length) return;
+    const i = this.nextEmblem, g = this.emblems[i]!;
+    this.nextEmblem = (i + 1) % EMBLEMS;
+    this.left[i] = EMBLEM_LIFE;
+    g.x = b.x; g.y = b.y + 0.75;
+    g.colour = this.look.burst.emblem;
+  }
+
+  /** From the space of the body, y down, to the tower: the result is in `at`. */
+  private place(b: Body, x: number, y: number): void {
+    const sin = Math.sin(b.angle), cos = Math.cos(b.angle), fx = x * b.facing;
+    this.at.x = b.x + fx * cos - y * sin;
+    this.at.y = b.y + MIDDLE - (fx * sin + y * cos);
+  }
+  private throwOut(b: Body, power: number): void {
+    const { burst } = this.look, count = Math.round(burst.count * power * (1 + b.energy));
+    for (let i = 0; i < count && this.motes.length; i++) {
+      const a = (i + 0.5) / count * Math.PI;
+      this.mote(b.x, b.y + 0.15, Math.cos(a) * burst.speed + b.vx * 0.2, Math.sin(a) * burst.speed * 0.55 + 0.6, 26, 0.5, burst.colours[i % burst.colours.length]!, burst.frame);
+    }
+  }
+  private mote(x: number, y: number, vx: number, vy: number, life: number, size: number, colour: number, frame: ShowFrame): void {
+    const i = this.next, g = this.motes[i];
+    if (!g) return;
+    this.next = (i + 1) % this.motes.length;
+    g.x = x; g.y = y; g.colour = colour; g.frame = frame;
+    this.data.set([vx, vy, life, life, size, (this.random() - 0.5) * 0.16], i * 6);
+    // Flames and signs stay upright, only stars turn.
+    g.turn = frame === 'star' ? this.random() * TAU : 0;
+  }
+
+  /** Once per simulation step. */
+  step(b: Body): void {
+    this.age++;
+    const { look, age, calm } = this, t = calm ? 0 : age, big = 1 + b.energy * 0.45, speed = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
+    this.place(b, 0, 0);
+    this.set(this.aura, this.at.x, this.at.y, (3.1 + 0.25 * Math.sin(t * 0.06)) * big, look.shine * (0.9 + 0.1 * Math.sin(t * 0.09)), look.aura);
+    this.stepTail(b, big, t);
+    this.stepCrown(b, big, t);
+    this.stepWings(b, big, t);
+    this.stepJets(b, big, t);
+    this.stepOrbit(b, big, t);
+    if (!calm) this.stepMotes(b, speed);
+  }
+  private set(g: Glow, x: number, y: number, size: number, alpha: number, colour: number, tall = size): void {
+    g.on = alpha > 0.01;
+    g.x = x; g.y = y; g.width = size; g.height = tall; g.alpha = Math.min(1, alpha); g.colour = colour;
+  }
+
+  private stepTail(b: Body, big: number, t: number): void {
+    const { tail } = this.look, k = this.knots;
+    if (!tail) return;
+    this.place(b, HIP[0], HIP[1]);
+    k[0] = this.at.x; k[1] = this.at.y;
+    for (let i = 1; i <= tail.pieces; i++) {
+      const at = i * 4, vx = (k[at]! - k[at + 2]!) * 0.84, vy = (k[at + 1]! - k[at + 3]!) * 0.84, share = i / tail.pieces;
+      k[at + 2] = k[at]!; k[at + 3] = k[at + 1]!;
+      // The root goes back, the end curls up.
+      k[at]! += vx - b.facing * 0.012 * (1.15 - share) + Math.sin(t * 0.11 - share * 5) * tail.wave;
+      k[at + 1]! += vy + tail.lift * (share * 1.7 - 0.45) + Math.cos(t * 0.09 - share * 4) * tail.wave * 0.5;
+    }
+    for (let pass = 0; pass < 3; pass++)
+      for (let i = 1; i <= tail.pieces; i++) {
+        const at = i * 4, dx = k[at]! - k[at - 4]!, dy = k[at + 1]! - k[at - 3]!, d = Math.max(1e-4, Math.sqrt(dx * dx + dy * dy));
+        k[at] = k[at - 4]! + (dx / d) * tail.step;
+        k[at + 1] = k[at - 3]! + (dy / d) * tail.step;
+      }
+    for (let i = 0; i < tail.pieces; i++) {
+      const g = this.tail[i]!, at = i * 4, dx = k[at + 4]! - k[at]!, dy = k[at + 5]! - k[at + 1]!, share = i / (tail.pieces - 1), burning = tail.frame === 'show-flame';
+      const size = (tail.from + (tail.to - tail.from) * share) * big * (burning ? 0.92 + 0.12 * Math.sin(t * 0.4 + i * 1.9) : 1);
+      this.set(g, k[at]! + dx / 2, k[at + 1]! + dy / 2, burning ? size * 0.8 : size, burning ? 0.62 - share * 0.12 : 0.45, tail.colours[Math.min(tail.colours.length - 1, Math.floor(share * tail.colours.length))]!, burning ? size * 1.15 : size);
+      // A flame points along the tail.
+      g.turn = burning ? Math.PI / 2 - Math.atan2(dy, dx) : 0;
+    }
+  }
+
+  private stepCrown(b: Body, big: number, t: number): void {
+    const { crown } = this.look;
+    if (!crown) return;
+    this.crown.forEach((g, i) => {
+      const side = i / (crown.count - 1) - 0.5, tall = crown.size * big * (1 - Math.abs(side) * 0.7) * (0.92 + 0.14 * Math.sin(t * 0.31 + i * 2.3) + 0.06 * Math.sin(t * 0.53 + i));
+      this.place(b, HEAD[0] + side * 0.56, HEAD[1] - tall * 0.27 + Math.abs(side) * 0.22);
+      this.set(g, this.at.x, this.at.y, tall * 0.72, 0.8, crown.colours[i % crown.colours.length]!, tall * 1.25);
+      g.turn = b.angle + side * 0.8 * b.facing - Math.max(-0.5, Math.min(0.5, b.vx * 0.05)) * b.ground;
+    });
+  }
+
+  private stepWings(b: Body, big: number, t: number): void {
+    const { wings } = this.look;
+    if (!wings) return;
+    // A strong beat on the way up, spread wide on the way down, a slow breath on the ground.
+    this.flap += b.vy > 2 ? 0.3 : 0.1;
+    const beat = this.calm ? 0 : Math.sin(this.flap) * (b.vy > 2 ? 0.42 : 0.1 + 0.05 * Math.sin(t * 0.05)), open = b.ground > 0.5 ? -0.12 : b.vy > 0 ? 0.1 : 0.32;
+    this.wings.forEach((g, i) => {
+      // Two wings, each as a wide warm one and a smaller pale one in it.
+      const far = i < 2 ? 1 : 0, inner = i % 2, size = wings.size * (inner ? 0.74 : 1) * (far ? 0.86 : 1) * (0.92 + 0.08 * big), w = size * WING.width, h = size * WING.height;
+      const turn = b.angle + b.facing * (open + beat + (far ? 0.42 : 0)), rx = b.facing * (0.5 - WING.rootX) * w, ry = (0.5 - WING.rootY) * h, sin = Math.sin(turn), cos = Math.cos(turn);
+      this.place(b, BACK[0], BACK[1]);
+      this.set(g, this.at.x + rx * cos - ry * sin, this.at.y - (rx * sin + ry * cos), w, (far ? 0.4 : 0.72) * (inner ? 0.65 : 1), wings.colours[inner ? 0 : 1], h);
+      g.turn = turn;
+      g.flip = b.facing < 0;
+    });
+  }
+
+  private stepJets(b: Body, big: number, t: number): void {
+    const { jets } = this.look;
+    if (!jets) return;
+    this.thrust += ((b.ground > 0.5 ? 0.15 + Math.min(1, Math.abs(b.vx) / 12) * 0.5 : b.vy > 0 ? 1 : 0.3) - this.thrust) * 0.18;
+    this.jets.forEach((g, i) => {
+      const inner = i % 2, tall = (0.6 + this.thrust * 1.7) * big * (inner ? 0.62 : 1) * (1 + 0.1 * Math.sin(t * 0.9 + i * 2)), wide = (0.42 + this.thrust * 0.4) * (inner ? 0.6 : 1);
+      this.place(b, -0.34 + (i < 2 ? 0 : 0.13), 0.02 + tall * 0.36);
+      this.set(g, this.at.x, this.at.y, wide * 1.5, 0.6 + this.thrust * 0.4, jets[inner ? 0 : 1], tall);
+      // The point goes down, away from the pack.
+      g.turn = b.angle + Math.PI;
+    });
+  }
+
+  private stepOrbit(b: Body, big: number, t: number): void {
+    const { orbit } = this.look;
+    if (!orbit) return;
+    this.orbit.forEach((g, i) => {
+      const a = t * orbit.speed + (i / orbit.count) * TAU, depth = Math.sin(a), size = orbit.size * (0.85 + 0.25 * depth) * (0.8 + 0.2 * big);
+      const x = b.x + Math.cos(a) * orbit.rx * (0.85 + 0.15 * big), y = b.y + orbit.y - depth * orbit.ry + 0.05 * Math.sin(t * 0.07 + i);
+      this.set(g, x, y, size, 0.75 + 0.25 * depth, orbit.colours[i % orbit.colours.length]!, orbit.frame === 'show-flame' ? size * 1.25 : size);
+      g.front = depth > 0;
+      g.turn = orbit.frame === 'star' ? a * 0.5 : 0;
+    });
+  }
+
+  private stepMotes(b: Body, speed: number): void {
+    const { motes } = this.look, d = this.data, every = speed > MOVING ? motes.every : motes.every * 3;
+    if (this.motes.length && this.age % every === 0) {
+      this.place(b, -0.15 + (this.random() - 0.5) * 0.4, (this.random() - 0.4) * 0.9);
+      this.mote(this.at.x, this.at.y, -b.vx * 0.06 + (this.random() - 0.5) * 0.8, motes.rise * (0.7 + this.random() * 0.6), motes.life, motes.size * (0.75 + this.random() * 0.5), motes.colours[Math.floor(this.random() * motes.colours.length)]!, motes.frame);
+    }
+    this.motes.forEach((g, i) => {
+      const at = i * 6, left = d[at + 2]!;
+      if (left <= 0) { g.on = false; return; }
+      d[at + 2] = left - 1;
+      d[at]! *= 0.95; d[at + 1]! *= 0.97;
+      const k = left / d[at + 3]!, size = d[at + 4]! * (0.45 + 0.55 * k);
+      this.set(g, g.x + d[at]! / 60, g.y + d[at + 1]! / 60, size, Math.min(1, k * 1.5) * 0.85, g.colour);
+      if (g.frame === 'star') g.turn += d[at + 5]!;
+    });
+    this.emblems.forEach((g, i) => {
+      const left = this.left[i]!;
+      if (left <= 0) { g.on = false; return; }
+      this.left[i] = left - 1;
+      const k = 1 - left / EMBLEM_LIFE;
+      this.set(g, g.x, g.y + 0.012, 0.7 + 1.1 * Math.sqrt(k), 0.75 * (1 - k), g.colour);
+    });
+  }
+}

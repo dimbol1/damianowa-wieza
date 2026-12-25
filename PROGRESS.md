@@ -1,31 +1,26 @@
 # Stan prac
 
-**Etapy 0-4** zatwierdzone. **Etap 5: Zawartość** gotowy w v0.5.0 (25.12.2026), czeka na akceptację Damiana. Następny: Etap 6, w nowej rozmowie z plikiem `PROMPT_Etap_6.md`.
+**Etapy 0-4** zatwierdzone. **Etap 5: Zawartość** wydany w v0.5.0, poprawki Damiana w **v0.5.1** (25.12.2026), czeka na akceptację. Następny: Etap 6, w nowej rozmowie z plikiem `PROMPT_Etap_6.md`.
 
-Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` na `main`). Rekordy Damiana: 654 piętra, combo 632.
+Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` na `main`). Rekordy Damiana: 654 piętra, combo 632, z umiejętnościami 963 piętra.
 
-## Nowe w v0.5.0
-- **Rytm klatek surowy**, przełącznik i wyrównywanie par usunięte. Licznik par w panelu został.
-- **Przycięcia:** obrazy następnej strefy maluje się cieńszymi paskami (najdłuższa porcja 13 → 5 ms w Chrome). Dźwięk skoku i lądowania jest nagrany z góry: 4 węzły zamiast 10.
-- **Cień w górnych rogach** kończy się z filarem albo z ekranem.
-- **Misje** (3 naraz, lista bez końca), **22 osiągnięcia** (wynikają z rekordów), waluta **Iskry**.
-- **Sklep:** 5 umiejętności po 3 poziomy, 6 skórek, 6 śladów. Poziom wymaga Iskier, sumy punktów z gier i osiągniętej strefy.
-- **Osobne rekordy** gier z umiejętnościami. Lista najlepszych wspinaczek i wyzwania są zawsze bez nich.
-- **Wyzwanie dnia** (dzień zmienia się o 00:00 UTC), **duch**, **link z wyzwaniem**, gra z duchem na wieży z listy najlepszych.
-- **Podpowiedzi** w pierwszej grze, w lukach między piętrami. Pomijanie w pauzie, włączanie w ustawieniach.
-- **Menu:** start, wyzwanie dnia, jeden rząd (Misje, Sklep, Rekordy, Ustawienia). Strefy są w Rekordach, język i sterowanie w Ustawieniach.
-- **Zapis w wersji 2.** Zapis z wersji 1 przechodzi bez strat, a jego kopia zostaje pod `damianowa-wieza-v1`.
+## Nowe w v0.5.1
+- **Przycięcia, część gry:** przy 60 Hz zegar stał na granicy kroku, więc część klatek nie ruszała gry, a następna nadrabiała dwa kroki. Teraz każda zwykła klatka to dokładnie jeden krok (`core/fixedStep.ts`, test w `core.test.ts`).
+- **Przycięcia, część telefonu:** dźwięk lądowania wykluczony (75 i 66 późnych na 1000, w granicach przypadku), ciche lądowania usunięte. Panel liczy teraz `uneven` (powinno być 0) i spóźnienia zależnie od pracy gry (`own ms`).
+- **Skórki:** każda kupiona ma neonowy obrys i własne widowisko (ogień, korona i czaszki, echa, odrzut i planety, skrzydła).
+- **Ślady i umiejętności:** wyższe ceny i wymogi, ślady mają też wymóg strefy i sumy punktów. Kupione wcześniej liczy się po starej cenie (`save.early`).
 
-## Pomiary v0.5.0 (Chrome z user agentem iPhone'a, nie telefon)
-- Wspinaczka bota z duchem do 1878. piętra (20 000 klatek): draw calls najwyżej 24 (limit 50), tekstury 85 MB na wysokiej i 25 MB na niskiej (limit 100), praca JS: mediana 0,7 / 0,4 ms, 95% poniżej 1,3 / 0,8 ms. Build 2,0 MB. 160 testów.
-- Gra bez umiejętności jest bit w bit taka jak w v0.4.1 (4 nagrane wspinaczki, `tests/golden.ts`).
-- Lądowanie: drobinki i `PlatformLights` kosztują do 0,1 ms i nie dodają draw calls, więc nie one opóźniają klatki.
-- Siła umiejętności, mediana piętra bota przeciętnego / dobrego: bez 194 / 241, wszystkie na 1. poziomie 311 / 508, na 3. poziomie 663 / 945.
+## Z v0.5.0
+- Misje (3 naraz), 22 osiągnięcia, Iskry, sklep (5 umiejętności po 3 poziomy, 6 skórek, 6 śladów), osobne rekordy z umiejętnościami, wyzwanie dnia (00:00 UTC), duch, link z wyzwaniem, podpowiedzi, zapis w wersji 2 (kopia starego pod `damianowa-wieza-v1`).
+
+## Pomiary v0.5.1 (Chrome z user agentem iPhone'a, nie telefon)
+- Wspinaczka bota do 738. piętra (9000 klatek): draw calls najwyżej 23 bez skórki i 25 ze skórką (limit 50), tekstury 68,5 MB na wysokiej i 20 MB na niskiej, praca JS ze Złotą kometą: mediana 0,6 ms (bez skórki 0,5), 95% poniżej 1,1 ms.
+- Gra bez umiejętności jest bit w bit taka jak wcześniej (`tests/golden.ts` bez zmian, zasady 8).
 
 ## Niesprawdzone (tylko iPhone)
-- **Czy dźwięk opóźnia klatki po lądowaniu.** Przy otwartym panelu co drugie lądowanie jest ciche. Wiersz `all runs, landing: sound … mute …` sumuje gry od otwarcia strony. Potrzeba ok. 3 gier po 2 minuty. Wyraźnie niższe `mute` = winny jest dźwięk, podobne = trzeba szukać dalej.
-- Dane z v0.4.1 (późne na 1000, wszystkie / po lądowaniu): równy 34 / 94 i 63 / 78, surowy 38 / 53 i 30 / 41. W surowym różnica jest bliska przypadku.
-- Czy przewijanie list w menu, arkusz udostępniania linku i dźwięk z nagrań działają dobrze w Safari. Android i starszy iPhone.
+- **Czy przycięcia zniknęły.** Safari domyślnie rysuje strony w 60 Hz na ekranie 120 Hz i 2-5% klatek pokazuje o jedno odświeżenie za późno (25 + 8 ms). Kod strony nie ma na to wpływu. Do porównania: Ustawienia > Aplikacje > Safari > Zaawansowane > Flagi funkcji > „Prefer Page Rendering Updates near 60fps” wyłączone.
+- Wiersz `all runs, own ms: <4 … 4-8 … 8+ …`: wyraźnie więcej spóźnień przy `4-8` i `8+` = winna jest praca gry, podobnie wszędzie = winne jest Safari.
+- Przewijanie list, arkusz udostępniania linku, siła umiejętności, Android i starszy iPhone.
 
 ## Znane ograniczenia
 - Phaser tworzy ok. 70 KB śmieci na klatkę (pomiar w Chrome), głównie własne macierze i kolory.
@@ -37,8 +32,8 @@ Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` n
 - `src/core/`: `config.ts` strojenie, `perks.ts` umiejętności, `tower.ts` generator, `elements.ts`, `movement.ts`, `combo.ts`, `simulation.ts`
 - `src/meta/`: `save.ts`, `backup.ts`, `missions.ts`, `achievements.ts`, `shop.ts` ceny i wymogi, `progress.ts` rozliczenie gry, `plans.ts` rodzaje gier, `day.ts`, `link.ts`, `tips.ts`, `stats.ts`
 - `src/view/`: `app.ts`, `extras.ts` (misje, sklep, wyzwania), `…Panel.ts` okna menu, `runKeeper.ts`, `frameLog.ts`, `quality.ts`
-- `src/view/scenes/`: GameScene, Scenery, Track, Hints, Numbers, StartScene, ZoneShow, ZoneGate. `src/view/hero/`: Hero, Ghost, Trail
-- `src/view/art/`: `skins.ts` skórki i ślady jako dane, `heroPicture.ts` podgląd i duch, reszta to obiekty stref i platformy
+- `src/view/scenes/`: GameScene, Scenery, Track, Hints, Numbers, StartScene, ZoneShow, ZoneGate. `src/view/hero/`: Hero, Ghost, Trail, `showModel.ts` (same liczby) i SkinShow
+- `src/view/art/`: `skins.ts` ubrania i ślady, `shows.ts` widowiska skórek jako dane, `heroPicture.ts` podgląd i duch, reszta to obiekty stref i platformy
 - `src/view/scenery/`, `sky/`, `audio/`: strefy jako dane, shadery nieba, muzyka (`score.ts`), nagrane efekty (`clips.ts`). `tests/bot.ts`: bot
 
 ## Zrzuty ekranu bez telefonu

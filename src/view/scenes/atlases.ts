@@ -12,6 +12,6 @@ export const bigFont = (u: number): GlyphFont => ({ key: 'big-', css: '400 $px "
 /** Both atlases for the climb. The start screen above a high zone uses the same ones, so then they are ready before the game. */
 export function bakeAtlases(scene: Phaser.Scene, app: App): void {
   const { view, texts } = app, u = view.layout.unit;
-  bakeLights(scene, u, true);
+  bakeLights(scene, u, true, app.dress.skin);
   bakeBase(scene, u, app.dress, padLayout(view, false).radius * 2, [smallFont(u), bigFont(u)], numberDrawings(view.dpr, texts));
 }
