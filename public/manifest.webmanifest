@@ -2,6 +2,7 @@
   "name": "Damianowa Wieża",
   "short_name": "Wieża",
   "lang": "pl",
+  "description": "Neonowa wspinaczka: skacz, odbijaj się od ścian i łącz skoki w combo.",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
@@ -12,6 +13,6 @@
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

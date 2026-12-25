@@ -3,7 +3,7 @@ import { nextDayAt, dayOf } from '../meta/day';
 import { challengeLink, readChallenge, type Challenge, type LinkAnswer } from '../meta/link';
 import { dailyPlan, duelPlan, type Plan } from '../meta/plans';
 import { noRecords, type SaveData, type TowerBest } from '../meta/save';
-import { buy, perkCount, sparks } from '../meta/shop';
+import { buy, hasAbilities, sparks } from '../meta/shop';
 import { count } from './dom';
 import { shareLink } from './files';
 import type { Ui } from './ui';
@@ -94,7 +94,7 @@ export class Extras {
     const { ui, host: { saved, texts: t } } = this, now = Date.now(), left = Math.ceil((nextDayAt(now) - now) / 60000);
     ui.purse.textContent = `✦ ${count(sparks(saved))}`;
     ui.purse.setAttribute('aria-label', `${t.sparks}: ${count(sparks(saved))}`);
-    ui.boost.hidden = perkCount(saved) === 0;
+    ui.boost.hidden = !hasAbilities(saved);
     ui.boost.textContent = saved.boost ? t.boostOn : t.boostOff;
     ui.boost.setAttribute('aria-checked', String(saved.boost));
     const best = saved.daily?.day === dayOf(now) ? saved.daily.best.score : 0;

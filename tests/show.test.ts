@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { Rng } from '../src/core/rng';
 import { SKINS, type Skin } from '../src/meta/looks';
 import { SHOWS, type ShowLook } from '../src/view/art/shows';
+import { artOf } from '../src/view/art/heroes';
+import { isPainted } from '../src/view/art/shows';
+import { HEROES } from '../src/core/powers';
 import { MOTES, ShowModel, type Body } from '../src/view/hero/showModel';
 
 const paid = SKINS.filter((s) => s !== 'night');
@@ -30,7 +33,7 @@ const channels = (c: number) => [c >> 16, (c >> 8) & 255, c & 255] as const;
 describe('light around a skin', () => {
   it('every bought skin has its own show, and no two are the same', () => {
     expect(SHOWS.night).toBeNull();
-    const kinds = paid.map((s) => { const l = SHOWS[s]!; return [l.tail?.frame, !!l.crown, !!l.wings, !!l.jets, !!l.echo, l.orbit?.frame, l.motes.frame].join(); });
+    const kinds = paid.map((s) => { const l = SHOWS[s]!; return [l.tail?.frame, !!l.crown, l.wings?.frame ?? !!l.wings, !!l.breath, l.things?.length, !!l.jets, !!l.echo, l.orbit?.frame, l.motes.frame].join(); });
     expect(new Set(kinds).size).toBe(paid.length);
   });
   it('no light of a skin is cold blue: that colour belongs to the gates', () => {
@@ -55,6 +58,22 @@ describe('light around a skin', () => {
       // Together with the sparks of a combo a weak phone must stay under 100 lights.
       expect(count).toBeLessThan(share < 1 ? 45 : 65);
     }
+  });
+  it('every painted picture that a character needs is there, and he has all parts of a body', () => {
+    for (const id of HEROES) {
+      const art = artOf(id)!, names = new Set(art.pieces.map((x) => x.name)), m = new ShowModel(SHOWS[id]!, false);
+      for (const g of m.glows) if (isPainted(g.frame)) expect(names.has(g.frame), `${id} ${g.frame}`).toBe(true);
+      for (const f of [art.show.motes.frame, art.show.burst.frame]) if (isPainted(f)) expect(names.has(f), `${id} ${f}`).toBe(true);
+      expect(names.has('show-emblem')).toBe(true);
+    }
+    expect(artOf('fox')).toBeNull();
+  });
+  it('the wheels of the owl stop when the clock is not wound: not only the colour says so', () => {
+    const m = new ShowModel(SHOWS.owl!, false), b = body(), wheel = () => m.glows.find((g) => g.frame === 'art-gear')!.turn;
+    m.reset(b);
+    const turned = (wound: boolean) => { b.wound = wound; for (let i = 0; i < 200; i++) m.step(b); const from = wheel(); m.step(b); return Math.abs(wheel() - from); };
+    expect(turned(true)).toBeGreaterThan(0.03);
+    expect(turned(false)).toBeLessThan(0.001);
   });
   it('a calm game has no small lights flying around, and nothing trembles', () => {
     for (const s of paid) {

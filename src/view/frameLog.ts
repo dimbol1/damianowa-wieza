@@ -65,6 +65,6 @@ export class FrameLog {
     const share = (late: number, frames: number): string => (frames ? ((late * 1000) / frames).toFixed(0) : '-');
     return `ms ${NAMES.map((n, i) => `${n}:${this.groups[i]}`).join(' ')}\npairs 25+8: ${this.pairs} of ${this.groups[SHIFTED]}  8+25: ${this.turned}  uneven ${this.uneven}\n`
       + `late/1000 all ${share(this.late, this.frames)}: ${CAUSES.map((c, i) => `${c} ${share(this.near[i]!.late, this.near[i]!.frames)}`).join(' ')}\n`
-      + `all runs, own ms: ${this.work.map((w, i) => `${WORK_NAMES[i]} ${w.late} of ${w.frames} = ${share(w.late, w.frames)}`).join('  ')}`;
+      + `own ms: ${this.work.map((w, i) => `${WORK_NAMES[i]} ${w.late}/${w.frames}=${share(w.late, w.frames)}`).join('  ')}`;
   }
 }

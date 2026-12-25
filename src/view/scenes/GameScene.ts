@@ -3,6 +3,7 @@ import { comboTier } from '../../core/combo';
 import { COMBO, CRUMBLE, MOVE, STEP_HZ, TOWER, VIEW_HEIGHT } from '../../core/config';
 import { AIR } from '../../core/movement';
 import { wallsLit } from '../../core/perks';
+import { is } from '../../core/powers';
 import type { PlayerState, SimState } from '../../core/simulation';
 import { Kind, moves, offsetAt, type Platform } from '../../core/elements';
 import { floorY, platformAt, zoneIndex, zoneStart } from '../../core/tower';
@@ -104,7 +105,7 @@ export class GameScene extends BaseScene {
 
   protected build(): void {
     const { layout: l, width, height } = this.app.view;
-    const { unit: u, tower, play } = l, { calm, flashes, shake } = this.app.look, { layers, particles } = this.app.quality, { stock } = this.app;
+    const { unit: u, tower, play } = l, { calm, flashes, shake, contrast } = this.app.look, { layers, particles } = this.app.quality, { stock } = this.app;
     this.look.limit = layers;
     this.look.reset(this.player.topFloor);
     this.flash.enabled = flashes;
@@ -116,7 +117,7 @@ export class GameScene extends BaseScene {
     this.restock = 0;
 
     this.scenery = new Scenery(this, l, width, height, this.look, calm, this.app.quality, { store: stock.pictures, skies: stock.skies, guard: this.flash });
-    this.track = new Track(this, l, height, SLOTS, calm, particles);
+    this.track = new Track(this, l, height, SLOTS, calm, particles, contrast);
     this.overdrive = new Overdrive(this, l, calm, particles);
     // Behind the platforms: the letters may be huge and still never hide a place to land.
     this.gate = new ZoneGate(this, l, this.app.texts, calm, this.flash, particles);
@@ -214,7 +215,7 @@ export class GameScene extends BaseScene {
     const { audio, input, runs, frameLog } = this.app;
     const p = this.player;
     this.remember();
-    const { floor, vx, vy, wallTicks, comboFloors, bonus, kicked, crackFloor, crackTicks, lastFloor, rescues } = p;
+    const { floor, vx, vy, wallTicks, comboFloors, bonus, kicked, crackFloor, crackTicks, lastFloor, rescues, power } = p;
     runs.step(input.sample(this.sim.tick, 0));
     this.ghost.step(this.sim.tick);
     this.app.tips.step(p);
@@ -226,7 +227,19 @@ export class GameScene extends BaseScene {
       return false;
     }
     const oldTier = comboTier(comboFloors);
-    if (p.rescues > rescues) {
+    const used = p.power > power;
+    if (used && is(p, 'owl')) {
+      audio.turnBack();
+      this.hero.turnedBack(p);
+      this.fx.rescue(p.x, p.y);
+      // He is there at once: nothing to draw between the two places.
+      this.old.x = p.x;
+      this.old.y = p.y;
+    } else if (used && is(p, 'dragon')) {
+      audio.beat();
+      this.hero.beat();
+      this.fx.takeOff(oldTier + 1, p.x, p.y, p.vx);
+    } else if (p.rescues > rescues) {
       audio.rescue();
       this.hero.kicked(p);
       this.fx.rescue(p.x, p.y);
@@ -247,6 +260,7 @@ export class GameScene extends BaseScene {
       this.track.land(p.floor, p.x, -vy);
       frameLog.mark('land');
       if (p.comboFloors > 0) this.path.land(p.floor);
+      if (used) audio.stumble();
     }
     if (p.wallTicks > wallTicks) {
       audio.bounce(Math.abs(vx) / MOVE.maxSpeed);

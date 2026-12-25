@@ -22,7 +22,7 @@ const FLARE_STEPS = 32;
 const zoneAt = (y: number): number => zoneIndex(Math.floor(y / TOWER.floorGap));
 
 /** Pictures for `count` platforms, all of one kind behind all of the next, so they are drawn in few calls. */
-export function makePlatforms(scene: Phaser.Scene, count: number, unit: number): PlatformView[] {
+export function makePlatforms(scene: Phaser.Scene, count: number, unit: number, contrast = false): PlatformView[] {
   const light = (frame: string) => scene.add.image(0, 0, 'light', frame).setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
   const part = (frame: string): Image => scene.add.image(0, 0, 'base', frame).setVisible(false);
   const pair = (make: () => Image): Image[] => [make().setOrigin(0), make().setOrigin(0).setFlipX(true)];
@@ -30,7 +30,8 @@ export function makePlatforms(scene: Phaser.Scene, count: number, unit: number):
   const shade = row(() => part('shade')), under = row(() => light('lit')), solid = row(() => pair(() => part('solid')));
   const rails = row(() => ({ rail: part('rail'), stops: [part('stop'), part('stop')], wheels: [part('wheel'), part('wheel').setFlipX(true)] }));
   const marks = row(() => pair(() => part('solid'))), neon = row(() => pair(() => light('spark')));
-  return under.map((u, i) => new PlatformView({ shade: shade[i]!, under: u, solid: solid[i]!, marks: marks[i]!, neon: neon[i]!, ...rails[i]! }, unit));
+  const strong = row(() => (contrast ? ['solid', 'white', 'white', 'white'].map((f) => part(f).setOrigin(0)) : []));
+  return under.map((u, i) => new PlatformView({ strong: strong[i]!, shade: shade[i]!, under: u, solid: solid[i]!, marks: marks[i]!, neon: neon[i]!, ...rails[i]! }, unit));
 }
 
 /**
@@ -65,11 +66,13 @@ export class Track {
   private light = 0xffffff;
 
   constructor(scene: Phaser.Scene, private readonly layout: Layout, private readonly height: number, private readonly slots: number,
-    private readonly calm: boolean, particles: number) {
+    private readonly calm: boolean, particles: number, private readonly contrast = false) {
     const { unit: u, tower } = layout;
     this.count = Math.round(BITS * particles);
     this.touched = new Float64Array(slots).fill(FLARE_STEPS);
     this.touchedFloor = new Int32Array(slots).fill(-1);
+    // Whoever asks for high contrast gets a quiet background. Nobody else has anything in front of the view.
+    if (contrast) scene.add.image(tower.x, 0, 'base', 'solid').setOrigin(0).setDisplaySize(tower.width, height).setAlpha(0.62);
     ZONES.forEach((_, zone) => bake(scene, `glass-${zone}`, tower.width, PIECE * u, (c) => drawGlass(c, Math.round(tower.width), Math.round(PIECE * u), u, zone)));
     const pieces = Math.ceil(height / (PIECE * u)) + 1;
     for (let i = 0; i < pieces; i++) this.glass.push(scene.add.image(tower.x, 0, 'glass-0').setOrigin(0, 1).setDisplaySize(tower.width, PIECE * u + 0.5));
@@ -78,7 +81,7 @@ export class Track {
   }
   /** Later than the glass, because the names of combos and zones hang between them. */
   buildPlatforms(scene: Phaser.Scene): void {
-    this.platforms.push(...makePlatforms(scene, this.slots, this.layout.unit));
+    this.platforms.push(...makePlatforms(scene, this.slots, this.layout.unit, this.contrast));
     const light = (frame: string) => scene.add.image(0, 0, 'light', frame).setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
     for (let i = 0; i < this.count; i++) this.bits.push(light('spark'));
   }

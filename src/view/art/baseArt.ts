@@ -24,6 +24,7 @@ export function bakeBase(scene: Phaser.Scene, u: number, dress: Dress, padSize: 
   list.push(...platformDrawings(u), ...markDrawings(u), ...moverDrawings(u), ...pillarDrawings(u));
   for (const icon of PADS) list.push({ name: `pad-${icon}`, width: padSize, height: padSize, draw: (c) => drawPad(c, padSize, icon) });
   list.push({ name: 'solid', width: 8, height: 8, inset: 2, draw: (c) => { c.fillStyle = `rgb(${DARK})`; c.fillRect(0, 0, 8, 8); } });
+  list.push({ name: 'white', width: 8, height: 8, inset: 2, draw: (c) => { c.fillStyle = '#ffffff'; c.fillRect(0, 0, 8, 8); } });
   list.push({ name: 'fog', width: 8, height: 64, inset: 1, draw: (c) => { c.fillStyle = gradient(c, 0, 0, 0, 64, [[0, `rgba(${DARK},1)`], [1, `rgba(${DARK},0)`]]); c.fillRect(0, 0, 8, 64); } });
   // Soft darkness behind a platform, white because it takes the colour of the night of the zone.
   list.push({ name: 'shade', width: 96, height: 96, draw: (c) => {

@@ -1,11 +1,13 @@
 import Phaser from 'phaser';
 import type { Skin } from '../../meta/looks';
-import { SHOWS } from '../art/shows';
+import { isPainted, SHOWS, type ShowFrame } from '../art/shows';
 import { ShowModel, type Body } from './showModel';
 
 type Image = Phaser.GameObjects.Image;
 /** Steps between two copies of the body, and how many steps back the last one is. */
 const ECHO_EVERY = 3, MEMORY = 16;
+
+const blendOf = (frame: ShowFrame): Phaser.BlendModes => (isPainted(frame) ? Phaser.BlendModes.NORMAL : Phaser.BlendModes.ADD);
 
 /** Draws the light of a skin around the climber: one part behind him and one in front. */
 export class SkinShow {
@@ -21,14 +23,14 @@ export class SkinShow {
     const look = SHOWS[skin];
     this.model = look && new ShowModel(look, calm, particles);
     if (!look || !this.model) return;
-    const light = (frame: string): Image => scene.add.image(0, 0, 'light', frame).setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
+    const light = (frame: ShowFrame): Image => scene.add.image(0, 0, 'light', frame).setBlendMode(blendOf(frame)).setVisible(false);
     for (const g of this.model.glows) this.behind.push(light(g.frame));
     if (look.echo && !calm) for (const colour of look.echo) this.echoes.push(scene.add.image(0, 0, 'base', 'echo-run').setTint(colour).setBlendMode(Phaser.BlendModes.ADD).setVisible(false));
   }
   /** After the climber: whatever goes around him needs a second picture in front. */
   buildFront(scene: Phaser.Scene): void {
     if (!this.model) return;
-    for (let i = 0; i < this.model.fronts; i++) this.before.push(scene.add.image(0, 0, 'light', 'glow').setBlendMode(Phaser.BlendModes.ADD).setVisible(false));
+    for (let i = 0; i < this.model.fronts; i++) this.before.push(scene.add.image(0, 0, 'light', 'glow').setBlendMode(blendOf(this.model.frontFrame)).setVisible(false));
   }
 
   reset(b: Body): void {
@@ -54,7 +56,7 @@ export class SkinShow {
       if (ahead) front++;
       back.setVisible(g.on && image === back);
       if (!g.on) return;
-      if (image.frame.name !== g.frame) image.setFrame(g.frame);
+      if (image.frame.name !== g.frame) image.setFrame(g.frame).setBlendMode(blendOf(g.frame));
       image.setVisible(true).setPosition(toX(g.x + (g.held ? sx : 0)), toY(g.y + (g.held ? sy : 0))).setRotation(g.turn).setFlipX(g.flip)
         .setDisplaySize(g.width * unit, g.height * unit).setAlpha(g.alpha).setTint(g.colour);
     });

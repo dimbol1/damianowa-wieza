@@ -4,7 +4,8 @@ import { en } from '../locales/en';
 import { pl, type Texts } from '../locales/pl';
 import { exportBackup, importBackup } from '../meta/backup';
 import { climbPlan, planAgain, trainingPlan, type Plan } from '../meta/plans';
-import { bestOf, loadSave, writeSave, type SaveData } from '../meta/save';
+import { findSave, leaveSave } from '../meta/handover';
+import { bestOf, hasSave, loadSave, writeSave, type SaveData } from '../meta/save';
 import { packedPerks } from '../meta/shop';
 import { Tips } from '../meta/tips';
 import { LocalLeaderboard } from '../services/leaderboard';
@@ -26,8 +27,9 @@ import { RunKeeper } from './runKeeper';
 import { Stock } from './scenery/stock';
 import { Session, type Phase } from './session';
 import { Ui } from './ui';
+import { goOffline, Updates } from './updates';
 
-const VERSION = 'v0.5.1 · Etap 5';
+const VERSION = 'v0.6.0 · Etap 6';
 const KEEP_RUN_MS = 5000;
 /** Longer than this, a frame is visibly late. */
 const LATE_MS = 25;
@@ -39,7 +41,7 @@ const TOP_FLOOR = 9999;
 const store = () => window.localStorage;
 
 /** What the player wants to see. */
-export interface Look { calm: boolean; flashes: boolean; shake: boolean }
+export interface Look { calm: boolean; flashes: boolean; shake: boolean; /** Platforms before everything else. */ contrast: boolean }
 export interface ViewSize { width: number; height: number; dpr: number; layout: Layout; /** Part of the screen taken by the notch, picture pixels. */ safe: { left: number; top: number } }
 
 /** Owns the browser side: screen size, pausing, menus. Scenes only read from it. */
@@ -67,7 +69,13 @@ export class App implements Host {
   private readonly host: HTMLElement;
   private readonly root: HTMLElement;
   private save: SaveData;
+  /** Nobody has played in this storage yet. */
+  private readonly blank = !hasSave(store);
+  /** Started from the home screen. */
+  private readonly installed = window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  private readonly updates = new Updates({ free: () => this.session.phase === 'menu' && !this.graphicsLost && !this.ui.covered, reload: () => location.reload() });
   private readonly motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  private readonly strong = window.matchMedia('(prefers-contrast: more)');
   private readonly coarse = window.matchMedia('(pointer: coarse)');
   private game!: Phaser.Game;
   private lastFrame = 0;
@@ -101,7 +109,9 @@ export class App implements Host {
     const byId = (id: string) => document.getElementById(id)!;
     this.root = byId('app');
     this.host = byId('game');
-    this.ui = new Ui(byId('ui'));
+    this.ui = new Ui(byId('ui'), () => this.updates?.look());
+    // The picture says nothing to a screen reader. All menus are buttons and texts.
+    this.host.setAttribute('aria-hidden', 'true');
     this.input = new ScreenInput(this.host);
     this.save = loadSave(store, navigator.language.toLowerCase().startsWith('pl') ? 'pl' : 'en');
     const nav = navigator as Navigator & { deviceMemory?: number };
@@ -116,8 +126,8 @@ export class App implements Host {
   get byTouch(): boolean { return this.coarse.matches; }
   get texts(): Texts { return this.save.lang === 'pl' ? pl : en; }
   get look(): Look {
-    const { calm, flashes, shake } = this.save.settings;
-    return { calm: calm ?? this.motion.matches, flashes: flashes ?? !this.motion.matches, shake };
+    const { calm, flashes, shake, contrast } = this.save.settings;
+    return { calm: calm ?? this.motion.matches, flashes: flashes ?? !this.motion.matches, shake, contrast: contrast ?? this.strong.matches };
   }
   get level(): Level { const { quality } = this.save.settings; return quality === 'auto' ? this.tuner.level : quality; }
   get quality(): Quality { return QUALITY[this.level]; }
@@ -298,11 +308,14 @@ export class App implements Host {
     window.addEventListener('keydown', (e) => {
       if (e.code === 'F3') { e.preventDefault(); toggleDiag(); }
       if ((e.code === 'Space' || e.code === 'Enter') && !e.repeat && !(e.target instanceof HTMLButtonElement)) this.playAgain();
-      if (e.code === 'Escape' && !ui.settingsPanel.veil.hidden) ui.settingsPanel.veil.hidden = true;
-      else if (e.code === 'Escape') { if (session.phase === 'paused') session.resume(); else session.pause(); }
+      if ((e.code === 'Space' || e.code === 'Enter') && !e.repeat && session.phase === 'menu' && !ui.covered && e.target === document.body) ui.start.click();
+      if (e.code === 'Escape' && !ui.closeTop()) { if (session.phase === 'paused') session.resume(); else session.pause(); }
     });
 
     this.extras = new Extras(ui, this);
+    goOffline(this.updates, () => session.phase !== 'running');
+    if (this.installed) void navigator.storage?.persist?.().catch(() => undefined);
+    if (this.installed && this.blank) void this.moveIn();
     this.guardPage();
     this.guardGraphics();
     new ResizeObserver(() => this.queueResize()).observe(this.root);
@@ -317,6 +330,7 @@ export class App implements Host {
 
   private wireRecords(): void {
     const { recordsPanel: panel, records } = this.ui;
+    this.ui.move.addEventListener('click', () => records.click());
     const fill = async () => panel.fill(this.save, await this.board.top(5), this.texts);
     panel.onChase = ({ replay }) => this.extras.accept({ seed: replay.seed, target: replay.result.score }, { best: replay.result, replay });
     records.addEventListener('click', () => { panel.message.textContent = ''; void fill(); panel.veil.hidden = false; });
@@ -330,19 +344,32 @@ export class App implements Host {
       const text = await panel.file.files?.[0]?.text().catch(() => '');
       panel.file.value = ''; // the same file may be chosen again
       if (text === undefined) return;
-      const save = await importBackup(text, this.save, this.board);
-      if (save) {
-        this.save = save;
-        this.applySettings();
-        this.applyControls();
-        this.applyLanguage();
-        // Also draws the climber in his new clothes.
-        this.applyQuality();
-        this.refresh();
-      }
+      const save = await this.takeOver(text);
       await fill();
       panel.message.textContent = save ? this.texts.imported : this.texts.importFailed;
     })());
+  }
+
+  private async takeOver(text: string): Promise<boolean> {
+    const save = await importBackup(text, this.save, this.board);
+    if (!save) return false;
+    this.save = save;
+    this.applySettings();
+    this.applyControls();
+    this.applyLanguage();
+    // Also draws the climber in his new clothes.
+    this.applyQuality();
+    this.refresh();
+    return true;
+  }
+  /** The first start from the home screen: Safari may have left the save of the browser there. */
+  private async moveIn(): Promise<void> {
+    const text = await findSave();
+    if (text && this.session.phase === 'menu') await this.takeOver(text);
+  }
+  /** Leaves a copy for the game on the home screen, in case the player installs it. */
+  private async leaveCopy(): Promise<void> {
+    if (!this.installed && this.save.total > 0) await leaveSave(await exportBackup(this.save, this.board));
   }
 
   private wireSettings(): void {
@@ -351,7 +378,7 @@ export class App implements Host {
     panel.onSwitch = (key) => {
       const s = this.save.settings;
       if (key === 'tips') { this.save.tips = !this.save.tips; if (!this.save.tips) this.tips.skip(); }
-      else if (key === 'calm' || key === 'flashes') s[key] = !this.look[key];
+      else if (key === 'calm' || key === 'flashes' || key === 'contrast') s[key] = !this.look[key];
       else s[key] = !s[key];
       this.applySettings();
       writeSave(store, this.save);
@@ -365,10 +392,11 @@ export class App implements Host {
     };
   }
   private applySettings(): void {
-    const { music, effects, quality } = this.save.settings, { calm, flashes, shake } = this.look;
+    const { music, effects, quality } = this.save.settings, { calm, flashes, shake, contrast } = this.look;
     this.audio.set(music, effects);
     this.root.classList.toggle('calm', calm);
-    this.ui.settingsPanel.show({ music, effects, shake, flashes, calm, ghost: this.save.settings.ghost, tips: this.save.tips }, quality, this.level, this.texts);
+    this.root.classList.toggle('contrast', contrast);
+    this.ui.settingsPanel.show({ music, effects, contrast, shake, flashes, calm, ghost: this.save.settings.ghost, tips: this.save.tips }, quality, this.level, this.texts);
   }
   /** Draws everything again in the resolution of the level. Never during a climb. */
   private applyQuality(): void {
@@ -388,7 +416,8 @@ export class App implements Host {
     document.addEventListener('touchmove', (e) => { if (!(e.target as Element).closest?.('.scroll')) e.preventDefault(); }, { passive: false });
     for (const type of ['touchend', 'mouseup', 'keydown'])
       window.addEventListener(type, () => { if (this.session.phase !== 'paused') this.audio.unlock(); });
-    const away = () => { this.input.release(); this.session.pause(); this.runs.keep(Date.now()); this.audio.suspend(); };
+    const away = () => {
+      if (this.session.phase !== 'running') void this.leaveCopy(); this.input.release(); this.session.pause(); this.runs.keep(Date.now()); this.audio.suspend(); };
     document.addEventListener('visibilitychange', () => { if (document.hidden) away(); });
     window.addEventListener('pagehide', away);
     window.addEventListener('blur', () => this.session.pause());
@@ -500,6 +529,9 @@ export class App implements Host {
     ui.count.textContent = String(session.count);
     ui.skipTips.hidden = this.tips.finished;
     this.extras?.show(session.phase === 'menu' && this.showcase === null);
-    if (session.phase === 'menu') this.extras?.refresh();
+    if (session.phase !== 'menu') return;
+    this.extras?.refresh();
+    ui.move.hidden = !this.installed || this.save.total > 0;
+    this.updates.look();
   }
 }

@@ -1,3 +1,4 @@
+import type { HeroId } from '../../core/powers';
 import type { Skin, TrailLook } from '../../meta/looks';
 import { TAU, type Ctx } from './paint';
 
@@ -47,7 +48,7 @@ const night: SkinLook = {
   visor: ['#ff9d2e', '#ffab3d', '#fff0c4'], hood: 'point',
 };
 
-export const SKIN_LOOKS: Readonly<Record<Skin, SkinLook>> = {
+export const SKIN_LOOKS: Readonly<Record<Exclude<Skin, HeroId>, SkinLook>> = {
   night,
   fox: {
     jacket: ['#ffb066', '#f07a2c'], jacketBack: ['#b85c26', '#8f441c'], trousers: ['#8a4a34', '#5f2f26'], trousersBack: ['#5a2f28', '#41211f'],

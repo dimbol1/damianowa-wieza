@@ -1,10 +1,12 @@
 import Phaser from 'phaser';
 import { BODY, COMBO, MOVE } from '../../core/config';
+import { Button } from '../../core/input';
 import { AIR } from '../../core/movement';
+import { is } from '../../core/powers';
 import type { PlayerState } from '../../core/simulation';
 import { platformAt } from '../../core/tower';
 import type { Dress } from '../art/baseArt';
-import { BONES, HEAD, limbOrigin, limbRadius, rimOrigin, TORSO, type Limb } from '../art/heroArt';
+import { BONES, bodyOrigins, limbOrigin, limbRadius, rimOrigin, type Limb } from '../art/heroArt';
 import { SHOWS } from '../art/shows';
 import { Cigarette } from './Cigarette';
 import { copyPose, CROUCH, FALL, flailPose, FLICK, hipHeight, J, JOINTS, PUSH, RISE, runPose, SMOKE, SMOKE_REST, STAND, teeterPose, type Pose } from './poses';
@@ -26,6 +28,8 @@ const PUSH_STEPS = 9;
 const FLICK_STEPS = 12;
 /** Radians of the running step per tower unit. */
 const CADENCE = 2.35;
+/** Threshold of a combo from which somebody with wings makes a flip. */
+const WINGED_FLIP = 6;
 /** Half of the height of a curled body. */
 const BALL = 0.46;
 const HEAD_SCALE = 0.87;
@@ -45,6 +49,7 @@ export class Hero {
   private readonly body: Body = { x: 0, y: 0, vx: 0, vy: 0, facing: 1, angle: 0, ground: 1, energy: 0 };
   private readonly trail: Trail;
   private readonly cigarette: Cigarette;
+  private readonly winged: boolean;
   private readonly spin = new Spin();
   /** Angles shown now and wanted. */
   private readonly now: number[] = [...STAND];
@@ -71,18 +76,20 @@ export class Hero {
   private startY = 0;
 
   constructor(scene: Phaser.Scene, private readonly unit: number, private readonly calm: boolean, { skin, trail }: Dress, particles: number) {
+    this.winged = !!SHOWS[skin]?.wings?.frame;
     this.show = new SkinShow(scene, unit, calm, particles, skin);
     this.trail = new Trail(scene, unit, calm, trail);
     this.cigarette = new Cigarette(scene, unit);
     this.trail.buildScarf(scene);
     const part = (name: string, ox: number, oy: number): Image => scene.add.image(0, 0, 'base', name).setOrigin(ox, oy);
+    const origins = bodyOrigins(skin);
     const limb = (name: Limb, back: boolean): void => {
-      const r = limbRadius(name), key = `${name}${back ? '-back' : ''}` as const;
+      const r = limbRadius(name, skin), key = `${name}${back ? '-back' : ''}` as const;
       this.parts[key] = part(key, 0.5, limbOrigin(r, BONES[name]));
     };
     for (const back of [true, false]) for (const name of ['thigh', 'shin', 'arm', 'forearm'] as const) limb(name, back);
-    this.parts.torso = part('torso', TORSO.hipX / TORSO.width, TORSO.hipY / TORSO.height);
-    this.parts.head = part('head', HEAD.neckX / HEAD.width, HEAD.neckY / HEAD.height);
+    this.parts.torso = part('torso', ...origins.torso);
+    this.parts.head = part('head', ...origins.head);
     // Drawn a little too big for an adult, so the visor stays sharp.
     this.parts.head.setScale(HEAD_SCALE);
     this.parts.cigarette = part('cigarette', 0.12, 0.5);
@@ -113,6 +120,9 @@ export class Hero {
     const { body } = this;
     body.x = p.x; body.y = p.y; body.vx = p.vx; body.vy = p.vy;
     body.facing = this.facing; body.angle = this.spin.angle; body.ground = this.ground;
+    // What only characters do.
+    body.gliding = (p.buttons & Button.Jump) !== 0 && p.vy < 0 && is(p, 'paper');
+    body.wound = !is(p, 'owl') || p.topFloor >= p.power;
     body.energy += (tier / COMBO.tiers.length - body.energy) * 0.08;
     return body;
   }
@@ -123,8 +133,10 @@ export class Hero {
     this.show.jumped(this.body);
     if (this.calm) return;
     const speed = Math.abs(p.vx), seconds = (p.vy / MOVE.gravity) * 1.18;
+    // Whoever has wings flies. A flip is left for long combos.
+    if (this.winged && tier < WINGED_FLIP) { this.spin.settle(); return; }
     if (speed < FLIP_SPEED) { this.spin.pirouette(seconds); return; }
-    const flips = (speed > 10 ? 2 : 1) + (tier >= 7 ? 3 : tier >= 5 ? 2 : tier >= 2 ? 1 : 0);
+    const flips = this.winged ? 1 : (speed > 10 ? 2 : 1) + (tier >= 7 ? 3 : tier >= 5 ? 2 : tier >= 2 ? 1 : 0);
     this.spin.flip(Math.sign(p.vx) * flips, seconds, speed > 6 ? 1 + tier : 0);
   }
   /** A backflip away from the wall. */
@@ -132,7 +144,18 @@ export class Hero {
     this.stretchV = 6;
     this.push = PUSH_STEPS;
     this.show.jumped(this.body);
-    if (!this.calm) this.spin.flip(-Math.sign(p.vx) * 2, (p.vy / MOVE.gravity) * 1.2, 3);
+    if (!this.calm && !this.winged) this.spin.flip(-Math.sign(p.vx) * 2, (p.vy / MOVE.gravity) * 1.2, 3);
+  }
+  /** Wings instead of legs: he stays upright and rises. */
+  beat(): void { this.stretchV = 4; this.show.jumped(this.body); }
+  /** Time went back: he simply stands there again. */
+  turnedBack(p: PlayerState): void {
+    this.spin.reset();
+    this.stretchV = 5;
+    this.x = p.x; this.y = p.y;
+    this.trail.reset(p.x, p.y + 1.2);
+    this.show.reset(this.bodyOf(p, 0));
+    this.show.landed(this.body);
   }
   landed(fall: number, p: PlayerState): void {
     this.stretchV = -Math.min(6, 1.5 + fall * 0.17);
@@ -140,7 +163,7 @@ export class Hero {
     this.body.x = p.x; this.body.y = p.y;
     this.show.landed(this.body);
     if (this.calm) return;
-    if (Math.abs(p.vx) > ROLL_SPEED) { this.crouch = 0; this.spin.rollOver(Math.sign(p.vx), 0.36); }
+    if (Math.abs(p.vx) > ROLL_SPEED && !this.winged) { this.crouch = 0; this.spin.rollOver(Math.sign(p.vx), 0.36); }
     else this.spin.settle();
   }
   bounced(): void { this.stretchV = 3.5; this.push = PUSH_STEPS; }

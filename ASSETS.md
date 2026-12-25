@@ -12,6 +12,8 @@
 |---|---|
 | Bohater, szalik, papieros | `view/art/heroArt.ts`, `view/hero/` |
 | Skórki, ślady, duch | `view/art/skins.ts`, `heroPicture.ts` |
+| Postacie z umiejętnościami | `view/art/heroes/` |
+| Ikona 180/192/512 i maskowana 512 | `tools/icon.js`, otwórz `tools/icon.html` przy `npm run dev` |
 | Szyld | `view/art/signArt.ts` |
 | Ulica, Dachy, rama wieży | `view/art/streetArt.ts`, `roofArt.ts` |
 | Obiekty stref 120+ | `view/art/cloudArt.ts`, `stormArt.ts`, `auroraArt.ts`, `orbitArt.ts`, `nebulaArt.ts`, `beyondArt.ts` |
@@ -28,6 +30,4 @@
 | Efekty: skok, lądowanie, odbicie, progi, brama, koniec | mono, do 2 s |
 
 ## Brakujące
-| Element | Docelowo |
-|---|---|
-| Ikona 180/192/512 PNG | Etap 6, z finalnego szyldu |
+Nic.

@@ -90,6 +90,18 @@ export class Synth {
     this.tone(70, 0.3, 'sine', 40, 0, 0.35);
     this.air(800, 0.55, 0.24, 6000);
   }
+  /** A beat of big wings. */
+  beat(): void {
+    this.tone(120, 0.18, 'sine', 60, 0, 0.26);
+    this.air(420, 0.24, 0.3, 1500);
+  }
+  /** The clock runs back: quick ticks that get lower, then one bell. */
+  turnBack(): void {
+    for (let i = 0; i < 6; i++) this.tone(1500 - i * 170, 0.035, 'square', undefined, i * 0.05, 0.05);
+    this.tone(scaleNote(4, 1), 0.7, 'triangle', undefined, 0.32, 0.16);
+  }
+  /** Stone on stone: the combo still holds. */
+  stumble(): void { this.tone(95, 0.16, 'square', 60, 0, 0.09); }
   /** Steps of a run, only heard when the music is quiet. */
   step(now: number): void {
     if (now - this.lastStep < 9) return;

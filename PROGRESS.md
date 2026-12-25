@@ -1,26 +1,25 @@
 # Stan prac
 
-**Etapy 0-5** zatwierdzone (v0.5.1, 25.12.2026). Następny: Etap 6, w nowej rozmowie z plikiem `PROMPT_Etap_6.md`.
+**Etapy 0-5** zatwierdzone (v0.5.1, 25.12.2026). **Etap 6 (v0.6.0) zrobiony, czeka na akceptację Damiana.** Potem Etap 7, w nowej rozmowie z plikiem `PROMPT_Etap_7.md`.
 
 Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` na `main`). Rekordy Damiana: 654 piętra, combo 632, z umiejętnościami 963 piętra.
 
-## Nowe w v0.5.1
-- **Przycięcia, część gry:** przy 60 Hz zegar stał na granicy kroku, więc część klatek nie ruszała gry, a następna nadrabiała dwa kroki. Teraz każda zwykła klatka to dokładnie jeden krok (`core/fixedStep.ts`, test w `core.test.ts`).
-- **Przycięcia, część telefonu:** dźwięk lądowania wykluczony (75 i 66 późnych na 1000, w granicach przypadku), ciche lądowania usunięte. Panel liczy teraz `uneven` (powinno być 0) i spóźnienia zależnie od pracy gry (`own ms`).
-- **Skórki:** każda kupiona ma neonowy obrys i własne widowisko (ogień, korona i czaszki, echa, odrzut i planety, skrzydła).
-- **Ślady i umiejętności:** wyższe ceny i wymogi, ślady mają też wymóg strefy i sumy punktów. Kupione wcześniej liczy się po starej cenie (`save.early`).
+## Nowe w v0.6.0
+- **4 postacie** malowane, nie neonowe, każda z 3 własnymi umiejętnościami: Papierowy Żuraw 1500 ✦, Omszały Golem 3500, Zegarowa Sowa 7500, Smok Wawelski 15 000. Wymogi: strefa, combo, suma punktów (`HERO_TERMS` w `shop.ts`).
+- **Offline:** cała gra w pamięci telefonu, nowa wersja wchodzi tylko w menu. Kopia zapisu przechodzi z Safari do gry z ekranu początkowego, jeśli iOS udostępnia magazyn plików.
+- **Ikona** z szyldu z iglicą, osobna maskowana. **Dostępność:** wysoki kontrast, klawiatura, czytnik ekranu.
+- Krótszy wiersz `own ms` w panelu. Kodu klatki nie zmieniono: pomiar z iPhone'a nie wskazał winy gry.
 
-## Z v0.5.0
-- Misje (3 naraz), 22 osiągnięcia, Iskry, sklep (5 umiejętności po 3 poziomy, 6 skórek, 6 śladów), osobne rekordy z umiejętnościami, wyzwanie dnia (00:00 UTC), duch, link z wyzwaniem, podpowiedzi, zapis w wersji 2 (kopia starego pod `damianowa-wieza-v1`).
-
-## Pomiary v0.5.1 (Chrome z user agentem iPhone'a, nie telefon)
-- Wspinaczka bota do 738. piętra (9000 klatek): draw calls najwyżej 23 bez skórki i 25 ze skórką (limit 50), tekstury 68,5 MB na wysokiej i 20 MB na niskiej, praca JS ze Złotą kometą: mediana 0,6 ms (bez skórki 0,5), 95% poniżej 1,1 ms.
+## Pomiary v0.6.0 (Chrome z user agentem iPhone'a, nie telefon)
+- Wspinaczka bota, 3300 klatek: draw calls najwyżej 28 (limit 50), tekstury 78 MB na wysokiej i 23 MB na niskiej (limit 100), praca JS: mediana 0,4-0,8 ms, 95% poniżej 2,5 ms. Postacie kosztują tyle co skórki.
+- Cała gra: 2,7 MB, kod po kompresji 0,5 MB. Błyski: najwyżej 2 na sekundę.
+- Offline sprawdzony w Chrome: start bez sieci, aktualizacja czeka do końca gry, niepełna publikacja odrzucona.
 - Gra bez umiejętności jest bit w bit taka jak wcześniej (`tests/golden.ts` bez zmian, zasady 8).
 
-## Niesprawdzone (tylko iPhone)
-- Zmierzone przez Damiana w v0.5.1: przy 60 Hz (niska jakość) 28 z 474 klatek ponad 25 ms, przy 120 Hz (wysoka) 0 z 36 981, najdłuższa 24 ms, ok. 2% gubi jedno odświeżenie. 120 Hz wymaga wyłączenia flagi Safari „Prefer Page Rendering Updates near 60fps”, strona sama tego nie zrobi.
-- Czy gra z ekranu początkowego dostaje 120 Hz i ile zużywa baterii. Wiersz `all runs, own ms` w panelu nie mieści się na ekranie.
-- Przewijanie list, arkusz udostępniania linku, siła umiejętności, Android i starszy iPhone.
+## Niesprawdzone (tylko telefon)
+- Tryb samolotowy, automatyczne przeniesienie zapisu i 120 Hz w grze z ekranu początkowego (według zgłoszeń WebKit działa od iOS 26 po wyłączeniu flagi).
+- Siła i wygoda postaci: szybowanie przytrzymaniem i drugi skok Smoka na dotyk. VoiceOver, TalkBack, Android, starszy iPhone, bateria i 20 minut gry.
+- Przewijanie list, arkusz udostępniania linku.
 
 ## Znane ograniczenia
 - Phaser tworzy ok. 70 KB śmieci na klatkę (pomiar w Chrome), głównie własne macierze i kolory.
@@ -29,12 +28,13 @@ Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` n
 - Na iPhonie tryb cichy wycisza grę. Jest o tym podpowiedź w ustawieniach.
 
 ## Mapa
-- `src/core/`: `config.ts` strojenie, `perks.ts` umiejętności, `tower.ts` generator, `elements.ts`, `movement.ts`, `combo.ts`, `simulation.ts`
-- `src/meta/`: `save.ts`, `backup.ts`, `missions.ts`, `achievements.ts`, `shop.ts` ceny i wymogi, `progress.ts` rozliczenie gry, `plans.ts` rodzaje gier, `day.ts`, `link.ts`, `tips.ts`, `stats.ts`
-- `src/view/`: `app.ts`, `extras.ts` (misje, sklep, wyzwania), `…Panel.ts` okna menu, `runKeeper.ts`, `frameLog.ts`, `quality.ts`
+- `src/core/`: `config.ts` strojenie, `perks.ts` umiejętności, `powers.ts` postacie, `tower.ts` generator, `elements.ts`, `movement.ts`, `combo.ts`, `simulation.ts`
+- `src/meta/`: `save.ts`, `backup.ts`, `missions.ts`, `achievements.ts`, `shop.ts` ceny i wymogi, `progress.ts` rozliczenie gry, `plans.ts` rodzaje gier, `day.ts`, `link.ts`, `tips.ts`, `stats.ts`, `handover.ts` zapis dla gry z ekranu początkowego
+- `src/view/`: `app.ts`, `extras.ts` (misje, sklep, wyzwania), `…Panel.ts` okna menu, `runKeeper.ts`, `frameLog.ts`, `quality.ts`, `updates.ts` nowe wersje, `dialogs.ts` fokus okien
 - `src/view/scenes/`: GameScene, Scenery, Track, Hints, Numbers, StartScene, ZoneShow, ZoneGate. `src/view/hero/`: Hero, Ghost, Trail, `showModel.ts` (same liczby) i SkinShow
-- `src/view/art/`: `skins.ts` ubrania i ślady, `shows.ts` widowiska skórek jako dane, `heroPicture.ts` podgląd i duch, reszta to obiekty stref i platformy
+- `src/view/art/`: `skins.ts` ubrania i ślady, `shows.ts` widowiska skórek jako dane, `heroes/` postacie, `heroPicture.ts` podgląd i duch, reszta to obiekty stref i platformy
 - `src/view/scenery/`, `sky/`, `audio/`: strefy jako dane, shadery nieba, muzyka (`score.ts`), nagrane efekty (`clips.ts`). `tests/bot.ts`: bot
+- `offline/`: `sw.js` i wtyczka, która wpisuje listę plików. `tools/icon.html`: ikona
 
 ## Zrzuty ekranu bez telefonu
 Playwright poza projektem, flagi `--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist`, user agent iPhone'a. Podmień `performance.now` i `requestAnimationFrame` na ręczny zegar 1/60 s, WebGL twórz z `preserveDrawingBuffer`, a `drawElements` i `drawArrays` przepuszczaj tylko w klatce do zrzutu (potem `readPixels`). W locie dopisz `window.app=` do `src/main.ts`, wejścia bota (`play` z `tests/bot.ts`) podawaj przez `app.input.sample` według `sim.tick`. Niebo rysuje się do osobnej tekstury, więc `drawElements` przepuszczaj też wtedy, gdy ustawiony jest framebuffer. Całą wspinaczkę daje nagranie `play(463, dobry bot)`: 1480 pięter.

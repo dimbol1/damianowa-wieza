@@ -45,6 +45,8 @@ export interface PlayerState {
   /** Levels of abilities (`perks.ts`), 0 for a clean run, and how often the rope has already helped. */
   perks: number;
   rescues: number;
+  /** Used by the ability of the character, see `powers.ts`. */
+  power: number;
 }
 
 export interface SimState {
@@ -60,7 +62,7 @@ function createPlayer(id: number, seed = 0, floor = 0, perks = 0): PlayerState {
     id, buttons: 0, x: (start.left + start.right) / 2 + offsetAt(start, 0), y, vx: 0, vy: 0, floor, topFloor: floor,
     coyote: 0, buffer: 0, wallTicks: 0, kicked: 0, cameraY: y - CAMERA.rest, cameraV: 0, scrollV: 0,
     lastFloor: floor, comboFloors: 0, comboJumps: 0, comboTicks: 0, bestCombo: 0, bonus: 0,
-    crackFloor: start.kind === Kind.Crumble ? floor : -1, crackTicks: 0, alive: 1, perks, rescues: 0,
+    crackFloor: start.kind === Kind.Crumble ? floor : -1, crackTicks: 0, alive: 1, perks, rescues: 0, power: 0,
   };
 }
 

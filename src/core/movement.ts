@@ -2,7 +2,8 @@ import { comboTier, countDown, finishCombo, landedOn } from './combo';
 import { BODY, CAMERA, COMBO, CRUMBLE, ICE, MOVE, SCROLL, SPRING, STEP_HZ, STEP_S, TOWER, WALL_KICK } from './config';
 import { isGone, Kind, offsetAt } from './elements';
 import { Button } from './input';
-import { PERK, perkLevel, RESCUE_SPEED, wallsLit } from './perks';
+import { comboTicks, PERK, perkLevel, RESCUE_SPEED, wallsLit } from './perks';
+import { DRAGON, GOLEM, is, OWL, PAPER } from './powers';
 import type { PlayerState } from './simulation';
 import { floorY, platformAt, zoneStart } from './tower';
 
@@ -25,10 +26,40 @@ export const canKick = (p: PlayerState): boolean =>
   p.floor === AIR && p.wallTicks > 0 && p.kicked === 0 && wallsLit(p.perks, p.comboFloors);
 
 /** `tick`: the step after which the platforms are where they are now looked at. */
-function supports(p: PlayerState, seed: number, floor: number, tick: number): boolean {
+function supports(p: PlayerState, seed: number, floor: number, tick: number, x = p.x): boolean {
   if (isGone(floor, p.crackFloor, p.crackTicks)) return false;
   const f = platformAt(seed, floor), moved = offsetAt(f, tick);
-  return p.x + BODY.half > f.left + moved && p.x - BODY.half < f.right + moved;
+  return x + BODY.half > f.left + moved && x - BODY.half < f.right + moved;
+}
+
+/** Is there still a beat of the wings for this flight? */
+export const canBeat = (p: PlayerState): boolean =>
+  is(p, 'dragon') && p.floor === AIR && p.vy < DRAGON.below && p.power < (p.comboFloors >= DRAGON.twiceFrom ? 2 : 1);
+
+/** Will the feet touch a platform while the press is remembered? Then it was meant for the jump after the landing. */
+function landsSoon(p: PlayerState, seed: number, tick: number): boolean {
+  if (p.vy >= 0) return false;
+  let y = p.y, vy = p.vy;
+  for (let i = 1; i <= p.buffer; i++) {
+    const before = y;
+    y += vy * STEP_S;
+    vy = Math.max(-MOVE.maxFall, vy - MOVE.gravity * STEP_S);
+    for (let f = Math.floor(before / TOWER.floorGap); f >= 0 && floorY(f) >= y; f--) if (supports(p, seed, f, tick + i, p.x + p.vx * i * STEP_S)) return true;
+  }
+  return false;
+}
+
+/** The owl turns back time: standing on a platform in the view again, with the combo as it was. */
+function turnBack(p: PlayerState, seed: number, tick: number): void {
+  const f = Math.floor((p.cameraY + OWL.above) / TOWER.floorGap) + 1, plat = platformAt(seed, f);
+  p.x = (plat.left + plat.right) / 2 + offsetAt(plat, tick + 1);
+  p.y = floorY(f);
+  p.floor = p.lastFloor = f;
+  p.topFloor = Math.max(p.topFloor, f);
+  p.vx = p.vy = p.kicked = p.buffer = p.coyote = p.wallTicks = p.scrollV = p.crackTicks = 0;
+  p.crackFloor = AIR;
+  if (p.comboTicks > 0) p.comboTicks = comboTicks(p.perks);
+  p.power = p.topFloor + OWL.every;
 }
 
 /** Distance the platform under the feet moves in this step. */
@@ -41,7 +72,7 @@ function carried(p: PlayerState, seed: number, tick: number): number {
 function steer(p: PlayerState, seed: number): void {
   let dir = ((p.buttons & Button.Right) !== 0 ? 1 : 0) - ((p.buttons & Button.Left) !== 0 ? 1 : 0);
   const grounded = p.floor !== AIR;
-  const ice = grounded && platformAt(seed, p.floor).kind === Kind.Ice;
+  const ice = grounded && platformAt(seed, p.floor).kind === Kind.Ice && !is(p, 'golem');
   let brake: number = !grounded ? MOVE.airBrake : ice ? ICE.brake : MOVE.groundBrake;
   if (p.wallTicks > 0) {
     p.wallTicks--;
@@ -54,7 +85,7 @@ function steer(p: PlayerState, seed: number): void {
     return;
   }
   const turning = dir * p.vx < 0;
-  const rate = turning ? (!grounded ? MOVE.airTurn : ice ? ICE.turn : MOVE.groundTurn) : grounded ? runAcceleration(comboTier(p.comboFloors)) + PERK.run[perkLevel(p.perks, 'run')]! : MOVE.acceleration;
+  const rate = turning ? (!grounded ? (is(p, 'paper') ? PAPER.airTurn : MOVE.airTurn) : ice ? ICE.turn : MOVE.groundTurn) : grounded ? runAcceleration(comboTier(p.comboFloors)) + PERK.run[perkLevel(p.perks, 'run')]! : is(p, 'dragon') ? DRAGON.air : MOVE.acceleration;
   p.vx = Math.max(-MOVE.maxSpeed, Math.min(MOVE.maxSpeed, p.vx + dir * rate * STEP_S));
 }
 
@@ -66,7 +97,7 @@ function moveSideways(p: PlayerState, before: number, carry: number): void {
   p.x = side < 0 ? min : max;
   if (p.vx * side <= 0) return;
   if (Math.abs(p.vx) < MOVE.wallMinSpeed) { p.vx = 0; return; }
-  p.vx = -p.vx * MOVE.wallKeep;
+  p.vx = -p.vx * (is(p, 'golem') ? GOLEM.wallKeep : MOVE.wallKeep);
   p.wallTicks = WALL_GRACE;
 }
 
@@ -74,13 +105,14 @@ function moveUpDown(p: PlayerState, seed: number, tick: number): void {
   if (p.floor !== AIR) {
     if (supports(p, seed, p.floor, tick + 1)) return;
     p.floor = AIR;
-    p.coyote = COYOTE;
+    p.coyote = is(p, 'paper') ? PAPER.coyote : COYOTE;
     return;
   }
   const before = p.y;
   // Exact for constant gravity, so jump heights do not depend on the step length.
   p.y += p.vy * STEP_S - (MOVE.gravity * STEP_S * STEP_S) / 2;
   p.vy = Math.max(-MOVE.maxFall, p.vy - MOVE.gravity * STEP_S);
+  if ((p.buttons & Button.Jump) !== 0 && is(p, 'paper')) p.vy = Math.max(-PAPER.glide, p.vy);
   if (p.y >= before) return;
   // One-way platforms: only a top edge crossed downwards in this step can catch the feet.
   for (let f = Math.floor(before / TOWER.floorGap); f >= 0 && floorY(f) >= p.y; f--) {
@@ -90,8 +122,9 @@ function moveUpDown(p: PlayerState, seed: number, tick: number): void {
     p.floor = f;
     p.coyote = 0;
     p.kicked = 0;
+    if (is(p, 'dragon')) p.power = 0;
     // Landing again on a platform that is already breaking does not make it new.
-    if (f !== p.crackFloor && platformAt(seed, f).kind === Kind.Crumble) { p.crackFloor = f; p.crackTicks = 0; }
+    if (f !== p.crackFloor && platformAt(seed, f).kind === Kind.Crumble && !is(p, 'golem')) { p.crackFloor = f; p.crackTicks = 0; }
     if (f > p.topFloor) p.topFloor = f;
     landedOn(p, f);
     return;
@@ -132,6 +165,7 @@ export function stepPlayer(p: PlayerState, buttons: number, seed: number, tick: 
   if (p.buffer > 0 && (p.floor !== AIR || p.coyote > 0)) {
     p.vy = jumpSpeed(p.vx, comboTier(p.comboFloors));
     if (p.perks > 0) p.vy = Math.min(SPRING.most, p.vy + PERK.jump[perkLevel(p.perks, 'jump')]!);
+    if (is(p, 'owl')) p.vy = Math.max(OWL.jump, p.vy);
     // The last floor stood on: also right for a late jump after leaving an edge.
     if (platformAt(seed, p.lastFloor).kind === Kind.Spring) p.vy = Math.min(SPRING.most, p.vy + SPRING.add);
     // Somebody standing on a moving platform keeps moving with it in the air. A runner feels nothing.
@@ -146,14 +180,20 @@ export function stepPlayer(p: PlayerState, buttons: number, seed: number, tick: 
     p.vx = Math.sign(p.vx) * Math.min(MOVE.maxSpeed, Math.abs(p.vx) / MOVE.wallKeep);
     p.kicked = 1;
     p.buffer = 0;
+  } else if (p.buffer > 0 && canBeat(p) && !landsSoon(p, seed, tick)) {
+    p.vy = DRAGON.beat;
+    p.power++;
+    p.buffer = 0;
+    if (p.comboTicks > 0) p.comboTicks = comboTicks(p.perks);
   }
   if (p.buffer > 0) p.buffer--;
   if (p.coyote > 0) p.coyote--;
-  countDown(p);
+  countDown(p, tick);
   moveSideways(p, before, carry);
   moveUpDown(p, seed, tick);
   moveCamera(p, tick);
   if (p.y + BODY.height >= p.cameraY) return;
+  if (is(p, 'owl') && p.topFloor >= p.power) { turnBack(p, seed, tick); return; }
   if (p.rescues < PERK.rescue[perkLevel(p.perks, 'rescue')]!) {
     // The rope throws the player up from the lower edge, and the camera takes a breath.
     p.rescues++;

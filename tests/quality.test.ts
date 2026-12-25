@@ -42,10 +42,10 @@ it('starts low only on phones known to be weak', () => {
 
 it('settings survive a save, old saves and nonsense give the defaults', () => {
   const old = parseSave('{"version":1,"records":{"score":10,"floor":1,"combo":0}}', 'pl');
-  expect(old.settings).toEqual({ music: true, effects: true, shake: true, flashes: null, calm: null, ghost: true, quality: 'auto', measured: null });
+  expect(old.settings).toEqual({ music: true, effects: true, shake: true, flashes: null, calm: null, contrast: null, ghost: true, quality: 'auto', measured: null });
   expect(old.records.score).toBe(10);
   const own = parseSave('{"version":1,"settings":{"music":false,"calm":true,"quality":"low","measured":"huge","shake":7}}', 'pl').settings;
-  expect(own).toEqual({ music: false, effects: true, shake: true, flashes: null, calm: true, ghost: true, quality: 'low', measured: null });
+  expect(own).toEqual({ music: false, effects: true, shake: true, flashes: null, calm: true, contrast: null, ghost: true, quality: 'low', measured: null });
 });
 
 it('pictures in an atlas never overlap', () => {

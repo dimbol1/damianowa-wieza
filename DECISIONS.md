@@ -237,3 +237,28 @@
 **Ceny** (uwaga Damiana: ślady i umiejętności za łatwe)
 - Umiejętności razem 7780 → 25 710 Iskier, sumy punktów 3-10 razy wyższe. Ślady razem 1600 → 6750 Iskier i nowe wymogi: strefa oraz suma punktów.
 - Wydane Iskry wynikają z posiadanych rzeczy, więc sama podwyżka zabrałaby je wstecz. Dlatego `save.early` pamięta, co kupiono przed v0.5.1, i liczy to po starej cenie. Zapis bez tej listy jest starszy, więc wszystko w nim jest „wcześniejsze”.
+
+## Etap 6: szlif (v0.6.0, zasady bez zmian: 8)
+**Postacie** (życzenie Damiana: niekoniecznie neonowe, im droższa, tym ciekawsza, każda z własnym zestawem)
+- Cztery postacie są malowane, a nie świecące: papier, kamień, mosiądz, łuski. Mają własne kształty wszystkich części ciała na tym samym szkielecie, ostry jasny obrys zamiast neonu i ruchome dodatki (skrzydła, koła zębate, ogon, krążące głazy).
+- Każda zmienia inną część gry: Żuraw opadanie, Golem błędy i podłoże, Sowa czas, Smok lot. Żadna nie powtarza umiejętności ze sklepu.
+- Postać to pozycja na liście skórek, więc zapis, kopia i cofnięcie zakupu działają tak samo. W liczbie `perks` stoi nad poziomami umiejętności (od 1024), więc powtórka też ją zna.
+- `RULES_VERSION` zostaje 8, a `golden.ts` jest bez zmian: nowe pole stanu `power` nie wchodzi do sumy kontrolnej czystej gry.
+- Sowa: zegar w locie zwalnia o połowę, a nie staje, a cofnięcie nakręca się co 150 pięter, nie co 100. W pierwszej wersji dobry bot dochodził 4 razy wyżej, a pasek combo prawie przestał mieć znaczenie. Teraz ma ok. 3,5 raza wyżej bez innych umiejętności, a z kompletem różnica prawie znika.
+- Smok: dotknięcie tuż przed lądowaniem to nadal następny skok. Gra liczy, czy stopy zaraz trafią na platformę, i nie marnuje wtedy skrzydeł.
+- Postacie ze skrzydłami nie robią salt poniżej combo 100, bo obracające się skrzydła zasłaniałyby krawędzie.
+- Nakręcony zegar Sowy poznaje się po ruchu kół, a nie po kolorze.
+
+**Offline**
+- Własny mały plik `offline/sw.js`, bez nowych bibliotek. Lista plików z sumami SHA-256 powstaje przy budowaniu.
+- Nowa wersja musi mieć wszystkie pliki zgodne z listą. Publikacja złapana w połowie jest odrzucana, a stara wersja gra dalej.
+- Przejęcie tylko w menu bez otwartych okien (`view/updates.ts`). Gra, która zacznie się w ostatniej chwili, też nie jest przerywana.
+- iOS oddziela pamięć gry z ekranu początkowego, ale magazyn plików offline bywa wspólny z Safari. Dlatego przeglądarka zostawia tam kopię zapisu, a pierwszy start z ekranu początkowego ją wczytuje. Jeśli się nie uda, zostaje eksport i import.
+
+**Dostępność**
+- Wysoki kontrast: gruba biała krawędź w czarnej ramce ze słupkami na końcach i przyciemnione tło. Przyciemnienie na całej szerokości jest tylko w tym trybie i nie zmienia zwykłej gry.
+- Przegląd informacji w samym kolorze: elementy wieży mają znaki, świecące ściany są grubsze, misje i wymogi mają ✓ i ✗, przełączniki mają słowa.
+- Błyski zmierzone klatka po klatce w Chrome (4 sceny, 3600 klatek, obszary po 9% ekranu, próg 10% jasności): najwyżej 2 na sekundę. Przesuwanie się platform nie jest liczone jako błysk.
+- Okna przejmują fokus i oddają go po zamknięciu, a to, co pod nimi, jest niedostępne (`view/dialogs.ts`).
+
+**Płynność:** pomiar Damiana (69 i 92 spóźnione na 1000) przy 358 klatkach ma niepewność ok. 16, więc nie dowodzi winy gry. Kodu klatki nie zmieniono. Wiersz panelu jest krótszy.

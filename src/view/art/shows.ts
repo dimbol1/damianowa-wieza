@@ -1,9 +1,13 @@
 import type { Skin } from '../../meta/looks';
+import { artOf, HERO_ART } from './heroes';
 import type { Drawing } from './atlas';
 import { gradient, TAU, type Ctx } from './paint';
 
 /** Pictures of light a show is made of. Those with `show` in the name are baked only for the skin that is worn. */
-export type ShowFrame = 'glow' | 'spark' | 'star' | 'show-flame' | 'show-wing' | 'show-emblem' | 'show-planet';
+export type ShowFrame = 'glow' | 'spark' | 'star' | 'show-flame' | 'show-wing' | 'show-emblem' | 'show-planet'
+  | 'art-wing' | 'art-orbit' | 'art-mote' | 'art-leaf' | 'art-gear' | 'art-cog' | 'art-key' | 'art-pendulum' | 'art-dial' | 'art-hand' | 'art-link' | 'art-tip';
+/** Painted things of the characters keep their own colours. Everything else is light: white, tinted, added to what lies behind. */
+export const isPainted = (frame: ShowFrame): boolean => frame.startsWith('art-');
 
 /**
  * The light around a skin. Everything belongs to the climber and stays near him, so the edges to land on keep their contrast.
@@ -12,16 +16,23 @@ export type ShowFrame = 'glow' | 'spark' | 'star' | 'show-flame' | 'show-wing' |
 export interface ShowLook {
   /** Neon line around the whole body. */
   rim: string;
+  /** The line is a sharp edge and not a glow. */
+  crisp?: boolean;
   aura: number;
   /** Strength of the aura. */
   shine: number;
   /** A chain behind the hip. `lift`: pulls it up, `wave`: how much it swings by itself. */
-  tail?: { frame: ShowFrame; colours: readonly number[]; pieces: number; step: number; from: number; to: number; lift: number; wave: number };
+  tail?: { frame: ShowFrame; /** The last piece. */ tip?: ShowFrame; colours: readonly number[]; pieces: number; step: number; from: number; to: number; lift: number; wave: number };
   /** Flames that stand on the head. */
   crown?: { colours: readonly number[]; count: number; size: number };
-  wings?: { colours: readonly [number, number]; size: number };
+  /** `beat`: how far painted ones swing, radians. */
+  wings?: { frame?: ShowFrame; beat?: number; colours: readonly [number, number]; size: number };
+  /** Painted things fixed to the body, their places from its middle, y down. They stop while the clock is not wound. */
+  things?: readonly { frame: ShowFrame; x: number; y: number; width: number; height: number; move: 'spin' | 'swing' | 'key'; speed: number; alpha: number }[];
+  /** Fire from the mouth at every jump. */
+  breath?: { x: number; y: number; colours: readonly number[]; count: number };
   /** Lights that go around the body, half of the time in front of it. `y`: height above the feet. */
-  orbit?: { frame: ShowFrame; colours: readonly number[]; count: number; rx: number; ry: number; y: number; size: number; speed: number };
+  orbit?: { frame: ShowFrame; colours: readonly number[]; count: number; rx: number; ry: number; y: number; size: number; speed: number; /** Stones turn on their way, birds beat their wings. */ spin?: number };
   /** Two flames under the pack: small on the ground, long on the way up. */
   jets?: readonly [number, number];
   /** Copies of the body that stay behind for a moment. */
@@ -69,6 +80,7 @@ export const SHOWS: Readonly<Record<Skin, ShowLook | null>> = {
     motes: { frame: 'star', colours: [0xffffff, 0xffe27a, 0xff9a5a], every: 3, rise: -0.9, life: 46, size: 0.46 },
     burst: { frame: 'star', colours: [0xffffff, 0xffe27a, 0xffb13d], count: 9, speed: 6, emblem: 0xffd35a },
   },
+  paper: HERO_ART.paper.show, golem: HERO_ART.golem.show, owl: HERO_ART.owl.show, dragon: HERO_ART.dragon.show,
 };
 
 /** Size of a wing against its `size`, and its root in the picture: it points up and to the back of a climber who looks right. */
@@ -158,6 +170,12 @@ export function showDrawings(u: number, skin: Skin): Drawing[] {
   const look = SHOWS[skin];
   if (!look) return [];
   const list: Drawing[] = [], square = (name: ShowFrame, size: number, draw: (c: Ctx, s: number) => void): void => { list.push({ name, width: size * u, height: size * u, draw: (c) => draw(c, size * u) }); };
+  const art = artOf(skin);
+  if (art) {
+    for (const { name, width, height, draw } of art.pieces) list.push({ name, width: width * u, height: height * u, draw: (c) => { c.translate((width / 2) * u, (height / 2) * u); c.scale(u, u); draw(c); } });
+    if (look.motes.frame === 'show-flame') square('show-flame', 0.9, flame);
+    return list;
+  }
   square('show-flame', 0.9, flame);
   square('show-emblem', 1.3, (c, s) => emblem(c, s, skin));
   if (look.orbit?.frame === 'show-planet') square('show-planet', 0.8, planet);

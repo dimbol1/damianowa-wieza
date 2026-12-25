@@ -18,7 +18,7 @@ it('groups the frames and finds what happens before the late ones', () => {
   log.add(25, 9);
   log.add(16.7, 9, 0);
   log.add(16.7, 5, 2);
-  expect(log.report()).toContain('own ms: <4 20 of 1000 = 20  4-8 0 of 1 = 0  8+ 1 of 2 = 500');
+  expect(log.report()).toContain('own ms: <4 20/1000=20  4-8 0/1=0  8+ 1/2=500');
   expect(log.report()).toContain('uneven 2');
   log.reset();
   expect(log.report()).toContain('all -');

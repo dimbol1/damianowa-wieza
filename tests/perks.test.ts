@@ -29,7 +29,7 @@ describe('abilities', () => {
     }
     expect(all).toBe(PERKS_MOST);
     expect([0, 1, PERKS_MOST].every(isPerks)).toBe(true);
-    expect([-1, 0.5, PERKS_MOST + 1, '3', null].some(isPerks)).toBe(false);
+    expect([-1, 0.5, 5 * (PERKS_MOST + 1), '3', null].some(isPerks)).toBe(false);
   });
   it('each one gives more with every level', () => {
     const reach = (perks: number) => {

@@ -36,7 +36,7 @@ export function restoreRun(store: () => TextStore, now: number): OpenRun | null 
     if (!isPlan(plan)) return null;
     const age = now - raw.at;
     const { tick, seed, rng, players } = raw.sim;
-    if (Array.isArray(players)) for (const p of players) { p.perks ??= 0; p.rescues ??= 0; }
+    if (Array.isArray(players)) for (const p of players) { p.perks ??= 0; p.rescues ??= 0; p.power ??= 0; }
     const valid = [tick, seed, rng].every(Number.isInteger) && Array.isArray(players) && players.length > 0
       && players.every((p) => PLAYER_KEYS.every((key) => Number.isFinite(p[key])) && Number.isInteger(p.floor));
     return valid && age >= 0 && age < MAX_AGE_MS ? { sim: raw.sim, plan, inputs: raw.inputs } : null;

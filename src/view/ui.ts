@@ -1,5 +1,6 @@
 import type { Texts } from '../locales/pl';
 import { el } from './dom';
+import { Dialogs } from './dialogs';
 import { DuelPanel } from './duelPanel';
 import { GalleryPanel } from './galleryPanel';
 import { MissionsPanel } from './missionsPanel';
@@ -24,6 +25,8 @@ export class Ui {
   readonly dailyNote: HTMLElement;
   /** Abilities on or off for the next climb. Only for those who have any. */
   readonly boost: HTMLButtonElement;
+  /** Installed and still empty: leads to the import of the save. */
+  readonly move: HTMLButtonElement;
   /** Visible only together with the diagnostics. */
   readonly devStart: HTMLButtonElement;
   readonly gallery: HTMLButtonElement;
@@ -48,6 +51,8 @@ export class Ui {
   readonly rotateVeil: HTMLElement;
   readonly errorVeil: HTMLElement;
   readonly count: HTMLElement;
+  /** Everything that covers the whole screen, the topmost last. */
+  readonly panels: readonly HTMLElement[];
   readonly diag: HTMLPreElement;
   private readonly pauseTitle: HTMLElement;
   private readonly pauseHint: HTMLElement;
@@ -55,14 +60,18 @@ export class Ui {
   private readonly rotateBody: HTMLElement;
   private readonly errorBody: HTMLElement;
 
-  constructor(root: HTMLElement) {
+  /** `onPanels`: something was opened or closed. */
+  constructor(root: HTMLElement, onPanels: () => void) {
     this.menu = el('div', 'menu', root);
     this.purse = el('div', 'purse', this.menu);
+    this.purse.setAttribute('role', 'img');
     this.devStart = el('button', 'dev', this.menu);
     // From the most important one downwards: start, the challenge of the day, then one row for the rest.
     const stack = el('div', 'stack', this.menu);
     this.boost = el('button', 'boost', this.menu);
     this.boost.setAttribute('role', 'switch');
+    this.move = el('button', 'move', stack);
+    this.move.hidden = true;
     this.start = el('button', 'start', stack);
     this.daily = el('button', 'daily', stack);
     this.dailyName = el('b', '', this.daily);
@@ -107,11 +116,14 @@ export class Ui {
     this.rotateTitle = el('h2', '', this.rotateVeil);
     this.rotateBody = el('p', '', this.rotateVeil);
     for (const n of [this.devStart, this.hud, this.count, this.pauseVeil, this.errorVeil, this.rotateVeil, this.diag]) n.hidden = true;
+    this.panels = [this.pauseVeil, this.end.veil, this.missionsPanel.veil, this.shopPanel.veil, this.recordsPanel.veil, this.settingsPanel.veil, this.galleryPanel.veil, this.duelPanel.veil, this.errorVeil, this.rotateVeil];
+    new Dialogs(this.panels, [this.menu, this.hud], onPanels);
     this.reload.addEventListener('click', () => location.reload());
   }
 
   setTexts(t: Texts, version: string): void {
     this.start.textContent = t.tapToStart;
+    this.move.textContent = t.moveSave;
     this.missions.textContent = t.missions;
     this.shop.textContent = t.shop;
     this.skipTips.textContent = t.skipTips;
@@ -138,6 +150,16 @@ export class Ui {
     for (const b of this.controls) b.textContent = buttons ? t.controlsButtons : t.controlsSlide;
     for (const b of this.hand) b.textContent = leftHanded ? t.jumpLeft : t.jumpRight;
   }
+
+  /** Escape: the topmost panel with a way back closes. False when there is none. */
+  closeTop(): boolean {
+    const { missionsPanel, shopPanel, recordsPanel, settingsPanel, galleryPanel, duelPanel } = this;
+    const top = ([[duelPanel.veil, duelPanel.later], [galleryPanel.veil, galleryPanel.back], [settingsPanel.veil, settingsPanel.back], [recordsPanel.veil, recordsPanel.back], [shopPanel.veil, shopPanel.back], [missionsPanel.veil, missionsPanel.back]] as const).find(([veil]) => !veil.hidden);
+    top?.[1].click();
+    return !!top;
+  }
+  /** Is anything open over the start screen? */
+  get covered(): boolean { return this.panels.some((p) => !p.hidden); }
 
   showError(text: string | null): void {
     this.errorVeil.hidden = text === null;

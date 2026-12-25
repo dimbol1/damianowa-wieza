@@ -16,13 +16,15 @@ export interface Settings {
   /** null: as the phone is set. */
   flashes: boolean | null;
   calm: boolean | null;
+  /** High contrast of the platforms. */
+  contrast: boolean | null;
   /** The best climb on the same tower runs along. */
   ghost: boolean;
   quality: 'auto' | 'low' | 'medium' | 'high';
   /** What the automatic choice came to last time. */
   measured: 'low' | 'medium' | 'high' | null;
 }
-export const DEFAULT_SETTINGS: Settings = { music: true, effects: true, shake: true, flashes: null, calm: null, ghost: true, quality: 'auto', measured: null };
+export const DEFAULT_SETTINGS: Settings = { music: true, effects: true, shake: true, flashes: null, calm: null, contrast: null, ghost: true, quality: 'auto', measured: null };
 const LEVELS: readonly unknown[] = ['low', 'medium', 'high'];
 
 /** The best climbs on one tower: of a day, or of an accepted challenge. The replay is the one with the most points, for the ghost. */
@@ -67,6 +69,8 @@ export interface TextStore {
 }
 
 const KEY = 'damianowa-wieza';
+/** Has anybody played here before? */
+export function hasSave(store: () => TextStore): boolean { try { return !!store().getItem(KEY); } catch { return false; } }
 /** The last save of the first version stays here untouched, in case anything goes wrong. */
 export const OLD_KEY = 'damianowa-wieza-v1';
 
@@ -83,7 +87,7 @@ export const bestOf = (save: SaveData): RunResult => betterRecords(save.records,
 function parseSettings(raw: Partial<Settings> | null | undefined): Settings {
   const s = { ...DEFAULT_SETTINGS };
   if (!raw || typeof raw !== 'object') return s;
-  for (const key of ['music', 'effects', 'shake', 'flashes', 'calm', 'ghost'] as const) if (typeof raw[key] === 'boolean') s[key] = raw[key];
+  for (const key of ['music', 'effects', 'shake', 'flashes', 'calm', 'contrast', 'ghost'] as const) if (typeof raw[key] === 'boolean') s[key] = raw[key];
   if (LEVELS.includes(raw.quality)) s.quality = raw.quality!;
   if (LEVELS.includes(raw.measured)) s.measured = raw.measured!;
   return s;

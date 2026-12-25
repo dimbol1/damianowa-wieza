@@ -1,0 +1,8 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Ikona</title><body style="background:#444"><script type="module">
+import { drawIcon } from './icon.js';
+for (const [name, size, scale] of [['icon-180', 180, 1], ['icon-192', 192, 1], ['icon-512', 512, 1], ['maskable-512', 512, 0.72], ['icon-48', 48, 1]]) {
+  const canvas = Object.assign(document.createElement('canvas'), { width: size, height: size, id: name });
+  drawIcon(canvas.getContext('2d'), size, scale);
+  document.body.append(canvas);
+}
+</script>

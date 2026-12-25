@@ -2,11 +2,11 @@ import { BODY } from '../../core/config';
 import type { Skin, TrailLook } from '../../meta/looks';
 import { FALL, hipHeight, J, RISE, runPose, STAND, type Pose } from '../hero/poses';
 import type { Drawing } from './atlas';
-import { BONES, HEAD, heroDrawings, limbOrigin, limbRadius, rimOrigin, TORSO, type Limb } from './heroArt';
+import { BONES, bodyOrigins, heroDrawings, limbOrigin, limbRadius, rimOrigin, type Limb } from './heroArt';
 import { basicLights } from './lightArt';
 import { css, type Ctx } from './paint';
 import { ShowModel } from '../hero/showModel';
-import { showDrawings, SHOWS } from './shows';
+import { isPainted, showDrawings, SHOWS } from './shows';
 import { bent, TRAIL_STYLES } from './skins';
 
 const MIDDLE = BODY.height / 2;
@@ -16,7 +16,7 @@ export const RUN_POSE = running(0.9);
 
 /** The whole climber in one picture, the middle of the body at 0, 0: for the shop and for the ghost. The living one is `Hero`. */
 export function drawHero(c: Ctx, u: number, pose: Pose, skin: Skin, grounded = true, only: 'all' | 'line' = 'all'): void {
-  const parts = new Map(heroDrawings(u, skin).map((d) => [d.name, d]));
+  const origins = bodyOrigins(skin), parts = new Map(heroDrawings(u, skin).map((d) => [d.name, d]));
   // First the neon line of every part, then the parts themselves.
   const lines: (() => void)[] = [], bodies: (() => void)[] = [];
   const put = (name: string, ox: number, oy: number, x: number, y: number, turn: number, scale = 1): void => {
@@ -35,7 +35,7 @@ export function drawHero(c: Ctx, u: number, pose: Pose, skin: Skin, grounded = t
   };
   const hipX = -0.04, hipY = grounded ? MIDDLE - hipHeight(pose) : 0.02, lean = pose[J.Torso]!, sin = Math.sin(lean), cos = Math.cos(lean);
   const limb = (upper: Limb, lower: Limb, back: string, x: number, y: number, first: number, second: number): void => {
-    const long = BONES[upper], at = (l: Limb) => limbOrigin(limbRadius(l), BONES[l]);
+    const long = BONES[upper], at = (l: Limb) => limbOrigin(limbRadius(l, skin), BONES[l]);
     put(lower + back, 0.5, at(lower), x + long * Math.sin(first), y + long * Math.cos(first), -second);
     put(upper + back, 0.5, at(upper), x, y, -first);
   };
@@ -44,8 +44,8 @@ export function drawHero(c: Ctx, u: number, pose: Pose, skin: Skin, grounded = t
   arm(pose[J.ArmB]!, pose[J.ElbowB]!, '-back', sx + 0.02);
   limb('thigh', 'shin', '-back', hipX - 0.03, hipY, pose[J.LegB]!, pose[J.LegB]! - pose[J.KneeB]!);
   limb('thigh', 'shin', '', hipX + 0.03, hipY, pose[J.LegF]!, pose[J.LegF]! - pose[J.KneeF]!);
-  put('torso', TORSO.hipX / TORSO.width, TORSO.hipY / TORSO.height, hipX, hipY, lean);
-  put('head', HEAD.neckX / HEAD.width, HEAD.neckY / HEAD.height, hipX + (BONES.torso + BONES.neck) * sin, hipY - (BONES.torso + BONES.neck) * cos, lean + pose[J.Head]!, HEAD_SCALE);
+  put('torso', ...origins.torso, hipX, hipY, lean);
+  put('head', ...origins.head, hipX + (BONES.torso + BONES.neck) * sin, hipY - (BONES.torso + BONES.neck) * cos, lean + pose[J.Head]!, HEAD_SCALE);
   arm(pose[J.ArmF]!, pose[J.ElbowF]!, '', sx);
   for (const draw of lines) draw();
   if (only === 'line') c.globalCompositeOperation = 'destination-out';
@@ -66,12 +66,14 @@ class Tints {
     const c = canvas.getContext('2d');
     if (!c) return undefined;
     d.draw(c);
-    c.setTransform(1, 0, 0, 1, 0, 0);
-    c.globalAlpha = 1;
-    c.shadowBlur = 0;
-    c.globalCompositeOperation = 'source-in';
-    c.fillStyle = css(colour);
-    c.fillRect(0, 0, canvas.width, canvas.height);
+    if (!frame.startsWith('art-')) {
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.globalAlpha = 1;
+      c.shadowBlur = 0;
+      c.globalCompositeOperation = 'source-in';
+      c.fillStyle = css(colour);
+      c.fillRect(0, 0, canvas.width, canvas.height);
+    }
     this.made.set(key, canvas);
     return canvas;
   }
@@ -83,8 +85,8 @@ export function drawDressed(c: Ctx, u: number, skin: Skin): void {
   const model = look && new ShowModel(look, false);
   const paint = (front: boolean): void => {
     c.save();
-    c.globalCompositeOperation = 'lighter';
     for (const g of model?.glows ?? []) {
+      c.globalCompositeOperation = isPainted(g.frame) ? 'source-over' : 'lighter';
       const image = g.on && g.front === front ? tints.get(g.frame, g.colour) : undefined;
       if (!image) continue;
       c.save();

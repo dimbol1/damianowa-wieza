@@ -1,13 +1,14 @@
 import type { Skin, TrailLook } from '../../meta/looks';
 import type { Drawing } from './atlas';
 import { SKIN_LOOKS, TRAIL_STYLES, type SkinLook } from './skins';
-import { gradient, TAU, type Ctx } from './paint';
+import { gradient, scaleOf, TAU, type Ctx } from './paint';
 import { SHOWS } from './shows';
+import { BONES, OUTLINE, type Limb } from './bones';
+import { artOf } from './heroes';
 
-/** Lengths of the bones, tower units. Proportions of an adult: legs make half of the height. */
-export const BONES = { thigh: 0.39, shin: 0.39, torso: 0.46, arm: 0.28, forearm: 0.27, neck: 0.05 } as const;
+export { BONES, type Limb };
+
 const PAD = 0.12;
-const OUTLINE = '#150a2c';
 
 /** Where the joint lies in the picture of a limb: middle of the width, `PAD` + radius from the top. */
 export const limbOrigin = (radius: number, length: number): number => (PAD + radius) / (length + 2 * (PAD + radius));
@@ -34,8 +35,7 @@ const LIMBS = {
   arm: { length: BONES.arm, top: 0.09, bottom: 0.075 },
   forearm: { length: BONES.forearm, top: 0.075, bottom: 0.065 },
 } as const;
-export type Limb = keyof typeof LIMBS;
-export const limbRadius = (l: Limb): number => Math.max(LIMBS[l].top, LIMBS[l].bottom);
+export const limbRadius = (l: Limb, skin: Skin = 'night'): number => artOf(skin)?.girth[l] ?? Math.max(LIMBS[l].top, LIMBS[l].bottom);
 
 function boot(c: Ctx, u: number, back: boolean, look: SkinLook): void {
   // The end of the shin, pointing to the right.
@@ -58,8 +58,13 @@ function boot(c: Ctx, u: number, back: boolean, look: SkinLook): void {
 }
 
 /** Origin of the torso is the hip, of the head the neck. In tower units from the left upper corner. */
-export const TORSO = { width: 0.9, height: 1.0, hipX: 0.45, hipY: 0.66 } as const;
-export const HEAD = { width: 1.1, height: 0.95, neckX: 0.58, neckY: 0.7 } as const;
+const TORSO = { width: 0.9, height: 1.0, hipX: 0.45, hipY: 0.66 } as const;
+const HEAD = { width: 1.1, height: 0.95, neckX: 0.58, neckY: 0.7 } as const;
+/** Where the joint lies in the picture of the torso and of the head, shares of its size. */
+export function bodyOrigins(skin: Skin): { torso: readonly [number, number]; head: readonly [number, number] } {
+  const art = artOf(skin), of = (b: { width: number; height: number; x: number; y: number }) => [b.x / b.width, b.y / b.height] as const;
+  return art ? { torso: of(art.torsoBox), head: of(art.headBox) } : { torso: [TORSO.hipX / TORSO.width, TORSO.hipY / TORSO.height], head: [HEAD.neckX / HEAD.width, HEAD.neckY / HEAD.height] };
+}
 
 function torso(c: Ctx, u: number, look: SkinLook): void {
   c.scale(u, u);
@@ -131,7 +136,7 @@ function visor(c: Ctx, x: number, y: number, look: SkinLook): void {
   c.quadraticCurveTo(x - 0.05, y - 0.16, x + 0.04, y - 0.4);
   c.fill();
   c.shadowColor = look.visor[0];
-  c.shadowBlur = 0.12 * c.getTransform().a;
+  c.shadowBlur = 0.12 * scaleOf(c);
   for (const [color, width] of [[look.visor[1], 0.075], [look.visor[2], 0.04]] as const) {
     c.strokeStyle = color;
     c.lineWidth = width;
@@ -147,10 +152,10 @@ export const RIM = 0.2;
 /** Point of a part in the bigger picture of its line. */
 export const rimOrigin = (origin: number, size: number, u: number): number => (origin * size + RIM * u) / (size + 2 * RIM * u);
 /** The shape of a part in one colour, a little bigger and glowing. All lines lie behind all parts, so together they go around the body. */
-function rimmed(d: Drawing, u: number, colour: string): Drawing {
+function rimmed(d: Drawing, u: number, colour: string, crisp = false): Drawing {
   const m = RIM * u;
   return { name: `${d.name}-rim`, width: d.width + 2 * m, height: d.height + 2 * m, draw: (c) => {
-    const shape = document.createElement('canvas'), s = c.getTransform().a;
+    const shape = document.createElement('canvas'), s = scaleOf(c);
     shape.width = Math.ceil(d.width * s);
     shape.height = Math.ceil(d.height * s);
     const q = shape.getContext('2d');
@@ -162,20 +167,20 @@ function rimmed(d: Drawing, u: number, colour: string): Drawing {
     q.fillStyle = colour;
     q.fillRect(0, 0, shape.width, shape.height);
     const stamp = (r: number): void => { for (let i = 0; i < 12; i++) c.drawImage(shape, m + r * u * Math.cos((i / 12) * TAU), m + r * u * Math.sin((i / 12) * TAU), d.width, d.height); };
-    c.shadowColor = colour;
-    c.shadowBlur = 0.13 * u;
-    c.globalAlpha = 0.3;
-    stamp(0.03);
-    c.shadowBlur = 0;
-    c.globalAlpha = 1;
+    if (!crisp) {
+      c.shadowColor = colour;
+      c.shadowBlur = 0.13 * u;
+      c.globalAlpha = 0.3;
+      stamp(0.03);
+      c.shadowBlur = 0;
+      c.globalAlpha = 1;
+    }
     stamp(0.028);
   } };
 }
 
-/** All parts of the climber, drawn facing right. */
-export function heroDrawings(u: number, skin: Skin = 'night', trail: TrailLook = 'ribbon'): Drawing[] {
-  const look = SKIN_LOOKS[skin], [scarfLight, scarfDeep] = TRAIL_STYLES[trail].scarf;
-  const list: Drawing[] = [];
+/** The night climber in one of his clothes. */
+function nightDrawings(list: Drawing[], u: number, look: SkinLook): void {
   for (const limb of Object.keys(LIMBS) as Limb[])
     for (const back of [false, true]) {
       const { length, top, bottom } = LIMBS[limb], r = limbRadius(limb), leg = limb === 'thigh' || limb === 'shin';
@@ -186,8 +191,23 @@ export function heroDrawings(u: number, skin: Skin = 'night', trail: TrailLook =
     }
   list.push({ name: 'torso', width: TORSO.width * u, height: TORSO.height * u, draw: (c) => torso(c, u, look) });
   list.push({ name: 'head', width: HEAD.width * u, height: HEAD.height * u, draw: (c) => head(c, u, look) });
+}
+
+/** All parts of the climber, drawn facing right. */
+export function heroDrawings(u: number, skin: Skin = 'night', trail: TrailLook = 'ribbon'): Drawing[] {
+  const art = artOf(skin), [scarfLight, scarfDeep] = TRAIL_STYLES[trail].scarf;
+  const list: Drawing[] = [];
+  if (art) {
+    const box = (name: string, { width, height, x, y }: typeof art.headBox, draw: (c: Ctx) => void): void => { list.push({ name, width: width * u, height: height * u, draw: (c) => { c.scale(u, u); c.translate(x, y); draw(c); } }); };
+    for (const limb of Object.keys(LIMBS) as Limb[]) for (const back of [false, true]) {
+      const r = PAD + art.girth[limb], long = BONES[limb];
+      box(`${limb}${back ? '-back' : ''}`, { width: 2 * r, height: long + 2 * r, x: r, y: r }, (c) => art.limb(c, limb, back, long));
+    }
+    box('torso', art.torsoBox, art.torso);
+    box('head', art.headBox, art.head);
+  } else nightDrawings(list, u, SKIN_LOOKS[skin as keyof typeof SKIN_LOOKS]);
   const show = SHOWS[skin];
-  if (show) list.push(...list.map((d) => rimmed(d, u, show.rim)));
+  if (show) list.push(...list.map((d) => rimmed(d, u, show.rim, show.crisp)));
   // A piece of the scarf.
   list.push({ name: 'scarf', width: 0.26 * u, height: 0.2 * u, draw: (c) => {
     c.fillStyle = OUTLINE; c.fillRect(0, 0, u, u);

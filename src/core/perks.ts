@@ -1,4 +1,5 @@
 import { WALL_KICK, COMBO, STEP_HZ } from './config';
+import { HERO, HEROES } from './powers';
 
 /**
  * Abilities bought in the game. A run without them follows exactly the rules of `RULES_VERSION`; what a run had is part of it,
@@ -37,7 +38,8 @@ export function packPerks(levels: Readonly<Partial<Record<Perk, number>>>): numb
   PERKS.forEach((p, i) => { sum += Math.max(0, Math.min(PERK_LEVELS, Math.floor(levels[p] ?? 0))) * DIVISOR[i]!; });
   return sum;
 }
-export const isPerks = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= PERKS_MOST;
+/** Levels with or without a character (`powers.ts`). */
+export const isPerks = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0 && (v as number) < HERO * (HEROES.length + 1);
 
 /** Length of the full combo bar, steps. */
 export const comboTicks = (perks: number): number => Math.floor((COMBO.timeS + PERK.combo[perkLevel(perks, 'combo')]!) * STEP_HZ + 0.5);

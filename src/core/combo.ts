@@ -1,5 +1,6 @@
 import { COMBO, POINTS_PER_FLOOR } from './config';
 import { comboTicks } from './perks';
+import { is } from './powers';
 import type { PlayerState } from './simulation';
 
 /** What a run is worth. A combo that is still running counts too. */
@@ -30,17 +31,24 @@ export function finishCombo(p: PlayerState): void {
   p.comboFloors = 0;
   p.comboJumps = 0;
   p.comboTicks = 0;
+  if (is(p, 'golem')) p.power = 0;
 }
 
-/** The bar also runs in the air. */
-export function countDown(p: PlayerState): void {
+/** The bar also runs in the air. Only the clock of the owl loses every second step there. */
+export function countDown(p: PlayerState, tick = 0): void {
+  if (p.floor < 0 && tick % 2 === 1 && is(p, 'owl')) return;
   if (p.comboTicks > 0 && --p.comboTicks === 0) finishCombo(p);
 }
 
 export function landedOn(p: PlayerState, floor: number): void {
   const gained = floor - p.lastFloor;
   p.lastFloor = floor;
-  if (gained < COMBO.minFloors) { finishCombo(p); return; }
+  if (gained < COMBO.minFloors) {
+    // The golem may stumble once in every combo. The bar runs on.
+    if (p.comboFloors > 0 && p.power === 0 && is(p, 'golem')) { p.power = 1; return; }
+    finishCombo(p);
+    return;
+  }
   p.comboFloors += gained;
   p.comboJumps++;
   p.comboTicks = comboTicks(p.perks);

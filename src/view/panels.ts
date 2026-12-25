@@ -79,6 +79,8 @@ export class EndPanel {
     this.zone.hidden = things.length > 1;
     this.share.hidden = !counts || !!run.replay.perks || result.score === 0;
     this.share.textContent = t.shareRun;
+    // Read aloud at once when the screen appears.
+    this.veil.setAttribute('aria-label', [`${this.label.textContent} ${n(result.score)}`, this.record.textContent, `${t.floor} ${n(result.floor)}`, `${t.bestCombo} ${n(result.combo)}`].filter(Boolean).join('. '));
   }
   setTexts(t: Texts): void {
     this.label.textContent = t.score;
@@ -104,6 +106,7 @@ export class RecordsPanel {
   private readonly zone: HTMLElement;
   private readonly runsTitle: HTMLElement;
   private readonly runs: HTMLElement;
+  private readonly moveHint: HTMLElement;
 
   constructor(root: HTMLElement) {
     this.veil = el('div', 'veil sheet records-panel', root);
@@ -114,6 +117,7 @@ export class RecordsPanel {
     this.gallery = el('button', '', list);
     this.runsTitle = el('h3', '', list);
     this.runs = el('div', 'climbs', list);
+    this.moveHint = el('p', 'hint', list);
     const box = el('div', 'pair', list);
     this.exportSave = el('button', '', box);
     this.importSave = el('button', '', box);
@@ -130,6 +134,7 @@ export class RecordsPanel {
     this.runsTitle.textContent = t.bestRuns;
     this.exportSave.textContent = t.exportSave;
     this.importSave.textContent = t.importSave;
+    this.moveHint.textContent = t.moveHint;
     this.back.textContent = t.back;
   }
   fill(save: SaveData, runs: readonly Entry[], t: Texts): void {

@@ -171,6 +171,8 @@ export function neonDrawings(u: number): Drawing[] {
   } })));
 }
 
+/** Thickness of the landing edge with high contrast. */
+const STRONG = 0.22;
 /** The view is clear everywhere except right behind a platform: there the landing edge needs darkness. */
 const SHADE = 0.62;
 
@@ -196,7 +198,7 @@ type Image = Phaser.GameObjects.Image;
 export const PUSH_STEPS = 16;
 
 /** Pictures of one platform: two mirrored halves of everything, and what only moving ones need. */
-export interface PlatformParts { shade: Image; solid: Image[]; marks: Image[]; neon: Image[]; under: Image; wheels: Image[]; rail: Image; stops: Image[] }
+export interface PlatformParts { shade: Image; solid: Image[]; marks: Image[]; neon: Image[]; under: Image; wheels: Image[]; rail: Image; stops: Image[]; /** Only with high contrast: a dark frame, a white line, a post at each end. */ strong: Image[] }
 
 /** One platform on the screen. */
 export class PlatformView {
@@ -209,7 +211,7 @@ export class PlatformView {
   private readonly all: Image[];
 
   constructor(private readonly parts: PlatformParts, private readonly u: number) {
-    this.all = [parts.shade, ...parts.solid, ...parts.marks, ...parts.neon, parts.under, ...parts.wheels, parts.rail, ...parts.stops];
+    this.all = [parts.shade, ...parts.solid, ...parts.marks, ...parts.neon, parts.under, ...parts.wheels, parts.rail, ...parts.stops, ...parts.strong];
   }
 
   hide(): void { for (const i of this.all) i.setVisible(false); }
@@ -255,6 +257,16 @@ export class PlatformView {
     pair(solid, true);
     shade.setVisible(true).setPosition(middle, y + 0.3 * u).setDisplaySize((this.wide + 2.2) * u, 2.5 * u).setAlpha(SHADE);
     pair(marks, special);
+    const { strong } = this.parts;
+    if (strong.length) {
+      const w = this.wide * u, h = STRONG * u, black = 0.07 * u;
+      strong[0]!.setPosition(middle - w / 2 - black, y - black).setDisplaySize(w + 2 * black, h + 2 * black);
+      strong[1]!.setPosition(middle - w / 2, y).setDisplaySize(w, h);
+      // The posts tell where it ends without looking at colours.
+      for (const [i, x] of [[2, middle - w / 2], [3, middle + w / 2 - h]] as const) strong[i]!.setPosition(x, y).setDisplaySize(h, 0.55 * u);
+      for (const s of strong) s.setVisible(true).setAlpha(1);
+      shade.setAlpha(1);
+    }
     if (this.kind === Kind.Spring) {
       // The coils jump down and swing back. The edge itself stays where it is.
       const k = push / PUSH_STEPS, stretch = k < 1 ? 1 + 0.55 * Math.sin(k * Math.PI) * (1 - k * 0.4) : 1;
@@ -282,7 +294,8 @@ export class PlatformView {
   }
   /** It is gone: `k` is how far the halves have fallen, `back` how near it is to coming back. Only a faint trace stays. */
   broken(k: number, back: number): void {
-    const { shade, solid, marks, under } = this.parts, { u } = this;
+    const { shade, solid, marks, under, strong } = this.parts, { u } = this;
+    for (const s of strong) s.setVisible(false);
     under.setVisible(false);
     shade.setVisible(false);
     for (const [i, side] of [[0, -1], [1, 1]] as const) {

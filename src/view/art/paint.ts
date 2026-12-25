@@ -1,6 +1,8 @@
 export type Ctx = CanvasRenderingContext2D;
 
 export const TAU = Math.PI * 2;
+/** Pixels in one unit, also when the drawing is turned. */
+export const scaleOf = (c: Ctx): number => { const { a, b } = c.getTransform(); return Math.sqrt(a * a + b * b); };
 
 /** `#rrggbb` from a number. */
 export const css = (color: number): string => `#${color.toString(16).padStart(6, '0')}`;
