@@ -6,7 +6,7 @@ import { exportBackup, importBackup } from '../meta/backup';
 import { climbPlan, planAgain, trainingPlan, type Plan } from '../meta/plans';
 import { findSave, leaveSave } from '../meta/handover';
 import { bestOf, hasSave, loadSave, writeSave, type SaveData } from '../meta/save';
-import { packedPerks } from '../meta/shop';
+import { nextTrial, packedPerks, trialSave, type Trial } from '../meta/shop';
 import { Tips } from '../meta/tips';
 import { LocalLeaderboard } from '../services/leaderboard';
 import { LocalMatchService } from '../services/match';
@@ -29,7 +29,7 @@ import { Session, type Phase } from './session';
 import { Ui } from './ui';
 import { goOffline, Updates } from './updates';
 
-const VERSION = 'v0.6.0 · Etap 6';
+const VERSION = 'v0.6.1 · Etap 6';
 const KEEP_RUN_MS = 5000;
 /** Longer than this, a frame is visibly late. */
 const LATE_MS = 25;
@@ -69,6 +69,9 @@ export class App implements Host {
   private readonly host: HTMLElement;
   private readonly root: HTMLElement;
   private save: SaveData;
+  /** Everything unlocked for a test: a copy that is never written. Its climbs count for nothing. */
+  private trial: Trial = 'off';
+  private trialCopy: SaveData | null = null;
   /** Nobody has played in this storage yet. */
   private readonly blank = !hasSave(store);
   /** Started from the home screen. */
@@ -122,7 +125,8 @@ export class App implements Host {
 
   /** Read it, change it only through the menus. */
   get saved(): SaveData { return this.save; }
-  get dress(): { skin: SaveData['skin']; trail: SaveData['trail'] } { return this.save; }
+  get dress(): { skin: SaveData['skin']; trail: SaveData['trail'] } { return this.closet; }
+  get closet(): SaveData { return this.trialCopy ?? this.save; }
   get byTouch(): boolean { return this.coarse.matches; }
   get texts(): Texts { return this.save.lang === 'pl' ? pl : en; }
   get look(): Look {
@@ -262,10 +266,11 @@ export class App implements Host {
     this.input.onTouch = () => this.frameLog.mark('touch');
     session.onChange = () => this.refresh();
 
-    ui.start.addEventListener('click', () => this.play(climbPlan(packedPerks(this.save))));
+    ui.start.addEventListener('click', () => this.play(this.trialCopy ? trainingPlan(0, packedPerks(this.trialCopy)) : climbPlan(packedPerks(this.save))));
+    ui.devUnlock.addEventListener('click', () => { this.setTrial(nextTrial(this.trial)); ui.devUnlock.blur(); });
     ui.devStart.addEventListener('click', () => {
       const floor = Math.floor(Number(window.prompt(this.texts.devPrompt, '50') || NaN));
-      if (floor >= 0) this.play(trainingPlan(Math.min(TOP_FLOOR, floor)));
+      if (floor >= 0) this.play(trainingPlan(Math.min(TOP_FLOOR, floor), this.trialCopy ? packedPerks(this.trialCopy) : 0));
     });
     ui.end.again.addEventListener('click', () => this.playAgain());
     ui.end.toMenu.addEventListener('click', () => { if (performance.now() - this.endedAt > END_GUARD_MS) this.leaveRun(); });
@@ -297,7 +302,7 @@ export class App implements Host {
       this.save.leftHanded = !this.save.leftHanded;
       this.applyControls();
     });
-    const toggleDiag = () => { diag.toggle(); ui.devStart.hidden = ui.diag.hidden; };
+    const toggleDiag = () => { diag.toggle(); ui.devStart.hidden = ui.devUnlock.hidden = ui.diag.hidden; if (ui.diag.hidden && this.trial !== 'off') this.setTrial('off'); };
     let taps = 0, lastTap = 0;
     ui.version.addEventListener('click', () => {
       const now = performance.now();
@@ -328,6 +333,17 @@ export class App implements Host {
     this.refresh();
   }
 
+  private setTrial(trial: Trial): void {
+    const worn = this.trialCopy;
+    this.trial = trial;
+    this.trialCopy = trial === 'off' ? null : trialSave(this.save, trial);
+    // From one test to the next the clothes stay on.
+    if (this.trialCopy && worn) { this.trialCopy.skin = worn.skin; this.trialCopy.trail = worn.trail; }
+    this.ui.devUnlock.textContent = this.texts.devUnlock[trial];
+    this.redress();
+    this.refresh();
+  }
+
   private wireRecords(): void {
     const { recordsPanel: panel, records } = this.ui;
     this.ui.move.addEventListener('click', () => records.click());
@@ -354,6 +370,7 @@ export class App implements Host {
     const save = await importBackup(text, this.save, this.board);
     if (!save) return false;
     this.save = save;
+    this.setTrial('off');
     this.applySettings();
     this.applyControls();
     this.applyLanguage();
@@ -448,6 +465,7 @@ export class App implements Host {
   private applyLanguage(): void {
     document.documentElement.lang = this.save.lang;
     this.ui.setTexts(this.texts, VERSION);
+    this.ui.devUnlock.textContent = this.texts.devUnlock[this.trial];
     this.applySettings();
     this.showControls();
     this.extras?.refresh();

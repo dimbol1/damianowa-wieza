@@ -262,3 +262,5 @@
 - Okna przejmują fokus i oddają go po zamknięciu, a to, co pod nimi, jest niedostępne (`view/dialogs.ts`).
 
 **Płynność:** pomiar Damiana (69 i 92 spóźnione na 1000) przy 358 klatkach ma niepewność ok. 16, więc nie dowodzi winy gry. Kodu klatki nie zmieniono. Wiersz panelu jest krótszy.
+
+**Odblokowanie do testów (v0.6.1):** działa na kopii zapisu, której gra nigdy nie zapisuje (`trialSave` w `shop.ts`), a wspinaczki są w trybie `training`. Rekordy, Iskry, misje i posiadane rzeczy zostają bez zmian. Zamknięcie panelu kończy test. Drugi stan, „same postacie”, pozwala ocenić postać bez kupionych umiejętności.

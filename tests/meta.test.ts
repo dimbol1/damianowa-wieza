@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { packPerks } from '../src/core/perks';
+import { packPerks, PERKS_MOST } from '../src/core/perks';
 import { HEROES, heroOf, withHero } from '../src/core/powers';
 import { createSim, stepSim } from '../src/core/simulation';
 import { ACHIEVEMENTS, reached } from '../src/meta/achievements';
@@ -11,7 +11,7 @@ import { TRAILS } from '../src/meta/looks';
 import { climbPlan, dailyPlan, duelPlan, ghostFor, isPlan, planAgain, trainingPlan } from '../src/meta/plans';
 import { runSparks, settleRun } from '../src/meta/progress';
 import { freshSave, loadSave, OLD_KEY, parseSave, writeSave } from '../src/meta/save';
-import { buy, canBuy, hasAbilities, HERO_TERMS, packedPerks, sparks, TERMS, TRAIL_TERMS } from '../src/meta/shop';
+import { buy, canBuy, hasAbilities, HERO_TERMS, nextTrial, trialSave, packedPerks, sparks, TERMS, termsOf, TRAIL_TERMS } from '../src/meta/shop';
 import { RunStats } from '../src/meta/stats';
 import { ENOUGH, Tips } from '../src/meta/tips';
 import { LocalLeaderboard } from '../src/services/leaderboard';
@@ -162,6 +162,22 @@ describe('shop', () => {
     expect(packedPerks(save)).toBe(packPerks({ jump: 2 }));
     expect(parseSave(JSON.stringify(save), 'pl')).toEqual(save);
   });
+  it('a test with everything unlocked leaves the real save as it was', () => {
+    const save = freshSave('pl');
+    save.gathered = 700;
+    save.records = result(130, 40);
+    expect(buy(save, { kind: 'skin', id: 'fox' })).toBe('ok');
+    const before = JSON.stringify(save), all = trialSave(save, 'all'), heroes = trialSave(save, 'heroes');
+    for (const t of [all, heroes]) {
+      expect(sparks(t)).toBe(sparks(save));
+      for (const id of HEROES) { expect(termsOf(t, { kind: 'skin', id })).toBeNull(); t.skin = id; expect(heroOf(packedPerks(t))).toBe(id); }
+    }
+    expect(packedPerks(all)).toBe(withHero(PERKS_MOST, 'dragon'));
+    expect(packedPerks(heroes)).toBe(withHero(0, 'dragon'));
+    buy(heroes, { kind: 'perk', id: 'combo' });
+    expect(JSON.stringify(save)).toBe(before);
+    expect([nextTrial('off'), nextTrial('all'), nextTrial('heroes')]).toEqual(['all', 'heroes', 'off']);
+  });
   it('what was bought before the prices went up keeps its price, also after new purchases and a backup', async () => {
     const old = { ...JSON.parse(V1), version: 2, boosted: { score: 384325, floor: 963, combo: 569 }, total: 9e6, gathered: 3000, skins: ['astro'], trails: ['helix', 'stars'], trail: 'helix', perks: { combo: 3, jump: 1 }, boost: true };
     const save = parseSave(JSON.stringify(old), 'pl'), free = parseSave(JSON.stringify({ ...old, skins: [], trails: [], perks: {} }), 'pl');
@@ -284,7 +300,7 @@ describe('challenge of the day', () => {
     expect(dailyPlan(0).perks + duelPlan({ seed: 1, target: 2 }).perks).toBe(0);
     expect(planAgain(climbPlan(0), save, 0).perks).toBeGreaterThan(0);
     expect(planAgain(dailyPlan(0), save, 0).perks).toBe(0);
-    expect([climbPlan(3), trainingPlan(50), dailyPlan(1e12), duelPlan({ seed: 4, target: 0 })].every(isPlan)).toBe(true);
+    expect([climbPlan(3), trainingPlan(50), trainingPlan(0, 4099), dailyPlan(1e12), duelPlan({ seed: 4, target: 0 })].every(isPlan)).toBe(true);
     expect([null, {}, { ...dailyPlan(0), perks: 4 }, { ...climbPlan(0), startFloor: 200 }, { ...climbPlan(0), seed: 'x' }].some(isPlan)).toBe(false);
   });
 });

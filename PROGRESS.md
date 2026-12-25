@@ -1,6 +1,6 @@
 # Stan prac
 
-**Etapy 0-5** zatwierdzone (v0.5.1, 25.12.2026). **Etap 6 (v0.6.0) zrobiony, czeka na akceptację Damiana.** Potem Etap 7, w nowej rozmowie z plikiem `PROMPT_Etap_7.md`.
+**Etapy 0-5** zatwierdzone (v0.5.1, 25.12.2026). **Etap 6 (v0.6.1) zrobiony, czeka na akceptację Damiana.** Potem Etap 7, w nowej rozmowie z plikiem `PROMPT_Etap_7.md`.
 
 Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` na `main`). Rekordy Damiana: 654 piętra, combo 632, z umiejętnościami 963 piętra.
 
@@ -8,6 +8,7 @@ Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` n
 - **4 postacie** malowane, nie neonowe, każda z 3 własnymi umiejętnościami: Papierowy Żuraw 1500 ✦, Omszały Golem 3500, Zegarowa Sowa 7500, Smok Wawelski 15 000. Wymogi: strefa, combo, suma punktów (`HERO_TERMS` w `shop.ts`).
 - **Offline:** cała gra w pamięci telefonu, nowa wersja wchodzi tylko w menu. Kopia zapisu przechodzi z Safari do gry z ekranu początkowego, jeśli iOS udostępnia magazyn plików.
 - **Ikona** z szyldu z iglicą, osobna maskowana. **Dostępność:** wysoki kontrast, klawiatura, czytnik ekranu.
+- v0.6.1: przy otwartym panelu diagnostycznym (5 dotknięć numeru wersji) przycisk „Odblokuj wszystko (test)”: wszystko albo same postacie, na kopii zapisu, wyniki się nie liczą.
 - Krótszy wiersz `own ms` w panelu. Kodu klatki nie zmieniono: pomiar z iPhone'a nie wskazał winy gry.
 
 ## Pomiary v0.6.0 (Chrome z user agentem iPhone'a, nie telefon)

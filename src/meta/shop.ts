@@ -1,5 +1,5 @@
 import { ZONES } from '../core/config';
-import { packPerks, PERKS, type Perk } from '../core/perks';
+import { packPerks, PERK_LEVELS, PERKS, type Perk } from '../core/perks';
 import { withHero, type HeroId } from '../core/powers';
 import { reached } from './achievements';
 import { isHero, SKINS, TRAILS, type Skin, type TrailLook } from './looks';
@@ -73,3 +73,16 @@ export const perkCount = (save: SaveData): number => PERKS.filter((p) => (save.p
 export const hasAbilities = (save: SaveData): boolean => perkCount(save) > 0 || isHero(save.skin);
 /** Abilities for the next usual climb: the bought ones together with those of the character. */
 export const packedPerks = (save: SaveData): number => (save.boost ? withHero(packPerks(save.perks), isHero(save.skin) ? save.skin : null) : 0);
+
+/** For testing, from the diagnostics: `all`: everything is owned, `heroes`: every look, but no bought abilities, to feel a character alone. */
+export type Trial = 'off' | 'all' | 'heroes';
+export const nextTrial = (t: Trial): Trial => (t === 'off' ? 'all' : t === 'all' ? 'heroes' : 'off');
+/** A copy of the save to try things on. It is never written, so the real one keeps its things, sparks and records. */
+export function trialSave(save: SaveData, trial: Exclude<Trial, 'off'>): SaveData {
+  const copy: SaveData = { ...save, skins: SKINS.slice(1), trails: TRAILS.slice(1), perks: {}, early: { trails: [], perks: {} }, boost: true };
+  if (trial === 'all') for (const p of PERKS) copy.perks[p] = PERK_LEVELS;
+  // The purse shows what the player really has.
+  copy.gathered = 1e6;
+  copy.gathered += sparks(save) - sparks(copy);
+  return copy;
+}

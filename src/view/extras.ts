@@ -11,6 +11,8 @@ import type { Ui } from './ui';
 /** What the extras need from the game around them. */
 export interface Host {
   readonly saved: SaveData;
+  /** What is owned and worn: the save, or a copy of it while everything is unlocked for a test. */
+  readonly closet: SaveData;
   readonly texts: Texts;
   write(): void;
   play(plan: Plan): void;
@@ -29,20 +31,20 @@ export class Extras {
   constructor(private readonly ui: Ui, private readonly host: Host) {
     const { missionsPanel, shopPanel, duelPanel } = ui;
     ui.missions.addEventListener('click', () => missionsPanel.open(host.saved, host.texts));
-    ui.shop.addEventListener('click', () => shopPanel.open(host.saved, host.texts));
+    ui.shop.addEventListener('click', () => shopPanel.open(host.closet, host.texts));
     ui.daily.addEventListener('click', () => host.play(dailyPlan(Date.now())));
     ui.boost.addEventListener('click', () => { this.toggleBoost(); ui.boost.blur(); });
     shopPanel.onBoost = () => this.toggleBoost();
     shopPanel.onBuy = (item) => {
-      if (buy(host.saved, item) !== 'ok') return;
+      if (buy(host.closet, item) !== 'ok') return;
       host.write();
       host.chime();
       if (item.kind !== 'perk') host.redress();
       this.refresh();
     };
     shopPanel.onWear = (item) => {
-      if (item.kind === 'skin') host.saved.skin = item.id;
-      if (item.kind === 'trail') host.saved.trail = item.id;
+      if (item.kind === 'skin') host.closet.skin = item.id;
+      if (item.kind === 'trail') host.closet.trail = item.id;
       host.write();
       host.redress();
       this.refresh();
@@ -84,24 +86,24 @@ export class Extras {
   }
 
   private toggleBoost(): void {
-    this.host.saved.boost = !this.host.saved.boost;
+    this.host.closet.boost = !this.host.closet.boost;
     this.host.write();
     this.refresh();
   }
 
   /** Everything in the menu that follows from the save. Never called during a climb. */
   refresh(): void {
-    const { ui, host: { saved, texts: t } } = this, now = Date.now(), left = Math.ceil((nextDayAt(now) - now) / 60000);
+    const { ui, host: { saved, closet, texts: t } } = this, now = Date.now(), left = Math.ceil((nextDayAt(now) - now) / 60000);
     ui.purse.textContent = `✦ ${count(sparks(saved))}`;
     ui.purse.setAttribute('aria-label', `${t.sparks}: ${count(sparks(saved))}`);
-    ui.boost.hidden = !hasAbilities(saved);
-    ui.boost.textContent = saved.boost ? t.boostOn : t.boostOff;
-    ui.boost.setAttribute('aria-checked', String(saved.boost));
+    ui.boost.hidden = !hasAbilities(closet);
+    ui.boost.textContent = closet.boost ? t.boostOn : t.boostOff;
+    ui.boost.setAttribute('aria-checked', String(closet.boost));
     const best = saved.daily?.day === dayOf(now) ? saved.daily.best.score : 0;
     const next = t.dailyNext.replace('$', left >= 60 ? t.hours.replace('$', String(Math.floor(left / 60))) : t.minutes.replace('$', String(left)));
     ui.dailyName.textContent = t.daily;
     ui.dailyNote.textContent = `${best ? t.dailyBest.replace('$', count(best)) : t.dailyNew} · ${next}`;
-    if (!ui.shopPanel.veil.hidden) ui.shopPanel.fill(saved, t);
+    if (!ui.shopPanel.veil.hidden) ui.shopPanel.fill(closet, t);
     if (!ui.missionsPanel.veil.hidden) ui.missionsPanel.fill(saved, t);
   }
 }

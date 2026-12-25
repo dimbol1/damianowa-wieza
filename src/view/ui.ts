@@ -29,6 +29,7 @@ export class Ui {
   readonly move: HTMLButtonElement;
   /** Visible only together with the diagnostics. */
   readonly devStart: HTMLButtonElement;
+  readonly devUnlock: HTMLButtonElement;
   readonly gallery: HTMLButtonElement;
   readonly galleryPanel: GalleryPanel;
   readonly end: EndPanel;
@@ -66,6 +67,7 @@ export class Ui {
     this.purse = el('div', 'purse', this.menu);
     this.purse.setAttribute('role', 'img');
     this.devStart = el('button', 'dev', this.menu);
+    this.devUnlock = el('button', 'dev unlock', this.menu);
     // From the most important one downwards: start, the challenge of the day, then one row for the rest.
     const stack = el('div', 'stack', this.menu);
     this.boost = el('button', 'boost', this.menu);
@@ -115,7 +117,7 @@ export class Ui {
     this.rotateVeil = el('div', 'veil', root);
     this.rotateTitle = el('h2', '', this.rotateVeil);
     this.rotateBody = el('p', '', this.rotateVeil);
-    for (const n of [this.devStart, this.hud, this.count, this.pauseVeil, this.errorVeil, this.rotateVeil, this.diag]) n.hidden = true;
+    for (const n of [this.devStart, this.devUnlock, this.hud, this.count, this.pauseVeil, this.errorVeil, this.rotateVeil, this.diag]) n.hidden = true;
     this.panels = [this.pauseVeil, this.end.veil, this.missionsPanel.veil, this.shopPanel.veil, this.recordsPanel.veil, this.settingsPanel.veil, this.galleryPanel.veil, this.duelPanel.veil, this.errorVeil, this.rotateVeil];
     new Dialogs(this.panels, [this.menu, this.hud], onPanels);
     this.reload.addEventListener('click', () => location.reload());

@@ -12,7 +12,7 @@ export interface Plan { mode: Mode; startFloor: number; /** null: a new tower. *
 
 const plan = (mode: Mode, more: Partial<Plan> = {}): Plan => ({ mode, startFloor: 0, seed: null, perks: 0, day: 0, target: 0, ...more });
 export const climbPlan = (perks: number): Plan => plan('climb', { perks });
-export const trainingPlan = (startFloor: number): Plan => plan('training', { startFloor });
+export const trainingPlan = (startFloor: number, perks = 0): Plan => plan('training', { startFloor, perks });
 /** Everybody has the same chances here, so there are no abilities. The same in a duel. */
 export const dailyPlan = (now: number): Plan => plan('daily', { day: dayOf(now), seed: daySeed(dayOf(now)) });
 export const duelPlan = ({ seed, target }: Challenge): Plan => plan('duel', { seed, target });
@@ -34,5 +34,5 @@ const MODES: readonly unknown[] = ['climb', 'training', 'daily', 'duel'];
 export function isPlan(v: unknown): v is Plan {
   const p = v as Partial<Plan> | null;
   return !!p && MODES.includes(p.mode) && isPerks(p.perks) && [p.startFloor, p.day, p.target].every((n) => Number.isSafeInteger(n) && n! >= 0)
-    && (p.seed === null || Number.isSafeInteger(p.seed)) && (p.mode === 'climb' || p.perks === 0) && (p.mode === 'training' || p.startFloor === 0);
+    && (p.seed === null || Number.isSafeInteger(p.seed)) && (p.mode === 'climb' || p.mode === 'training' || p.perks === 0) && (p.mode === 'training' || p.startFloor === 0);
 }

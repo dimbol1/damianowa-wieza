@@ -44,6 +44,7 @@ export const pl = {
   zoneNews: ['Tu zaczyna się wieża.', 'Całe miasto pod nogami.', 'Nowość: platformy, które jeżdżą i które się kruszą.', 'Nowość: sprężyny. Skok z nich niesie dużo wyżej.', 'Nowość: lód. Trudniej na nim wyhamować.', 'Długie serie ruchomych pięter.', 'Wszystko naraz, a lód i sprężyny też jeżdżą.', 'Co 100 pięter wieża układa się inaczej.'],
   previousZone: 'Poprzednia strefa',
   nextZone: 'Następna strefa',
+  devUnlock: { off: 'Odblokuj wszystko (test)', all: 'Test: wszystko', heroes: 'Test: same postacie' },
   devStart: 'Start od piętra…',
   devPrompt: 'Od którego piętra zacząć? Wynik się nie zapisze.',
   settings: 'Ustawienia',
