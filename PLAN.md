@@ -61,8 +61,16 @@ Wnioski:
 - `Track.ts` rysuje szkło wszystkich stref na starcie. Dwie nowe to więcej pamięci, więc trzymać tylko obecną i następną strefę, jeśli pomiar zbliży się do 100 MB.
 - Podnieść `RULES_VERSION` do 13. Rekordy, Iskry i zakupy zostają.
 
+### Uwagi Damiana po v0.7.1 (26.12.2026, iPhone 16 Pro)
+Robi się je na początku 8A jako osobną wersję 0.7.2, bez zmiany zasad, żeby grzanie dało się porównać.
+- **Dźwięk w trybie cichym:** przełącznik w ustawieniach.
+- **Grzanie:** po ok. 10 minutach telefon wyraźnie ciepły, bateria z 80% na 76%. Panel: 118 klatek/s, 1,8 ms pracy gry na klatkę, jakość wysoka, bez spadku płynności.
+- **Pusty pas na dole w grze z ikony:** obraz ma 812 z 874 punktów wysokości.
+- **Panel diagnostyczny** zasłania „Wróć do menu” na ekranie końca gry.
+- Nowe rekordy: 1180 pięter i combo 988 z umiejętnościami, wynik 1 004 022. Próg 1500 jest więc bliżej, niż zakładał pomiar.
+
 ### Podział pracy
-1. **8A:** zasady, układy, trudność, bot, testy. Strefy mają tymczasowy wygląd.
+1. **8A:** najpierw v0.7.2 z uwagami powyżej, potem zasady, układy, trudność, bot, testy. Strefy mają tymczasowy wygląd.
 2. **8B:** wygląd, muzyka, bramy, pomiary długiej gry.
 
 Dwie krótkie rozmowy zamiast jednej długiej, bo każda kolejna odpowiedź w długiej rozmowie kosztuje więcej.
