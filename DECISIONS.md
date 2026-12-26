@@ -319,3 +319,12 @@
 - Klatki z limitem 60 liczą się do automatu jakości (inaczej niż przy oszczędzaniu baterii), a każde przełączenie zeruje pomiar.
 - `playback` zatrzymuje muzykę z innych aplikacji, więc gra prosi o niego tylko wtedy, gdy sama ma włączoną muzykę lub efekty.
 - `position: fixed` zostaje: większa wysokość `html` ma wydłużyć samą stronę. Zmiany paska stanu nie ruszam bez zgody Damiana, bo wymaga ponownego dodania ikony i eksportu zapisu.
+
+## v0.8.0: Glitch i Infinity (zasady 13)
+- **CTRL+Z tylko w co czwartej fali** (10 na strefę), między nimi dopalenia wcześniejszych stref. W każdej fali przeciętny bot dochodził z 1500 do 2500 w 89% gier (na starych zasadach 14%), teraz w 16%.
+- CTRL+Z to osobne pole `undo`, więc nie znika, gdy gracz weźmie inne dopalenie. Działa po cofnięciu sowy, a przed liną. Suma kontrolna liczy je dopiero po użyciu, więc wzorce z v0.6.6 nadal pasują.
+- **Bug:** platforma (`shift`) zostaje w nowym miejscu, aż zniknie pod widokiem, więc nikt nie widzi powrotu. Skacze 2-4 j., tylko tam, gdzie sąsiednie platformy są nadal w zasięgu. Nigdy platforma krucha, ruchoma ani z dopaleniem.
+- **Supernova** liczy podwójnie tylko skoki, które przedłużają combo. Przeciętny bot od 2500: mediana combo 93 → 140, premia za combo ok. 2 razy większa. Zostaje, bo dotyczy tylko Infinity.
+- **Eclipse** niczego nie zmienia w zasadach. Postać i dopalenia zostają widoczne, przyciemnienie wchodzi 0,4 s, więc to nie jest błysk.
+- Zwężenie zawsze o całe jednostki: środek platformy i odstępy zostają bez zmian.
+- Wieża na ekranie startowym ma niższe piętra (0,176 zamiast 0,197), żeby zmieściło się 10 stref.

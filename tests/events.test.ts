@@ -116,7 +116,7 @@ describe('places of boosts and hazards', () => {
       for (const zone of ZONES.slice(1)) {
         for (let f = zone; f < zone + HAZARD.quietFloors; f++) expect(bad(platformAt(seed, f))).toBe(false);
         // A bug needs a platform with room to jump, so it may have to wait a little.
-        expect(Array.from({ length: zone === 1500 ? 25 : 4 }, (_, i) => platformAt(seed, zone + HAZARD.quietFloors + i)).some(bad)).toBe(true);
+        expect(Array.from({ length: zone === 1500 ? 50 : 4 }, (_, i) => platformAt(seed, zone + HAZARD.quietFloors + i)).some(bad)).toBe(true);
       }
       expect(platformAt(seed, 127).hazard).toBe(Hazard.Gust);
       const target = platformAt(seed, 209);

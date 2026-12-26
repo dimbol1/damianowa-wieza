@@ -4,6 +4,15 @@
 
 Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` na `main`). Rekordy Damiana: 654 piętra, combo 632, z umiejętnościami 1180 pięter i combo 988.
 
+## Gotowe na gałęzi `etap-8a-zasady`, niepublikowane: v0.8.0 (zasady 13)
+**Scalić z `main` dopiero, gdy Damian potwierdzi v0.7.2.**
+- **Glitch (1500):** cztery platformy powtórzone trzy razy, CTRL+Z, Bug. **Infinity (2500):** układ co 100 pięter, Supernova, Eclipse. Wygląd i muzyka tymczasowe, z gotowych rysunków.
+- **Trudność od 1500** (`DEEP`): przewijanie bez sufitu, platformy coraz węższe, najmniej 2 j.
+- Piętra 0-1499 takie jak w v0.7.1 (`tests/oldTower.ts`: suma z 60 wież i prędkości przewijania). Zapis z v0.7.1 wczytuje się cały, stary link mówi, że pochodzi z innej wersji.
+- **Bot, 300 ziaren.** Prawie bezbłędny (0, 1, 5), Smok i wszystko: 18,4-23,3 min, mediana 22,1 min i 7401 pięter. Przeciętny (2, 4, 4), Smok i wszystko: 1500 w 47 grach, 2500 w 2; poniżej 1500 wszystkie wyniki co do kroku jak w v0.7.1. Najdłuższa gra ok. 26 min (sowa), daleko od `MAX_TICKS`.
+- **Sowa jest najmocniejsza** u przeciętnego bota: 230 z 300 gier dochodzi do 1500, 176 do 2500 (Smok 47 i 2). Tak było już wcześniej, bo cofanie co 150 pięter nie ma limitu. Do decyzji Damiana, zanim powstanie ranking.
+- Do 8B: w czasie Eclipse pasek pod linią upadku nie ciemnieje.
+
 ## Nowe w v0.7.2 (zasady bez zmian, 12)
 - **Dźwięk w trybie cichym:** przełącznik, domyślnie wyłączony, tylko w Safari (`audio/audioSession.ts`).
 - **120 klatek:** osobny przełącznik, niezależny od jakości obrazu, domyślnie włączony. Oszczędzanie baterii nadal daje 60 klatek i najwyżej średnią jakość.
@@ -40,7 +49,7 @@ Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` n
 - Gra z ikony na iPhonie ma pusty pas 62 punktów na dole (błąd iOS przy `black-translucent`), poprawka w v0.7.2 czeka na sprawdzenie.
 
 ## Mapa
-- `src/core/`: `config.ts` strojenie, `perks.ts` umiejętności, `powers.ts` postacie, `tower.ts` generator, `rhythm.ts` układy stref 1-7, `events.ts` dopalenia i zagrożenia, `elements.ts`, `movement.ts`, `combo.ts`, `simulation.ts`
+- `src/core/`: `config.ts` strojenie, `perks.ts` umiejętności, `powers.ts` postacie, `tower.ts` generator, `rhythm.ts` układy stref 1-7 i 9, `events.ts` dopalenia i zagrożenia, `elements.ts`, `movement.ts`, `combo.ts`, `simulation.ts`
 - `src/meta/`: `save.ts`, `backup.ts`, `missions.ts`, `achievements.ts`, `shop.ts` ceny i wymogi, `progress.ts` rozliczenie gry, `plans.ts` rodzaje gier, `day.ts`, `link.ts`, `tips.ts`, `stats.ts`, `handover.ts` zapis dla gry z ekranu początkowego, `blackBox.ts` jak skończyła się strona, `aim.ts` linijka o celu, `bench.ts` konsola i test po przeładowaniu
 - `src/view/`: `app.ts`, `extras.ts` (misje, sklep, wyzwania), `…Panel.ts` okna menu, `runKeeper.ts`, `frameLog.ts`, `pace.ts` ile klatek rysować, `quality.ts`, `updates.ts` nowe wersje, `dialogs.ts` fokus okien
 - `src/view/scenes/`: GameScene, Scenery, Track, Hints, Numbers, EventView (dopalenia i zagrożenia), StartScene, ZoneShow (galeria), ZoneGate. `src/view/hero/`: Hero, Spark, Ghost, Trail, `showModel.ts` (same liczby) i SkinShow
