@@ -12,6 +12,10 @@ export type Cause = (typeof CAUSES)[number];
 const REACH = 3;
 /** Longer than this a frame came later than the eye expects. */
 const LATE_MS = EDGES[1];
+/** A long evening is told in parts of five minutes of climbing: a phone that gets hot slows down from part to part. */
+const PART_MS = 5 * 60 * 1000;
+/** The first part and the last ones: more would not fit into one line of a phone. */
+const LAST_PARTS = 3;
 
 /**
  * Measures how even the frames of a run are, and what happened just before the late ones. Our own work takes 2 ms of 16,
@@ -32,6 +36,9 @@ export class FrameLog {
   private readonly work = WORK_NAMES.map(() => ({ frames: 0, late: 0 }));
   /** Usual frames that did not move the game by exactly one step: these would be our own stutter. */
   private uneven = 0;
+
+  /** All climbs since the page was opened. The last part is still running. */
+  private readonly parts = [{ ms: 0, frames: 0, late: 0, own: 0 }];
 
   reset(): void {
     this.groups.fill(0);
@@ -54,10 +61,26 @@ export class FrameLog {
     else this.last = group;
     const late = ms > LATE_MS;
     if (late) this.late++;
+    let part = this.parts[this.parts.length - 1]!;
+    if (part.ms >= PART_MS) {
+      part = { ms: 0, frames: 0, late: 0, own: 0 };
+      this.parts.push(part);
+      // The first one stays, it is what the others are compared with.
+      if (this.parts.length > LAST_PARTS + 1) this.parts.splice(1, 1);
+    }
+    part.ms += ms;
+    part.frames++;
+    part.own += own;
+    if (late) part.late++;
     const w = this.work[own < WORK[0] ? 0 : own < WORK[1] ? 1 : 2]!;
     w.frames++;
     if (late) w.late++;
     for (const n of this.near) if (this.frames - n.at <= REACH) { n.frames++; if (late) n.late++; }
+  }
+
+  /** Frames a second / late ones of 1000 / our own work in ms, for every five minutes of climbing. */
+  long(): string {
+    return `5min fps/late/own ${this.parts.map(({ ms, frames, late, own }) => (frames ? `${Math.round((frames * 1000) / ms)}/${Math.round((late * 1000) / frames)}/${(own / frames).toFixed(1)}` : '-')).join(' ')}`;
   }
 
   /** Late frames per 1000 after every cause, next to the usual share: a much higher number points at the cause. */

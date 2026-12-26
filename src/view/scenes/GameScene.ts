@@ -174,11 +174,10 @@ export class GameScene extends BaseScene {
     const { phase } = this.app.session, { music } = this.app.audio, { song } = ZONE_SPECS[this.look.zone]!;
     // While the game waits, the street and the climber still live.
     if (phase === 'countdown' || phase === 'over') {
-      this.scenery.step(0);
-      this.hero.step(this.player, this.sim.seed, 0);
+      for (let i = this.app.idleSteps; i > 0; i--) { this.scenery.step(0); this.hero.step(this.player, this.sim.seed, 0); }
     }
     // The rules end at the lower edge. The picture lets the climber fall on.
-    if (phase === 'over') this.drop += (this.dropV += 0.6) / 60;
+    if (phase === 'over') for (let i = this.app.idleSteps; i > 0; i--) this.drop += (this.dropV += 0.6) / 60;
     if (phase !== 'running') music.play(song, QUIET);
     for (let i = this.app.stepsThisFrame; i > 0; i--) if (!this.stepOnce()) break;
     if (phase === 'running' && this.sim.tick % MIX_EVERY === 0) music.play(song, this.look.mix);
@@ -188,7 +187,13 @@ export class GameScene extends BaseScene {
   /** Work for the next zone, in small portions. While nobody climbs there is more time for it. */
   private stockUp(): void {
     const { stock, session: { phase }, frameLog } = this.app, { zone } = this.look;
-    if (phase !== 'running') { if (!stock.portion() && this.frame % SKY_EVERY === 0) stock.skies.prepareNext(); return; }
+    if (phase !== 'running') {
+      // Fewer frames than in a climb, so more in each of them.
+      let left = false;
+      for (let i = Math.max(1, this.app.idleSteps); i > 0; i--) left = stock.portion();
+      if (!left && this.frame % SKY_EVERY === 0) stock.skies.prepareNext();
+      return;
+    }
     if (zone !== this.stocked && this.restock === 0) this.restock = RESTOCK;
     if (this.restock > 0 && --this.restock === 0) { this.stocked = zone; stock.want(zone, this.scenery.shows); }
     if (this.frame % LOAD_EVERY === 0 && stock.portion()) frameLog.mark('load');

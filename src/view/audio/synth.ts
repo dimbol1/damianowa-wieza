@@ -20,9 +20,12 @@ export class Synth {
   private hiss!: AudioBuffer;
   private on = { music: true, effects: true };
   private lastStep = 0;
+  /** The timer of a long pause, 0: none. */
+  private hushed = 0;
 
   /** Must be called from a touch, click or key handler. Safe to call often. */
   unlock(): void {
+    this.wake();
     try {
       if (!this.ctx) this.build(new AudioContext());
       // iOS also uses the non-standard "interrupted" state after a phone call.
@@ -57,6 +60,18 @@ export class Synth {
     const t = this.ctx.currentTime;
     this.musicBus.gain.setTargetAtTime(music ? MUSIC : 0, t, 0.05);
     this.effects.gain.setTargetAtTime(effects ? EFFECTS : 0, t, 0.02);
+  }
+  /** Softly silent, then asleep: silence costs the phone nearly as much as music. The next `unlock` ends it. */
+  hush(): void {
+    if (!this.ctx || this.hushed) return;
+    this.musicBus.gain.setTargetAtTime(0, this.ctx.currentTime, 0.4);
+    this.hushed = window.setTimeout(() => this.suspend(), 2000);
+  }
+  private wake(): void {
+    if (!this.hushed) return;
+    window.clearTimeout(this.hushed);
+    this.hushed = 0;
+    this.set(this.on.music, this.on.effects);
   }
   suspend(): void {
     void this.ctx?.suspend().catch(() => undefined);

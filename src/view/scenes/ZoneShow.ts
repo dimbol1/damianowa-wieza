@@ -54,21 +54,20 @@ export class ZoneShow {
     this.hero.reset(this.idle.players[0]!, true);
   }
 
-  update(): void {
+  /** `steps` of 60 Hz since the last picture. */
+  update(steps: number): void {
     const { look, scenery, app: { view: { layout: l, width } } } = this, u = l.unit;
-    if (!this.app.look.calm) this.climbed += RISE;
+    if (!this.app.look.calm) this.climbed += RISE * steps;
     if (this.climbed > this.tall - 4) { this.climbed = this.first * TOWER.floorGap; look.reset(ZONES[this.zone]! + this.first); }
     const y = floorY(ZONES[this.zone]!) + this.climbed, cameraY = y - CAMERA.rest;
-    look.step(Math.floor(y / TOWER.floorGap), 0);
-    this.guard.step();
-    scenery.step(RISE);
+    for (let i = steps; i > 0; i--) { look.step(Math.floor(y / TOWER.floorGap), 0); this.guard.step(); scenery.step(RISE); }
     const base = l.play.y + l.play.height;
     scenery.draw(cameraY, 0, 0, (at) => base - (at - cameraY) * u, LANE);
     if (!this.platform || !this.hero) return;
     const p = this.idle.players[0]!, ground = base - 7.2 * u, left = width / 2 - (WIDE / 2) * u;
     this.platform.tone(look.night, mixed(0xffffff, look.main, 0.38), mixed(look.main, look.accent, 0.4));
     this.platform.place(left, width / 2, ground, 1);
-    this.hero.step(p, 0, 0);
+    for (let i = steps; i > 0; i--) this.hero.step(p, 0, 0);
     this.hero.draw(p, 0, p.x, p.y, 1, (x) => width / 2 - u + (x - p.x) * u, (at) => ground - (at - p.y) * u);
   }
 }

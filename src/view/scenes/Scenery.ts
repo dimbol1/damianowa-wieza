@@ -64,6 +64,8 @@ export class Scenery {
   private readonly sign: Image;
   private readonly dustCount: number;
   private age = 0;
+  /** Steps so far, for the sky. */
+  private steps = 0;
   private signT = Infinity;
   private thump = 0;
 
@@ -134,6 +136,7 @@ export class Scenery {
   step(rise: number): void {
     const { look } = this;
     this.age += look.pace;
+    this.steps++;
     this.stepBolts();
     if (look.climaxNow) this.signT = 0;
     else if (this.signT < 1e6) this.signT += 1000 / STEP_HZ;
@@ -242,7 +245,7 @@ export class Scenery {
     sky.accent = look.accent;
     sky.night = look.night;
     for (let i = 0; i < 4; i++) sky.params[i] = look.sky[i]!;
-    skies.paint(name, sky, !this.quality.live);
+    skies.paint(name, sky, !this.quality.live, this.steps);
     if (image.texture.key !== name) image.setTexture(name);
     // A little taller than the screen, so a shaking picture shows no edge.
     image.setVisible(true).setOrigin(0, 1).setRotation(0).setBlendMode(NORMAL).setDisplaySize(this.width, this.height * 1.03).setPosition(0, this.height * 1.015 + shift).setAlpha(fade);

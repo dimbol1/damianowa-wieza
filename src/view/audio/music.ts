@@ -54,7 +54,7 @@ export class Music {
         have.set(voice, loop);
         this.buffers.set(song, have);
       } catch { this.broken = true; break; }
-      this.start(song);
+      if (song === this.song) this.start(song);
     }
     this.busy = false;
   }
@@ -64,7 +64,7 @@ export class Music {
     if (this.ctx === ctx) return;
     this.ctx = ctx;
     this.out = out;
-    for (const song of this.buffers.keys()) this.start(song);
+    if (this.song) this.start(this.song);
   }
 
   private start(song: Song): void {
@@ -74,7 +74,7 @@ export class Music {
     if (this.began < 0) this.began = at;
     const group = ctx.createGain(), gains = new Map<Voice, GainNode>(), sources: AudioBufferSourceNode[] = [];
     group.gain.value = 0;
-    if (song === this.song) group.gain.setTargetAtTime(1, at, SONG_FADE / 3);
+    group.gain.setTargetAtTime(1, at, SONG_FADE / 3);
     group.connect(out);
     for (const [voice, buffer] of voices) {
       const gain = ctx.createGain(), source = ctx.createBufferSource();
@@ -89,10 +89,17 @@ export class Music {
     this.playing.set(song, { group, gains, sources });
   }
   private release(song: Song): void {
-    const p = this.playing.get(song);
-    if (p) { for (const s of p.sources) { s.stop(); s.disconnect(); } p.group.disconnect(); }
-    this.playing.delete(song);
+    this.stop(song, 0);
     this.buffers.delete(song);
+  }
+  /** Fades out and ends. Songs that nobody hears do not play: ten silent loops keep the phone busy too. */
+  private stop(song: Song, fade: number): void {
+    const p = this.playing.get(song), now = this.ctx?.currentTime ?? 0;
+    if (!p) return;
+    this.playing.delete(song);
+    p.group.gain.setTargetAtTime(0, now, fade / 3);
+    for (const s of p.sources) s.stop(now + fade * 2);
+    p.sources[0]!.onended = () => { for (const s of p.sources) s.disconnect(); p.group.disconnect(); };
   }
 
   /** Safe to call often: only real changes reach the audio thread. */
@@ -100,7 +107,8 @@ export class Music {
     const now = this.ctx?.currentTime ?? 0;
     if (song !== this.song) {
       this.song = song;
-      for (const [name, p] of this.playing) p.group.gain.setTargetAtTime(name === song ? 1 : 0, now, SONG_FADE / 3);
+      for (const name of [...this.playing.keys()]) if (name !== song) this.stop(name, SONG_FADE);
+      this.start(song);
     }
     for (const voice of VOICES) {
       const v = Math.round(mix[voice] * 20) / 20;

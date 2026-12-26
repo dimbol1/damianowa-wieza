@@ -23,6 +23,8 @@ export interface Settings {
   quality: 'auto' | 'low' | 'medium' | 'high';
   /** What the automatic choice came to last time. */
   measured: 'low' | 'medium' | 'high' | null;
+  /** Fewer frames and at most the medium picture. Left out: off. */
+  battery?: boolean;
 }
 export const DEFAULT_SETTINGS: Settings = { music: true, effects: true, shake: true, flashes: null, calm: null, contrast: null, ghost: true, quality: 'auto', measured: null };
 const LEVELS: readonly unknown[] = ['low', 'medium', 'high'];
@@ -87,7 +89,7 @@ export const bestOf = (save: SaveData): RunResult => betterRecords(save.records,
 function parseSettings(raw: Partial<Settings> | null | undefined): Settings {
   const s = { ...DEFAULT_SETTINGS };
   if (!raw || typeof raw !== 'object') return s;
-  for (const key of ['music', 'effects', 'shake', 'flashes', 'calm', 'contrast', 'ghost'] as const) if (typeof raw[key] === 'boolean') s[key] = raw[key];
+  for (const key of ['music', 'effects', 'shake', 'flashes', 'calm', 'contrast', 'ghost', 'battery'] as const) if (typeof raw[key] === 'boolean') s[key] = raw[key];
   if (LEVELS.includes(raw.quality)) s.quality = raw.quality!;
   if (LEVELS.includes(raw.measured)) s.measured = raw.measured!;
   return s;

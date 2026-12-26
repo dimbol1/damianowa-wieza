@@ -24,6 +24,7 @@ import { GameScene } from './scenes/GameScene';
 import { StartScene } from './scenes/StartScene';
 import { firstLevel, LEVELS, QUALITY, QualityTuner, type Level, type Quality } from './quality';
 import { ScreenInput } from './screenInput';
+import { Pace } from './pace';
 import { padLayout } from './padLayout';
 import { RunKeeper } from './runKeeper';
 import { Stock } from './scenery/stock';
@@ -43,6 +44,8 @@ const END_GUARD_MS = 400;
 const MENU_GUARD_MS = 1000;
 /** A worse or better picture after a fall comes when the end screen stands still, and piece by piece. */
 const REDRAW_AFTER_MS = 900;
+/** A long pause goes silent, and the sound of the phone may sleep. */
+const HUSH_MS = 10000;
 const TOP_FLOOR = 9999;
 const store = () => window.localStorage;
 
@@ -54,6 +57,10 @@ export interface ViewSize { width: number; height: number; dpr: number; layout: 
 export class App implements Host {
   view!: ViewSize;
   stepsThisFrame = 0;
+  /** Steps of 60 Hz in this frame for what moves outside a climb. */
+  idleSteps = 0;
+  private readonly pace = new Pace();
+  private hushTimer = 0;
   onLayout: () => void = () => undefined;
   /** Zone, layers and lights, for diagnostics. */
   describeView: () => string = () => '';
@@ -148,7 +155,10 @@ export class App implements Host {
     const { calm, flashes, shake, contrast } = this.save.settings;
     return { calm: calm ?? this.motion.matches, flashes: flashes ?? !this.motion.matches, shake, contrast: contrast ?? this.strong.matches };
   }
-  get level(): Level { const { quality } = this.save.settings; return quality === 'auto' ? this.tuner.level : quality; }
+  get level(): Level {
+    const { quality, battery } = this.save.settings, level = quality === 'auto' ? this.tuner.level : quality;
+    return battery && level === 'high' ? 'medium' : level;
+  }
   get quality(): Quality { return QUALITY[this.level]; }
 
   /** Called by the game scene after a fall. */
@@ -169,7 +179,8 @@ export class App implements Host {
     window.clearTimeout(this.redrawTimer);
     if (!this.redrawTimer) return;
     this.redrawTimer = 0;
-    if (this.save.settings.quality !== 'auto' || !this.tuner.decide()) return;
+    // Saving the battery is not a verdict on the phone.
+    if (this.save.settings.quality !== 'auto' || this.save.settings.battery || !this.tuner.decide()) return;
     this.save.settings.measured = this.tuner.level;
     writeSave(store, this.save);
     this.box.note(`quality ${this.tuner.level}`);
@@ -265,8 +276,15 @@ export class App implements Host {
   private wire(): void {
     const { ui, session, game } = this;
     // While somebody plays, two lines are enough. The rest is for the menu and the end screen.
-    const diag = new Diagnostics(game, ui.diag, () => (session.phase === 'running' ? this.describeView() : `${VERSION}  audio ${this.audio.state}\n${session.phase === 'over' ? '' : `${this.box.report()}\n`}${this.describeRun()}`));
+    const diag = new Diagnostics(game, ui.diag, () => (session.phase === 'running' ? this.describeView() : `${VERSION}  audio ${this.audio.state}\n${this.frameLog.long()}\n${session.phase === 'over' ? '' : `${this.box.report()}\n`}${this.describeRun()}`));
 
+    const { step } = game;
+    let last = 0;
+    game.step = (now, delta) => {
+      if (!this.pace.due(session.phase, now, !!this.save.settings.battery)) return;
+      step.call(game, now, last ? now - last : delta);
+      last = now;
+    };
     // The time comes from the screen, not from the moment the code happens to run.
     game.events.on('prestep', (now: number) => {
       this.frameStart = performance.now();
@@ -288,6 +306,7 @@ export class App implements Host {
         }
       }
       const even = this.frameTime.next(measured);
+      this.idleSteps = session.phase === 'running' ? 0 : this.pace.idle(even);
       this.stepsThisFrame = session.frame(even);
       if (counts && measured > 0) this.frameLog.add(measured, this.ownMs, this.stepsThisFrame);
       this.lastFrame = now;
@@ -439,10 +458,13 @@ export class App implements Host {
       if (key === 'tips') { this.save.tips = !this.save.tips; if (!this.save.tips) this.tips.skip(); }
       else if (key === 'calm' || key === 'flashes' || key === 'contrast') s[key] = !this.look[key];
       else s[key] = !s[key];
+      // In a long pause the sound may be asleep.
+      this.audio.unlock();
       this.applySettings();
       writeSave(store, this.save);
       if (key === 'effects' && s.effects) this.audio.points();
-      if (key !== 'music' && key !== 'effects') this.onLayout();
+      if (key === 'battery') this.applyQuality();
+      else if (key !== 'music' && key !== 'effects') { this.pace.wake(performance.now()); this.onLayout(); }
     };
     panel.onQuality = (choice) => {
       this.save.settings.quality = choice;
@@ -455,7 +477,7 @@ export class App implements Host {
     this.audio.set(music, effects);
     this.root.classList.toggle('calm', calm);
     this.root.classList.toggle('contrast', contrast);
-    this.ui.settingsPanel.show({ music, effects, contrast, shake, flashes, calm, ghost: this.save.settings.ghost, tips: this.save.tips }, quality, this.level, this.texts);
+    this.ui.settingsPanel.show({ music, effects, contrast, shake, flashes, calm, ghost: this.save.settings.ghost, tips: this.save.tips, battery: !!this.save.settings.battery }, quality, this.level, this.texts);
   }
   /** Draws everything again in the resolution of the level. Never during a climb. */
   private applyQuality(draw = true): void {
@@ -464,7 +486,7 @@ export class App implements Host {
     this.measure();
     this.game.scale.setZoom(1 / this.view.dpr);
     this.game.scale.resize(this.view.width, this.view.height);
-    if (draw && !this.graphicsLost) this.onLayout();
+    if (draw && !this.graphicsLost) { this.pace.wake(performance.now()); this.onLayout(); }
   }
 
   /** Browser habits that would break a game: zoom, menus, sleeping sound, hidden tabs. */
@@ -563,7 +585,7 @@ export class App implements Host {
       if (old.width === this.view.width && old.height === this.view.height && old.layout.play.y === this.view.layout.play.y) return;
       this.game.scale.setZoom(1 / this.view.dpr);
       this.game.scale.resize(this.view.width, this.view.height);
-      if (!this.graphicsLost) this.onLayout();
+      if (!this.graphicsLost) { this.pace.wake(performance.now()); this.onLayout(); }
     }, 120);
   }
 
@@ -585,7 +607,9 @@ export class App implements Host {
     const beep = session.phase === 'countdown' ? session.count : 0;
     if (beep && beep !== this.beeped) this.audio.tone(beep === 1 ? 880 : 440, 0.12, 'sine');
     this.beeped = beep;
-    if (session.phase === 'paused') { this.input.release(); this.runs.keep(Date.now()); }
+    this.pace.wake(performance.now());
+    window.clearTimeout(this.hushTimer);
+    if (session.phase === 'paused') { this.input.release(); this.runs.keep(Date.now()); this.hushTimer = window.setTimeout(() => this.audio.hush(), HUSH_MS); }
     ui.menu.hidden = session.phase !== 'menu' || this.showcase !== null;
     ui.hud.hidden = session.phase !== 'running';
     ui.end.veil.hidden = session.phase !== 'over';

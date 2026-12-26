@@ -28,3 +28,17 @@ it('counts a pair only when the two frames are neighbours, and every frame once'
   for (const ms of [25, 16.7, 8.3, 16.7, 25, 8.3, 25, 8.3, 16.7, 8.3, 25, 33, 8.3]) log.add(ms);
   expect([log.pairs, log.turned]).toEqual([2, 1]);
 });
+it('tells a long evening in one short line, over all climbs', () => {
+  const log = new FrameLog();
+  const minutes = (n: number, ms: number, own: number) => { for (let t = 0; t < n * 60000; t += ms) log.add(ms, own); };
+  expect(log.long()).toBe('5min fps/late/own -');
+  minutes(5, 1000 / 120, 2);
+  log.reset();
+  minutes(5, 1000 / 60, 3);
+  expect(log.long()).toBe('5min fps/late/own 120/0/2.0 60/0/3.0');
+  // Three hours still fit: the first part and the last three.
+  minutes(180, 1000 / 40, 2.5);
+  expect(log.long()).toBe('5min fps/late/own 120/0/2.0 40/1000/2.5 40/1000/2.5 40/1000/2.5');
+  // Such a line has room for 64 letters, and late frames are never that many.
+  expect(log.long().replace(/1000/g, '9').length).toBeLessThanOrEqual(64);
+});

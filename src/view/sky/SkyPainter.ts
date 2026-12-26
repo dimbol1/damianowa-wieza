@@ -23,6 +23,13 @@ type SetUniform = (name: string, value: unknown) => void;
 const NOISE = 'sky-noise';
 /** A quiet phone draws the sky anew only so often: it stands still and only its colours move. */
 const STILL_EVERY = 45;
+/**
+ * A living sky is painted every so many steps, 30 times a second. It drifts so slowly that from one step to the next its colours
+ * change by less than half a level of 255 (measured in all skies), and this is the dearest part of the picture.
+ */
+const LIVE_EVERY = 2;
+/** Lightning and the big moment of a zone are quick: then it is painted in every step. */
+const QUICK = 0.02;
 
 const vec3 = (out: number[], hex: number): number[] => { out[0] = (hex >> 16) / 255; out[1] = ((hex >> 8) & 255) / 255; out[2] = (hex & 255) / 255; return out; };
 
@@ -33,6 +40,8 @@ export class SkyPainter {
   private height = 0;
   private quality: Quality | null = null;
   private last = '';
+  /** The step in which every sky was painted. */
+  private readonly painted = new Map<string, number>();
   private age = 0;
   private state = new SkyState();
   private readonly size = [1, 1];
@@ -54,6 +63,7 @@ export class SkyPainter {
   clear(): void {
     for (const s of this.shaders.values()) s.destroy();
     this.shaders.clear();
+    this.painted.clear();
     this.last = '';
   }
 
@@ -83,10 +93,14 @@ export class SkyPainter {
   prepareAll(): void { while (this.prepareNext()); }
   has(name: string): boolean { return this.shaders.has(name); }
 
-  /** Once per frame, for the sky on the screen. `still`: hardly ever redrawn. */
-  paint(name: string, state: SkyState, still: boolean): void {
+  /** Once per frame, for the sky on the screen. `still`: hardly ever redrawn. `step`: grows with the time of the game. */
+  paint(name: string, state: SkyState, still: boolean, step: number): void {
     this.age++;
     if (still && name === this.last && this.age % STILL_EVERY) return;
+    // On a screen of 120 Hz every second picture belongs to the same step.
+    const gone = Math.abs(step - (this.painted.get(name) ?? -LIVE_EVERY));
+    if (!still && gone < (state.flash[0]! > QUICK || state.climax > QUICK ? 1 : LIVE_EVERY)) return;
+    this.painted.set(name, step);
     this.last = name;
     this.state = state;
     this.shaders.get(name)?.renderImmediate();

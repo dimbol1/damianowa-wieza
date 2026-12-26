@@ -2,7 +2,7 @@ import type { Settings } from '../meta/save';
 import type { Texts } from '../locales/pl';
 import { el } from './dom';
 
-const SWITCHES = ['music', 'effects', 'contrast', 'shake', 'flashes', 'calm', 'ghost', 'tips'] as const;
+const SWITCHES = ['music', 'effects', 'contrast', 'shake', 'flashes', 'calm', 'ghost', 'tips', 'battery'] as const;
 export type Switch = (typeof SWITCHES)[number];
 const CHOICES = ['auto', 'high', 'medium', 'low'] as const;
 
@@ -37,7 +37,7 @@ export class SettingsPanel {
     this.veil.hidden = true;
   }
 
-  /** `level`: what the automatic choice means right now. */
+  /** `level`: what the choice means right now: found by itself, or lowered to save the battery. */
   show(on: Readonly<Record<Switch, boolean>>, choice: Settings['quality'], level: Settings['quality'], t: Texts): void {
     this.choice = choice;
     this.title.textContent = t.settings;
@@ -52,6 +52,6 @@ export class SettingsPanel {
       fill(this.switches[key], t[key], on[key] ? t.on : t.off);
       this.switches[key].setAttribute('aria-checked', String(on[key]));
     }
-    fill(this.quality, t.quality, choice === 'auto' ? `${t.levels.auto} (${t.levels[level]})` : t.levels[choice]);
+    fill(this.quality, t.quality, choice === level ? t.levels[choice] : `${t.levels[choice]} (${t.levels[level]})`);
   }
 }

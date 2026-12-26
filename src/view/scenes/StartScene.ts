@@ -107,15 +107,16 @@ export class StartScene extends BaseScene {
     const p = this.idle.players[0]!, { stock, audio } = this.app, zone = Math.max(0, this.zone);
     // Nothing moves fast here, so the next pictures and skies may take a little of every frame.
     this.frame++;
-    stock.portion();
+    const steps = this.app.idleSteps;
+    for (let i = Math.max(1, steps); i > 0; i--) stock.portion();
     if (this.frame === 2 && this.show) for (const l of ZONE_SPECS[zone]!.beats[0]!.layers) if (l?.mode === 'sky') stock.skies.prepare(l.art);
-    if (this.frame > 90 && this.frame % 20 === 0) stock.skies.prepareNext();
-    if (this.frame === 60) stock.menuMusic(zone);
+    if (this.frame > 45 && this.frame % 10 === 0) stock.skies.prepareNext();
+    if (this.frame === 30) stock.menuMusic(zone);
     this.light();
     audio.music.play(ZONE_SPECS[zone]!.song, MENU_MUSIC);
-    if (this.show) { this.show.update(); return; }
+    if (this.show) { this.show.update(steps); return; }
     if (this.zone < 0) return;
-    this.hero.step(p, 0, 0);
+    for (let i = steps; i > 0; i--) this.hero.step(p, 0, 0);
     this.hero.draw(p, 0, p.x, p.y, 1, this.toX, this.toY);
     if (this.app.look.calm) return;
     const { height, width, layout } = this.app.view;
