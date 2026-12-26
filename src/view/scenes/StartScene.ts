@@ -24,17 +24,19 @@ import { ZoneShow } from './ZoneShow';
 
 /** Only needed here: given back when the climb begins. */
 export const START_TEXTURES = ['start-stage', 'start-logo', 'start-fx', 'start-base', 'start-light'] as const;
-/** One tower unit of the climber, in units of the stage: twice as big as he used to be here, three times as big as in the tower. */
-const BODY = 102;
+/** One tower unit of the climber, in units of the stage: twice as big as in the tower. */
+const BODY = 66;
+/** Lights of the button and of the logo are as big as if they belonged to somebody of this size. */
+const LIGHT = 102;
 /** Characters are wider than the night climber. They get smaller, so wings do not hide the logo. */
-const SMALLER: Partial<Record<Skin, number>> = { paper: 0.86, golem: 0.86, owl: 0.84, dragon: 0.72 };
+const SMALLER: Partial<Record<Skin, number>> = { paper: 0.9, golem: 0.9, owl: 0.88, dragon: 0.8 };
 /** Steps of one jump from step to step and of the breath after it. */
 const JUMP = 44, BREATH = 13;
 /** How long he plays with the spark after every round: all tosses and one bite. */
 const PLAY = 214;
 /** Jumps here are slower than in the tower. This is what the poses get, so they look the same. */
 const QUICKER = 4;
-/** From the tap to the climb. The climb itself is already running underneath. */
+/** From the tap to the tower, where 3-2-1 is already counting. */
 const LEAVE_MS = 380;
 /** His trail is as bright as in a combo of this threshold. */
 const SHINE = 5;
@@ -126,10 +128,10 @@ export class StartScene extends BaseScene {
 
     const light = (color: string): Image => this.add.image(0, 0, 'start-light', 'glow').setBlendMode(ADD).setTint(parseInt(color.slice(1), 16)).setAlpha(0);
     this.back = this.add.image(0, 0, 'start-stage').setOrigin(0);
-    this.button = light(NEON.lime).setPosition(s.play[0] * px, s.play[1] * px).setScale(1.12 * BODY / this.body);
+    this.button = light(NEON.lime).setPosition(s.play[0] * px, s.play[1] * px).setScale((1.12 * LIGHT) / this.body);
     this.ring = light(NEON.cyan).setScale(0.7, 0.22);
     const lx = s.logo[0] * px, ly = s.logo[1] * px;
-    this.bloom = light(NEON.lime).setPosition(lx + (CHARGE.x + CHARGE.width / 2) * px, ly + (CHARGE.y + CHARGE.height / 2) * px).setScale(1.05 * BODY / this.body);
+    this.bloom = light(NEON.lime).setPosition(lx + (CHARGE.x + CHARGE.width / 2) * px, ly + (CHARGE.y + CHARGE.height / 2) * px).setScale((1.05 * LIGHT) / this.body);
     this.logo = this.add.image(lx, ly, 'start-logo').setOrigin(0);
     const over = (name: string): Image => this.add.image(lx + CHARGE.x * px, ly + CHARGE.y * px, 'start-fx', name).setOrigin(0).setBlendMode(ADD).setAlpha(0);
     this.creeps = Array.from({ length: CREEPS }, (_, i) => over(`creep-${i}`));
@@ -216,7 +218,7 @@ export class StartScene extends BaseScene {
       this.t = next === 0 ? -PLAY : -BREATH;
       return;
     }
-    const k = this.t / JUMP, high = 0.42 + Math.max(0, y1 - y0) * 0.25;
+    const k = this.t / JUMP, high = 0.55 + Math.max(0, y1 - y0) * 0.25;
     p.x = x0 + (x1 - x0) * k;
     p.y = y0 + (y1 - y0) * k + 4 * high * k * (1 - k);
     p.vy = ((y1 - y0 + 4 * high * (1 - 2 * k)) / JUMP) * 60 * QUICKER;
@@ -238,7 +240,7 @@ export class StartScene extends BaseScene {
     this.ring.setAlpha((this.landed / 18) * 0.8);
   }
 
-  /** The button was pressed: lightning strikes the climber, he shoots up, and the picture sinks off the climb that already runs below. */
+  /** The button was pressed: lightning strikes the climber, he shoots up, and the picture sinks off the tower that is already there below. */
   leave(): void {
     if (this.gallery !== null || !this.stage || !this.hero) { this.scene.stop(); return; }
     this.leftAt = performance.now();

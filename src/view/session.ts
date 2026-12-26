@@ -12,12 +12,7 @@ export class Session {
   blocked = false;
   onChange: () => void = () => undefined;
 
-  /** The first climb starts at once, like the next ones. `count`: 3-2-1 first, for a start in the middle of the tower. */
-  begin(count = false): void {
-    if (count) { this.countIn(); return; }
-    this.clock.reset();
-    this.set('running');
-  }
+  begin(): void { this.countIn(); }
   pause(): void {
     if (this.phase !== 'running' && this.phase !== 'countdown') return;
     this.set('paused');

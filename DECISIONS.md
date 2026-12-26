@@ -309,7 +309,7 @@
 - **Bez balona z gumy:** Damian odrzucił go na projekcie. Zamiast niego iskra, spójna z nazwą i błyskawicą w logo.
 - **Jednostki ekranu startowego:** 402 na szerokość, wspólne dla obrazu (`stageOf`) i strony (`--k` w `style.css`), więc przyciski i rysunek zawsze pasują. Zmiana wysokości przycisków wymaga zmiany w obu miejscach.
 - **Błyskawica w logo:** 3 obrazy prądu przenikają się bez przerwy, więc nic nie błyska. Mocniejsze wyładowanie co 2-4 s pyta `FlashGuard`. Wszystko jest wypalone wcześniej, w grze nic się nie rysuje od nowa.
-- **Start bez odliczania:** dotyk ma sterować od razu, a kamera i tak rusza dopiero od 5. piętra. Przez 4 klatki po starcie czas liczy się jako równy, bo budowanie sceny nie może wyglądać jak zawieszenie i włączyć pauzy.
-- **Osobne atlasy `start-base` i `start-light`:** ekran startowy leży na działającej grze, więc nie może dzielić z nią tekstur. Atlasy gry powstają już w menu, żeby GRAJ reagował szybko.
-- **Kolory Midnight** są inne tylko na ekranie startowym. Postacie szersze od nocnego wspinacza są tam mniejsze, żeby skrzydła nie zasłaniały logo.
+- **Odliczanie 3-2-1 przed grą zostaje:** wersja ze startem od razu była w v0.7.0, Damian ją odrzucił.
+- **Osobne atlasy `start-base` i `start-light`:** ekran startowy leży przez chwilę na wieży, więc nie może dzielić z nią tekstur. Atlasy gry powstają już w menu, żeby GRAJ reagował szybko.
+- **Kolory Midnight** są inne tylko na ekranie startowym. Postacie są tam 2 razy większe niż w wieży (3 razy było za dużo), a szersze od nocnego wspinacza jeszcze trochę mniejsze.
 - **Menu:** 60 klatek przez 15 s od wejścia lub dotknięcia, potem 30. Z oszczędzaniem baterii i ograniczonym ruchem zawsze 30.

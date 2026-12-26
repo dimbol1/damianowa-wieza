@@ -1,16 +1,16 @@
 # Stan prac
 
-**Hopvolt** (do v0.6.6 „Damianowa Wieża”). **Etapy 0-6** zatwierdzone (v0.6.6, 26.12.2026). **Etap 7 (v0.7.0) zrobiony, czeka na akceptację Damiana.** Całość planu: `PLAN.md`. Potem Etap 8A, w nowej rozmowie z plikiem `PROMPT_Etap_8A.md`.
+**Hopvolt** (do v0.6.6 „Damianowa Wieża”). **Etapy 0-6** zatwierdzone (v0.6.6, 26.12.2026). **Etap 7 (v0.7.1) zrobiony, czeka na akceptację Damiana.** Całość planu: `PLAN.md`. Potem Etap 8A, w nowej rozmowie z plikiem `PROMPT_Etap_8A.md`.
 
 Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` na `main`). Rekordy Damiana: 654 piętra, combo 632, z umiejętnościami 963 piętra.
 
-## Nowe w v0.7.0: Hopvolt (zasady bez zmian, 12)
+## Nowe w v0.7.0 i v0.7.1: Hopvolt (zasady bez zmian, 12)
 - **Nazwa i nazwy własne** po angielsku, wspólne dla obu języków (`src/locales/names.ts`). Klucze zapisu, pole w kopii, repozytorium i adres zostały stare.
 - **Ekran startowy** od nowa: wieża ze wszystkimi strefami (nieodkryte ciemne ze „?”), logo z naelektryzowaną błyskawicą, postać skacze po 5 stopniach, jedna prawdziwa linijka o celu, okrągły GRAJ z ikonami po bokach. Kropka przy sklepie tylko, gdy stać gracza na coś nowego.
-- **Start bez 3-2-1:** gra rusza od razu, a ekran startowy odjeżdża na wierzchu przez 0,38 s. Odliczanie zostało po pauzie i przy starcie testowym z piętra.
+- **GRAJ:** błyskawica uderza w postać, ekran startowy odjeżdża przez 0,38 s, a pod nim leci już 3-2-1 (odliczanie zostaje na życzenie Damiana).
 - **Iskra zamiast papierosa:** podrzuca ją, co czwarty raz kopie. Szyldy: ARCADE, FILM, HIGHER!
 - Pomiar (Chrome, 402 × 714, jakość wysoka), v0.6.6 → v0.7.0: menu 5,3-5,5 → 2,8-3,6 mln pikseli na klatkę, po rozgrzaniu najwyżej 108 mln na sekundę (limit 186), przez pierwsze 15 s do 216. Draw calls w menu 15-18 → 6-9, w grze 15 → 15 (do 22 w czasie przejścia). Tekstury w menu 54 → 67 MB, w grze 92 → 92 MB.
-- Do sprawdzenia na iPhonie: płynność pętli skoków i przejścia, czy start bez odliczania nie zaskakuje, czytelność „?” obok Dynamic Island, nowa ikona.
+- Do sprawdzenia na iPhonie: płynność pętli skoków i przejścia, wielkość postaci w menu, czytelność „?” obok Dynamic Island, nowa ikona.
 
 ## Starsze wersje
 - **v0.6.6:** tor 11 j. na 93% szerokości, pełny ekran w grze z ikony, przerobione filary, zasady 12.

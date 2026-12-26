@@ -33,7 +33,7 @@ import { Session, type Phase } from './session';
 import { Ui } from './ui';
 import { goOffline, mayReload, REST_MS, Updates } from './updates';
 
-const VERSION = 'v0.7.0 · Etap 7';
+const VERSION = 'v0.7.1 · Etap 7';
 const KEEP_RUN_MS = 5000;
 /** Longer than this, a frame is visibly late. */
 const LATE_MS = 25;
@@ -47,8 +47,6 @@ const MENU_GUARD_MS = 1000;
 const REDRAW_AFTER_MS = 900;
 /** A long pause goes silent, and the sound of the phone may sleep. */
 const HUSH_MS = 10000;
-/** After the button is pressed the climb is built. The time this takes must not count as a freeze. */
-const WARM_UP = 4, STEP_MS = 1000 / 60;
 const TOP_FLOOR = 9999;
 const store = () => window.localStorage;
 
@@ -66,8 +64,6 @@ export class App implements Host {
   private hushTimer = 0;
   /** Pixels of the page in one unit of the start screen. */
   menuUnit = 1;
-  /** Frames left whose length is not trusted. */
-  private warming = 0;
   onLayout: () => void = () => undefined;
   /** Zone, layers and lights, for diagnostics. */
   describeView: () => string = () => '';
@@ -225,11 +221,10 @@ export class App implements Host {
     const { missionsPanel, shopPanel, recordsPanel } = this.ui;
     for (const p of [missionsPanel, shopPanel, recordsPanel]) p.veil.hidden = true;
     this.clearMeasures();
-    // The climb runs at once. The start screen stays on top of it for a moment and sinks away.
+    // The start screen stays on top of the tower for a moment and sinks away.
     this.game.scene.start('game').bringToTop('start');
     (this.game.scene.getScene('start') as StartScene).leave();
-    this.warming = WARM_UP;
-    this.session.begin(plan.startFloor > 0);
+    this.session.begin();
   }
   private clearMeasures(): void {
     this.late = this.worst = this.lateOwn = this.frames = 0;
@@ -297,7 +292,7 @@ export class App implements Host {
     // The time comes from the screen, not from the moment the code happens to run.
     game.events.on('prestep', (now: number) => {
       this.frameStart = performance.now();
-      const measured = this.warming > 0 && this.warming-- > 0 ? STEP_MS : this.lastFrame ? Math.max(0, now - this.lastFrame) : 0;
+      const measured = this.lastFrame ? Math.max(0, now - this.lastFrame) : 0;
       // The first frame still measures the end of the countdown.
       const counts = this.wasRunning && session.phase === 'running';
       this.wasRunning = session.phase === 'running';
