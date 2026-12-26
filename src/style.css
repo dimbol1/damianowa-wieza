@@ -7,11 +7,13 @@
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--night); overscroll-behavior: none; }
 body, #app { position: fixed; inset: 0; }
+/* From the home screen an iPhone tells the page that it is shorter than the screen, by the height of the status bar. */
+@media (display-mode: standalone), (display-mode: fullscreen) { html, body, #app { height: 100vh; } }
 #app { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
   color: var(--ink); font: 600 17px/1.35 'Barlow SC', system-ui, sans-serif; }
 #game, #ui { position: absolute; inset: 0; }
 #game canvas { display: block; }
-#ui { pointer-events: none; }
+#ui { pointer-events: none; isolation: isolate; }
 #ui button { pointer-events: auto; }
 #safe { position: absolute; visibility: hidden; inset: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0); }
 [hidden] { display: none !important; }
@@ -103,6 +105,13 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
 #ui .again { min-height: 76px; min-width: 270px; margin-top: 12px; font-size: 28px; color: var(--night); background: var(--amber); border-color: var(--amber); }
 #ui .switches { display: flex; flex-direction: column; gap: 8px; width: min(320px, 100%); }
 #ui .switch { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-width: 0; text-align: left; }
+/* The buttons of the end screen always win over the diagnostics. */
+.diag[data-phase='over'] { z-index: -1; }
+.end.testing { justify-content: flex-start; padding-top: calc(env(safe-area-inset-top, 0px) + 8px); background: linear-gradient(rgb(11 10 31 / .8) 60%, transparent 80%); }
+.end.testing button { background-color: var(--night); }
+#ui .end.testing .again { background-color: var(--amber); }
+.switch small { display: block; font-size: 13.5px; line-height: 1.2; opacity: .8; }
+.switch b { white-space: nowrap; }
 .switch b { color: var(--amber); }
 .switch[aria-checked='false'] b { color: var(--ink); opacity: .6; }
 .settings-panel .hint { font-size: 15px; opacity: .8; max-width: 44ch; }

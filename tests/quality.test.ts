@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { parseSave } from '../src/meta/save';
+import { freshSave, parseSave } from '../src/meta/save';
 import { pack } from '../src/view/art/atlas';
 import { firstLevel, QualityTuner } from '../src/view/quality';
 
@@ -80,4 +80,20 @@ it('pictures in an atlas never overlap', () => {
     for (const b of placed.slice(i + 1))
       expect(a.x + a.width < b.x || b.x + b.width < a.x || a.y + a.height < b.y || b.y + b.height < a.y).toBe(true);
   });
+});
+it('switching between 60 and 120 frames starts the measuring anew', () => {
+  const t = new QualityTuner('high');
+  for (let i = 0; i < 800; i++) t.add(8.3);
+  t.save(false, false);
+  for (let i = 0; i < 200; i++) t.add(16.7);
+  expect([t.decide(), t.level]).toEqual([false, 'high']);
+});
+it('a save from v0.7.1 knows neither the silent mode nor 120 frames, and loses nothing', () => {
+  const settings = { music: false, effects: true, shake: false, flashes: false, calm: true, contrast: null, ghost: false, quality: 'medium', measured: 'high', battery: true };
+  const text = JSON.stringify({ ...freshSave('pl'), boosted: { score: 1004022, floor: 1180, combo: 988 }, total: 5000000, gathered: 9000, skins: ['paper'], settings });
+  const old = parseSave(text, 'en');
+  expect(JSON.stringify(old)).toBe(JSON.stringify({ ...freshSave('pl'), boosted: { score: 1004022, floor: 1180, combo: 988 }, total: 5000000, gathered: 9000, skins: ['paper'], settings }));
+  old.settings.silent = true;
+  old.settings.fast = false;
+  expect(parseSave(JSON.stringify(old), 'en').settings).toEqual({ ...settings, silent: true, fast: false });
 });

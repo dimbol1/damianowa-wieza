@@ -1,8 +1,9 @@
 import type { Settings } from '../meta/save';
 import type { Texts } from '../locales/pl';
+import { hasSession } from './audio/audioSession';
 import { el } from './dom';
 
-const SWITCHES = ['music', 'effects', 'battery', 'contrast', 'shake', 'flashes', 'calm', 'ghost', 'tips'] as const;
+const SWITCHES = ['music', 'effects', 'silent', 'fast', 'battery', 'contrast', 'shake', 'flashes', 'calm', 'ghost', 'tips'] as const;
 export type Switch = (typeof SWITCHES)[number];
 const CHOICES = ['auto', 'high', 'medium', 'low'] as const;
 
@@ -12,6 +13,8 @@ export class SettingsPanel {
   readonly back: HTMLButtonElement;
   /** Room for more buttons, for example those also shown elsewhere. */
   readonly list: HTMLElement;
+  /** Not every browser lets a page decide about the silent mode. */
+  private readonly canSilent = hasSession();
   onSwitch: (key: Switch) => void = () => undefined;
   onQuality: (choice: Settings['quality']) => void = () => undefined;
   private readonly title: HTMLElement;
@@ -29,6 +32,7 @@ export class SettingsPanel {
       b.setAttribute('role', 'switch');
       b.addEventListener('click', () => this.onSwitch(key));
     }
+    this.switches.silent.hidden = !this.canSilent;
     this.quality = el('button', 'switch', list);
     this.quality.addEventListener('click', () => this.onQuality(CHOICES[(CHOICES.indexOf(this.choice) + 1) % CHOICES.length]!));
     this.hint = el('p', 'hint', this.veil);
@@ -41,15 +45,18 @@ export class SettingsPanel {
   show(on: Readonly<Record<Switch, boolean>>, choice: Settings['quality'], level: Settings['quality'], t: Texts): void {
     this.choice = choice;
     this.title.textContent = t.settings;
-    this.hint.textContent = t.qualityHint;
+    this.hint.textContent = `${t.qualityHint} ${this.canSilent ? t.soundHint : t.soundHintOld}`;
     this.back.textContent = t.back;
-    const fill = (b: HTMLElement, name: string, value: string): void => {
+    const fill = (b: HTMLElement, name: string, value: string, note = ''): void => {
       b.replaceChildren();
-      el('span', '', b).textContent = name;
+      const words = el('span', '', b);
+      words.textContent = name;
+      if (note) el('small', '', words).textContent = note;
       el('b', '', b).textContent = value;
     };
     for (const key of SWITCHES) {
-      fill(this.switches[key], t[key], on[key] ? t.on : t.off);
+      const note = key === 'silent' ? t.silentNote : key === 'fast' ? (on.battery ? t.fastSaved : t.fastNote) : '';
+      fill(this.switches[key], t[key], on[key] ? t.on : t.off, note);
       this.switches[key].setAttribute('aria-checked', String(on[key]));
     }
     fill(this.quality, t.quality, choice === level ? t.levels[choice] : `${t.levels[choice]} (${t.levels[level]})`);

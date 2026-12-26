@@ -7,7 +7,7 @@ import { readBench, writeBench } from '../meta/bench';
 import { BlackBox } from '../meta/blackBox';
 import { climbPlan, planAgain, trainingPlan, type Plan } from '../meta/plans';
 import { findSave, leaveSave } from '../meta/handover';
-import { bestOf, hasSave, loadSave, writeSave, type SaveData } from '../meta/save';
+import { bestOf, FULL_RATE, hasSave, loadSave, writeSave, type SaveData } from '../meta/save';
 import { nextGoal, nextTrial, packedPerks, trialSave, type Trial } from '../meta/shop';
 import { Tips } from '../meta/tips';
 import { LocalLeaderboard } from '../services/leaderboard';
@@ -33,7 +33,7 @@ import { Session, type Phase } from './session';
 import { Ui } from './ui';
 import { goOffline, mayReload, REST_MS, Updates } from './updates';
 
-const VERSION = 'v0.7.1 · Etap 7';
+const VERSION = 'v0.7.2 · Etap 8A';
 const KEEP_RUN_MS = 5000;
 /** Longer than this, a frame is visibly late. */
 const LATE_MS = 25;
@@ -162,6 +162,8 @@ export class App implements Host {
     const { quality, battery } = this.save.settings, level = quality === 'auto' ? this.tuner.level : quality;
     return battery && level === 'high' ? 'medium' : level;
   }
+  /** More than 60 frames a second, if the screen has them. */
+  private get fast(): boolean { return this.save.settings.fast ?? FULL_RATE; }
   get quality(): Quality { return QUALITY[this.level]; }
 
   /** Called by the game scene after a fall. */
@@ -233,7 +235,7 @@ export class App implements Host {
   }
   /** Remembers the settings whenever the game starts to run. Changed in a pause, they are listed one after another. */
   private noteSettings(): void {
-    const { width, height, dpr } = this.view, now = `${this.level}${this.save.settings.quality === 'auto' ? ' (auto)' : ''} ${width}×${height} @${dpr}, controls ${this.save.controls === 'slide' ? 'A' : 'B'}`;
+    const { width, height, dpr } = this.view, now = `${this.level}${this.save.settings.quality === 'auto' ? ' (auto)' : ''} ${width}×${height} @${dpr}, controls ${this.save.controls === 'slide' ? 'A' : 'B'}, ${this.save.settings.battery ? 'saver' : this.fast ? 'full rate' : '60 fps'}`;
     if (!this.played.endsWith(now)) this.played += `${this.played && '\n > '}${now}`;
   }
   /** Leaving a paused run ends it, so its records are not lost. */
@@ -285,7 +287,7 @@ export class App implements Host {
     const { step } = game;
     let last = 0;
     game.step = (now, delta) => {
-      if (!this.pace.due(session.phase, now, !!this.save.settings.battery)) return;
+      if (!this.pace.due(session.phase, now, !!this.save.settings.battery, this.fast)) return;
       step.call(game, now, last ? now - last : delta);
       last = now;
     };
@@ -461,6 +463,7 @@ export class App implements Host {
       const s = this.save.settings;
       if (key === 'tips') { this.save.tips = !this.save.tips; if (!this.save.tips) this.tips.skip(); }
       else if (key === 'calm' || key === 'flashes' || key === 'contrast') s[key] = !this.look[key];
+      else if (key === 'fast') s.fast = !this.fast;
       else s[key] = !s[key];
       // In a long pause the sound may be asleep.
       this.audio.unlock();
@@ -468,7 +471,7 @@ export class App implements Host {
       writeSave(store, this.save);
       if (key === 'effects' && s.effects) this.audio.points();
       if (key === 'battery') this.applyQuality();
-      else if (key !== 'music' && key !== 'effects') { this.pace.wake(performance.now()); this.onLayout(); }
+      else if (key !== 'music' && key !== 'effects' && key !== 'silent') { this.pace.wake(performance.now()); this.onLayout(); }
     };
     panel.onQuality = (choice) => {
       this.save.settings.quality = choice;
@@ -477,12 +480,12 @@ export class App implements Host {
     };
   }
   private applySettings(): void {
-    this.tuner.save(!!this.save.settings.battery);
-    const { music, effects, quality } = this.save.settings, { calm, flashes, shake, contrast } = this.look;
-    this.audio.set(music, effects);
+    this.tuner.save(!!this.save.settings.battery, this.fast);
+    const { music, effects, quality, silent = false, battery = false } = this.save.settings, { calm, flashes, shake, contrast } = this.look;
+    this.audio.set(music, effects, silent);
     this.root.classList.toggle('calm', calm);
     this.root.classList.toggle('contrast', contrast);
-    this.ui.settingsPanel.show({ music, effects, contrast, shake, flashes, calm, ghost: this.save.settings.ghost, tips: this.save.tips, battery: !!this.save.settings.battery }, quality, this.level, this.texts);
+    this.ui.settingsPanel.show({ music, effects, silent, fast: this.fast, contrast, shake, flashes, calm, ghost: this.save.settings.ghost, tips: this.save.tips, battery }, quality, this.level, this.texts);
   }
   /** Draws everything again in the resolution of the level. Never during a climb. */
   private applyQuality(draw = true): void {
@@ -565,7 +568,10 @@ export class App implements Host {
   private describeRun(): string {
     const { sim, lastCheck } = this.runs, p = sim?.players[0];
     if (!p || !this.played) return '';
-    return `RUN floor ${p.topFloor}  seed ${sim!.seed}  replay ${lastCheck}\n${this.played}\n>25ms ${this.late} (own ${this.lateOwn}) of ${this.frames}  worst ${this.worst.toFixed(0)}, ${this.worstNote}\n${this.frameLog.report()}\n>25/1000: ${LEVELS.map((v) => `${v[0]!.toUpperCase()} ${this.lateShare[v] ?? '-'}`).join('  ')}  pictures ${this.stock.pictures.count}`;
+    const { top, height } = this.root.getBoundingClientRect(), safe = document.getElementById('safe')!.getBoundingClientRect();
+    // Does the picture reach the lower edge of the phone?
+    const page = `page ${Math.round(height)} inner ${window.innerHeight} screen ${window.screen.height} safe ${Math.round(safe.top - top)}/${Math.round(top + height - safe.bottom)}`;
+    return `RUN floor ${p.topFloor}  seed ${sim!.seed}  replay ${lastCheck}\n${this.played}\n${page}\n>25ms ${this.late} (own ${this.lateOwn}) of ${this.frames}  worst ${this.worst.toFixed(0)}, ${this.worstNote}\n${this.frameLog.report()}\n>25/1000: ${LEVELS.map((v) => `${v[0]!.toUpperCase()} ${this.lateShare[v] ?? '-'}`).join('  ')}  pictures ${this.stock.pictures.count}`;
   }
 
   private measure(): void {
@@ -612,6 +618,7 @@ export class App implements Host {
     if (session.phase === 'running' && this.shownPhase !== 'running') { this.input.settle(); this.noteSettings(); }
     this.shownPhase = session.phase;
     ui.diag.dataset.phase = session.phase;
+    ui.end.veil.classList.toggle('testing', !ui.diag.hidden);
     const beep = session.phase === 'countdown' ? session.count : 0;
     if (beep && beep !== this.beeped) this.audio.tone(beep === 1 ? 880 : 440, 0.12, 'sine');
     this.beeped = beep;

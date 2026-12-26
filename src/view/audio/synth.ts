@@ -1,6 +1,7 @@
 import { Clips } from './clips';
 import { Music } from './music';
 import { note, scaleNote } from './score';
+import { chooseSession } from './audioSession';
 import { air, makeHiss, tone } from './voices';
 
 /** Steps of a pentatonic scale: any number of them sounds right together. */
@@ -18,7 +19,7 @@ export class Synth {
   private musicBus!: GainNode;
   private duck!: GainNode;
   private hiss!: AudioBuffer;
-  private on = { music: true, effects: true };
+  private on = { music: true, effects: true, silent: false };
   private lastStep = 0;
   /** The timer of a long pause, 0: none. */
   private hushed = 0;
@@ -26,6 +27,8 @@ export class Synth {
   /** Must be called from a touch, click or key handler. Safe to call often. */
   unlock(): void {
     this.wake();
+    // Before the sound starts or goes on: later the phone may not listen any more.
+    chooseSession(this.on);
     try {
       if (!this.ctx) this.build(new AudioContext());
       // iOS also uses the non-standard "interrupted" state after a phone call.
@@ -54,8 +57,10 @@ export class Synth {
     this.musicBus.gain.value = this.on.music ? MUSIC : 0;
     this.music.connect(ctx, this.duck);
   }
-  set(music: boolean, effects: boolean): void {
-    this.on = { music, effects };
+  /** `silent`: heard also while the phone is silent. */
+  set(music: boolean, effects: boolean, silent: boolean): void {
+    this.on = { music, effects, silent };
+    chooseSession(this.on);
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
     this.musicBus.gain.setTargetAtTime(music ? MUSIC : 0, t, 0.05);
@@ -71,7 +76,7 @@ export class Synth {
     if (!this.hushed) return;
     window.clearTimeout(this.hushed);
     this.hushed = 0;
-    this.set(this.on.music, this.on.effects);
+    this.set(this.on.music, this.on.effects, this.on.silent);
   }
   suspend(): void {
     void this.ctx?.suspend().catch(() => undefined);

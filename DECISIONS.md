@@ -313,3 +313,9 @@
 - **Osobne atlasy `start-base` i `start-light`:** ekran startowy leży przez chwilę na wieży, więc nie może dzielić z nią tekstur. Atlasy gry powstają już w menu, żeby GRAJ reagował szybko.
 - **Kolory Midnight** są inne tylko na ekranie startowym. Postacie są tam 2 razy większe niż w wieży (3 razy było za dużo), a szersze od nocnego wspinacza jeszcze trochę mniejsze.
 - **Menu:** 60 klatek przez 15 s od wejścia lub dotknięcia, potem 30. Z oszczędzaniem baterii i ograniczonym ruchem zawsze 30.
+
+## v0.7.2: poprawki po testach (zasady 12 bez zmian)
+- **120 klatek zostaje domyślnie**, dopóki Damian nie zdecyduje inaczej: 60 mu przeszkadza, choć telefon był chłodniejszy. Zapis bez pola `fast` idzie za `FULL_RATE`, więc zmiana tej stałej nie rusza tych, którzy sami wybrali.
+- Klatki z limitem 60 liczą się do automatu jakości (inaczej niż przy oszczędzaniu baterii), a każde przełączenie zeruje pomiar.
+- `playback` zatrzymuje muzykę z innych aplikacji, więc gra prosi o niego tylko wtedy, gdy sama ma włączoną muzykę lub efekty.
+- `position: fixed` zostaje: większa wysokość `html` ma wydłużyć samą stronę. Zmiany paska stanu nie ruszam bez zgody Damiana, bo wymaga ponownego dodania ikony i eksportu zapisu.

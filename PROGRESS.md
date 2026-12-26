@@ -1,8 +1,15 @@
 # Stan prac
 
-**Hopvolt** (do v0.6.6 „Damianowa Wieża”). **Etapy 0-6** zatwierdzone (v0.6.6, 26.12.2026). **Etap 7 (v0.7.1) zrobiony, Damian przeszedł do uwag na następny etap (26.12.2026).** Całość planu: `PLAN.md`. Potem Etap 8A, w nowej rozmowie z plikiem `PROMPT_Etap_8A.md`.
+**Hopvolt** (do v0.6.6 „Damianowa Wieża”). **Etapy 0-6** zatwierdzone (v0.6.6, 26.12.2026). **Etap 7 (v0.7.1)** zatwierdzony 26.12.2026. **Etap 8A trwa:** część A (v0.7.2) opublikowana, czeka na sprawdzenie na iPhonie. Część B (zasady 13) publikować dopiero po potwierdzeniu v0.7.2. Całość planu: `PLAN.md`.
 
 Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` na `main`). Rekordy Damiana: 654 piętra, combo 632, z umiejętnościami 1180 pięter i combo 988.
+
+## Nowe w v0.7.2 (zasady bez zmian, 12)
+- **Dźwięk w trybie cichym:** przełącznik, domyślnie wyłączony, tylko w Safari (`audio/audioSession.ts`).
+- **120 klatek:** osobny przełącznik, niezależny od jakości obrazu, domyślnie włączony. Oszczędzanie baterii nadal daje 60 klatek i najwyżej średnią jakość.
+- **Pas na dole:** `100vh` w grze z ikony. W Chrome tego błędu nie da się odtworzyć, więc rozstrzyga telefon. Panel pokazuje wiersz `page … inner … screen … safe …`: `page 874` i brak pasa to sukces, `page 874` i pas oznacza, że zostaje zmiana paska stanu, `page 812`, że `100vh` nic nie dało.
+- **Panel diagnostyczny** na ekranie końca leży pod przyciskami.
+- Test z oszczędzaniem baterii (Damian, 10 minut): telefon chłodniejszy, bateria 63% → 61% (bez oszczędzania 80% → 76%), ale 60 klatek przeszkadza. Test zmieniał naraz liczbę klatek i jakość, więc nie wiadomo, co pomogło bardziej. **Do decyzji Damiana:** 120 czy 60 klatek na start (`FULL_RATE` w `save.ts`).
 
 ## Nowe w v0.7.0 i v0.7.1: Hopvolt (zasady bez zmian, 12)
 - **Nazwa i nazwy własne** po angielsku, wspólne dla obu języków (`src/locales/names.ts`). Klucze zapisu, pole w kopii, repozytorium i adres zostały stare.
@@ -28,9 +35,9 @@ Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` n
 - Phaser tworzy ok. 70 KB śmieci na klatkę (pomiar w Chrome), głównie własne macierze i kolory.
 - Poziom niski: tło stref stoi (gwiazdy migoczą) i widać jedną warstwę przed nim.
 - Wynik w linku nie jest sprawdzony, to zabawa między znajomymi. Duch w linku to własna najlepsza próba, nie gra nadawcy.
-- Na iPhonie tryb cichy wycisza grę. Przełącznik dojdzie w v0.7.2, na początku Etapu 8A.
+- Na iPhonie tryb cichy wycisza grę, dopóki gracz nie włączy przełącznika.
 - iPhone 16 Pro, 10 minut gry w v0.7.1: 118 klatek/s, 1,8 ms na klatkę, telefon wyraźnie ciepły, 80% → 76% baterii.
-- Gra z ikony na iPhonie ma pusty pas 62 punktów na dole (błąd iOS przy `black-translucent`), zadanie na v0.7.2.
+- Gra z ikony na iPhonie ma pusty pas 62 punktów na dole (błąd iOS przy `black-translucent`), poprawka w v0.7.2 czeka na sprawdzenie.
 
 ## Mapa
 - `src/core/`: `config.ts` strojenie, `perks.ts` umiejętności, `powers.ts` postacie, `tower.ts` generator, `rhythm.ts` układy stref 1-7, `events.ts` dopalenia i zagrożenia, `elements.ts`, `movement.ts`, `combo.ts`, `simulation.ts`

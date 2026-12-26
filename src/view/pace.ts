@@ -27,8 +27,9 @@ export class Pace {
   /** Something changed: draw at once, and for a moment as usual. */
   wake(now: number): void { this.since = now; this.drawn = -Infinity; }
 
-  gap(phase: Phase, now: number, battery: boolean): number {
-    const climb = battery ? FULL : 0;
+  /** `fast`: a climb takes every refresh of the screen, otherwise 60 a second. */
+  gap(phase: Phase, now: number, battery: boolean, fast = true): number {
+    const climb = battery || !fast ? FULL : 0;
     if (phase === 'running' || phase === 'countdown') return climb;
     const settled = now - this.since > SETTLE_MS;
     if (phase === 'menu') return this.lively && !battery && now - this.since < LIVELY_MS ? FULL : HALF;
@@ -37,9 +38,9 @@ export class Pace {
   }
 
   /** Is this refresh of the screen worth a picture? */
-  due(phase: Phase, now: number, battery: boolean): boolean {
+  due(phase: Phase, now: number, battery: boolean, fast = true): boolean {
     if (phase !== this.phase) { this.phase = phase; this.wake(now); }
-    if (now - this.drawn < this.gap(phase, now, battery) - SLACK) return false;
+    if (now - this.drawn < this.gap(phase, now, battery, fast) - SLACK) return false;
     this.drawn = now;
     return true;
   }

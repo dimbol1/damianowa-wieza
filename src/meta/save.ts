@@ -25,7 +25,13 @@ export interface Settings {
   measured: 'low' | 'medium' | 'high' | null;
   /** Fewer frames and at most the medium picture. Left out: off. */
   battery?: boolean;
+  /** As many pictures as the screen shows, up to 120 a second. Otherwise 60. Left out: `FULL_RATE`. */
+  fast?: boolean;
+  /** Sound also while the phone is silent. Left out: off. */
+  silent?: boolean;
 }
+/** What a player gets who has never chosen between 60 and 120 frames. */
+export const FULL_RATE = true;
 export const DEFAULT_SETTINGS: Settings = { music: true, effects: true, shake: true, flashes: null, calm: null, contrast: null, ghost: true, quality: 'auto', measured: null };
 const LEVELS: readonly unknown[] = ['low', 'medium', 'high'];
 
@@ -93,7 +99,7 @@ export const bestOf = (save: SaveData): RunResult => betterRecords(save.records,
 function parseSettings(raw: Partial<Settings> | null | undefined): Settings {
   const s = { ...DEFAULT_SETTINGS };
   if (!raw || typeof raw !== 'object') return s;
-  for (const key of ['music', 'effects', 'shake', 'flashes', 'calm', 'contrast', 'ghost', 'battery'] as const) if (typeof raw[key] === 'boolean') s[key] = raw[key];
+  for (const key of ['music', 'effects', 'shake', 'flashes', 'calm', 'contrast', 'ghost', 'battery', 'fast', 'silent'] as const) if (typeof raw[key] === 'boolean') s[key] = raw[key];
   if (LEVELS.includes(raw.quality)) s.quality = raw.quality!;
   if (LEVELS.includes(raw.measured)) s.measured = raw.measured!;
   return s;

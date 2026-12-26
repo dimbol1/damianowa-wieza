@@ -3,12 +3,12 @@ import { Pace } from '../src/view/pace';
 import type { Phase } from '../src/view/session';
 
 /** Pictures in the second after the first two, with times as uneven as those of a real browser. */
-function rate(phase: Phase, hz: number, battery = false): number {
+function rate(phase: Phase, hz: number, battery = false, fast = true): number {
   const pace = new Pace();
   let n = 0;
   for (let i = 0; i < hz * 3; i++) {
     const now = 5000 + (i * 1000) / hz + (i % 3) * 0.7;
-    if (pace.due(phase, now, battery) && i >= hz * 2) n++;
+    if (pace.due(phase, now, battery, fast) && i >= hz * 2) n++;
   }
   return n;
 }
@@ -26,6 +26,13 @@ it('saving the battery never goes below 60 in a climb', () => {
   for (const hz of [60, 90, 120]) expect(rate('running', hz, true), String(hz)).toBeGreaterThanOrEqual(60);
   expect(rate('running', 120, true)).toBe(60);
   expect(rate('running', 30, true)).toBe(30);
+});
+it('without 120 frames a climb takes 60 on every faster screen, and the menus stay as they are', () => {
+  expect(rate('running', 120, false, false)).toBe(60);
+  expect(rate('countdown', 120, false, false)).toBe(60);
+  expect(rate('running', 60, false, false)).toBe(60);
+  expect(rate('running', 30, false, false)).toBe(30);
+  expect(rate('menu', 120, false, false)).toBe(30);
 });
 it('a change is drawn at once, and the fall itself is smooth', () => {
   const pace = new Pace();

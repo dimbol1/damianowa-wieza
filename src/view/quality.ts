@@ -46,13 +46,15 @@ export class QualityTuner {
   private before = -1;
   private settled = false;
   private saving = false;
+  private fast = true;
 
   constructor(start: Level) { this.level = start; }
 
   /** Saving the battery shows 60 frames a second whatever the phone could do, so such frames say nothing. Each change starts the measuring anew. */
-  save(on: boolean): void {
-    if (on !== this.saving) this.count = 0;
+  save(on: boolean, fast = true): void {
+    if (on !== this.saving || fast !== this.fast) this.count = 0;
     this.saving = on;
+    this.fast = fast;
   }
 
   /** A frame of a running game. */
