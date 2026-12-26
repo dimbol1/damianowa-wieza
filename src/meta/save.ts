@@ -64,7 +64,10 @@ export interface SaveData {
   duel: DuelBest | null;
   /** Hints during the climb: on until they are finished or skipped. */
   tips: boolean;
+  /** The last days (see `day.ts`) that brought a bonus: for the first climb, and for the tower of the day. Left out: none yet. */
+  bonus?: Paid;
 }
+export interface Paid { day: number; challenge: number }
 export interface TextStore {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
@@ -142,6 +145,7 @@ export function parseSave(text: string | null, fallbackLang: Lang): SaveData {
     for (const p of PERKS) { const level = Math.min(clean.perks[p] ?? 0, count(early.perks?.[p])); if (level) clean.early.perks[p] = level; }
     clean.boost = raw.boost === true;
     clean.tips = raw.tips !== false;
+    if (raw.bonus && typeof raw.bonus === 'object') clean.bonus = { day: count(raw.bonus.day), challenge: count(raw.bonus.challenge) };
     const { daily, duel } = raw;
     if (daily && Number.isSafeInteger(daily.day)) clean.daily = { day: daily.day, ...parseTower(daily, (r) => r.seed === daySeed(daily.day)) };
     if (duel && Number.isSafeInteger(duel.seed) && duel.seed >= 0 && duel.seed <= 0xffffffff) clean.duel = { seed: duel.seed, target: count(duel.target), ...parseTower(duel, (r) => r.seed === duel.seed) };

@@ -43,6 +43,8 @@ export function mergeSaves(file: SaveData, here: SaveData): SaveData {
     daily: joined(checked(file.daily), here.daily, (a, b) => a.day === b.day, (a, b) => (a.day > b.day ? a : b)),
     duel: joined(checked(file.duel), here.duel, (a, b) => a.seed === b.seed, (_, b) => b),
     tips: file.tips && here.tips,
+    // The later day of both: what one of them was paid for, the other is not paid for again.
+    ...(file.bonus || here.bonus ? { bonus: { day: Math.max(file.bonus?.day ?? 0, here.bonus?.day ?? 0), challenge: Math.max(file.bonus?.challenge ?? 0, here.bonus?.challenge ?? 0) } } : {}),
   };
 }
 

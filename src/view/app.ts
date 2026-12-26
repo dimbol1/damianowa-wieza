@@ -8,7 +8,7 @@ import { BlackBox } from '../meta/blackBox';
 import { climbPlan, planAgain, trainingPlan, type Plan } from '../meta/plans';
 import { findSave, leaveSave } from '../meta/handover';
 import { bestOf, hasSave, loadSave, writeSave, type SaveData } from '../meta/save';
-import { nextTrial, packedPerks, trialSave, type Trial } from '../meta/shop';
+import { nextGoal, nextTrial, packedPerks, trialSave, type Trial } from '../meta/shop';
 import { Tips } from '../meta/tips';
 import { LocalLeaderboard } from '../services/leaderboard';
 import { LocalMatchService } from '../services/match';
@@ -169,7 +169,7 @@ export class App implements Host {
     this.forgetTips();
     this.endedAt = performance.now();
     if (this.frames > 0) this.lateShare[this.level] = ((this.late * 1000) / this.frames).toFixed(1);
-    this.ui.end.show(run, bestOf(this.save), this.texts);
+    this.ui.end.show(run, bestOf(this.save), nextGoal(this.save), this.texts);
     this.session.end();
     this.box.note(`fall @${run.result.floor}`);
     if (this.save.settings.quality === 'auto') this.redrawTimer = window.setTimeout(() => this.settleQuality(), REDRAW_AFTER_MS);

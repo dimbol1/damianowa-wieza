@@ -13,23 +13,23 @@ export const ACTIVE = 3;
 const m = (kind: MissionKind, target: number, reward: number): Mission => ({ kind, target, reward });
 /** From easy to hard. */
 const LIST: readonly Mission[] = [
-  m('floor', 10, 10), m('sumJumps', 50, 10), m('high', 3, 10),
-  m('combo', 5, 15), m('bounces', 5, 15), m('floor', 30, 15),
-  m('high', 5, 20), m('sumFloors', 200, 20), m('combo', 10, 25),
-  m('floor', 60, 30), m('kicks', 1, 25), m('score', 2000, 30),
-  m('sumRuns', 10, 30), m('bounces', 20, 30), m('combo', 25, 40),
-  m('floor', 125, 45), m('sumJumps', 1000, 40), m('kicks', 5, 40),
-  m('score', 8000, 50), m('high', 7, 50), m('sumFloors', 1500, 50),
-  m('combo', 50, 60), m('floor', 210, 65), m('springs', 3, 60),
-  m('score', 25000, 70), m('kicks', 15, 70), m('combo', 100, 85),
-  m('floor', 310, 90), m('high', 9, 90), m('sumPoints', 200000, 90),
-  m('combo', 160, 110), m('springs', 12, 100), m('floor', 460, 130),
-  m('score', 100000, 140), m('high', 10, 140), m('combo', 250, 160),
+  m('floor', 10, 20), m('sumJumps', 50, 20), m('high', 3, 20),
+  m('combo', 5, 30), m('bounces', 5, 30), m('floor', 30, 30),
+  m('high', 5, 40), m('sumFloors', 200, 40), m('combo', 10, 50),
+  m('floor', 60, 60), m('kicks', 1, 50), m('score', 2000, 60),
+  m('sumRuns', 10, 60), m('bounces', 20, 60), m('combo', 25, 80),
+  m('floor', 125, 90), m('sumJumps', 1000, 80), m('kicks', 5, 80),
+  m('score', 8000, 100), m('high', 7, 100), m('sumFloors', 1500, 100),
+  m('combo', 50, 120), m('floor', 210, 130), m('springs', 3, 120),
+  m('score', 25000, 140), m('kicks', 15, 140), m('combo', 100, 170),
+  m('floor', 310, 180), m('high', 9, 180), m('sumPoints', 200000, 180),
+  m('combo', 160, 220), m('springs', 12, 200), m('floor', 460, 260),
+  m('score', 100000, 280), m('high', 10, 280), m('combo', 250, 320),
 ];
 /** After the list these come round and round, each time harder. */
 const ROUND: readonly Mission[] = [
-  m('floor', 400, 120), m('sumFloors', 5000, 100), m('combo', 200, 120),
-  m('sumPoints', 500000, 120), m('kicks', 20, 100), m('score', 120000, 140),
+  m('floor', 400, 240), m('sumFloors', 5000, 200), m('combo', 200, 240),
+  m('sumPoints', 500000, 240), m('kicks', 20, 200), m('score', 120000, 280),
 ];
 const ROUND_GROWS = 0.15;
 /** Later rounds are not harder than this one: nobody should be asked for the impossible. */

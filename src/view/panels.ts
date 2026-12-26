@@ -4,7 +4,10 @@ import type { Texts } from '../locales/pl';
 import type { SaveData } from '../meta/save';
 import type { Entry } from '../services/leaderboard';
 import { count, el } from './dom';
+import { BONUS } from '../meta/progress';
+import type { Goal } from '../meta/shop';
 import { achievementText, missionText } from './missionsPanel';
+import { itemName } from './shopPanel';
 import type { Finished } from './runKeeper';
 
 function row(parent: HTMLElement, name: string, value: string, note = ''): void {
@@ -31,7 +34,9 @@ export class EndPanel {
   private readonly rows: HTMLElement;
   private readonly zone: HTMLElement;
   private readonly gains: HTMLElement;
-  private last: { run: Finished; best: RunResult } | null = null;
+  /** The way to the next thing in the shop. */
+  private readonly goal: HTMLElement;
+  private last: { run: Finished; best: RunResult; next: Goal | null } | null = null;
 
   constructor(root: HTMLElement) {
     this.veil = el('div', 'veil end', root);
@@ -40,7 +45,8 @@ export class EndPanel {
     this.record = el('p', 'verdict', this.veil);
     this.rows = el('table', '', this.veil);
     this.zone = el('p', '', this.veil);
-    this.gains = el('ul', 'gains', this.veil);
+    this.gains = el('div', 'gains', this.veil);
+    this.goal = el('div', 'goal', this.veil);
     this.again = el('button', 'again', this.veil);
     const box = el('div', 'pair', this.veil);
     this.share = el('button', '', box);
@@ -48,9 +54,9 @@ export class EndPanel {
     this.veil.hidden = true;
   }
 
-  /** `best`: the records with this run already counted. */
-  show(run: Finished, best: RunResult, t: Texts): void {
-    this.last = { run, best };
+  /** `best`: the records with this run already counted, `next`: what to save for, with its sparks. */
+  show(run: Finished, best: RunResult, next: Goal | null, t: Texts): void {
+    this.last = { run, best, next };
     const n = count;
     const { result, before, counts } = run;
     // On the tower of the day or of a duel this is what the climb was about. The usual records stand in the table.
@@ -69,24 +75,33 @@ export class EndPanel {
     showZone(this.zone, best.floor, t);
     this.gains.replaceChildren();
     this.gains.hidden = !counts || !rewards.sparks;
-    const gain = (text: string, sparks: number): void => { const li = el('li', '', this.gains); el('span', '', li).textContent = text; el('b', 'prize', li).textContent = `+${n(sparks)} ✦`; };
-    const things = [...rewards.missions.map((m) => [`${t.missionDone}: ${missionText(m, t)}`, m.reward] as const),
-      ...rewards.achievements.map((a) => [`${t.achievementDone}: ${achievementText(a, t)}`, a.reward] as const)];
-    gain(t.sparks, rewards.sparks);
-    // There is room for a few. The rest stands in the missions.
-    for (const [text, sparks] of things.slice(0, 3)) gain(text, sparks);
-    this.gains.firstElementChild!.className = 'sum';
-    this.zone.hidden = things.length > 1;
+    const { missions, achievements, bonuses } = rewards, sum = (list: readonly { reward: number }[]): number => list.reduce((all, x) => all + x.reward, 0);
+    const line = (parent: HTMLElement, cls: string, text: string, sparks: number): void => { const row = el('div', cls, parent); el('span', '', row).textContent = text; el('b', 'prize', row).textContent = `+${n(sparks)}${cls === 'sum' ? ' ✦' : ''}`; };
+    line(this.gains, 'sum', t.sparks, rewards.sparks);
+    // What they were for: only what there was, two in a row.
+    const parts = el('div', 'parts', this.gains);
+    for (const [text, sparks] of [[t.forHeight, rewards.height], [t.forCombo, rewards.combo], [t.missions, sum(missions)], [t.achievements, sum(achievements)], [t.forBonus, bonuses.reduce((all, b) => all + BONUS[b], 0)]] as const) if (sparks) line(parts, '', text, sparks);
+    // Two lines for the names. All of them stand in the missions.
+    const names = [...missions.map((m) => missionText(m, t)), ...achievements.map((x) => achievementText(x, t)), ...bonuses.map((b) => t.bonuses[b])];
+    if (names.length) el('small', '', this.gains).textContent = names.join(' · ');
+    this.zone.hidden = names.length > 0;
+    this.goal.replaceChildren();
+    this.goal.hidden = !counts || !next;
+    if (next) {
+      const name = itemName(next.item, t);
+      el('span', '', this.goal).textContent = next.missing ? (next.of === 'sparks' ? t.goalSparks : t.goalPoints).replace('$', name).replace('#', n(next.missing)) : t.goalNow.replace('$', name);
+      el('i', '', el('div', 'bar', this.goal)).style.width = `${Math.min(100, next.share * 100)}%`;
+    }
     this.share.hidden = !counts || !!run.replay.perks || result.score === 0;
     this.share.textContent = t.shareRun;
     // Read aloud at once when the screen appears.
-    this.veil.setAttribute('aria-label', [`${this.label.textContent} ${n(result.score)}`, this.record.textContent, `${t.floor} ${n(result.floor)}`, `${t.bestCombo} ${n(result.combo)}`].filter(Boolean).join('. '));
+    this.veil.setAttribute('aria-label', [`${this.label.textContent} ${n(result.score)}`, this.record.textContent, `${t.floor} ${n(result.floor)}`, `${t.bestCombo} ${n(result.combo)}`, counts && rewards.sparks ? `${t.sparks} ${n(rewards.sparks)}` : ''].filter(Boolean).join('. '));
   }
   setTexts(t: Texts): void {
     this.label.textContent = t.score;
     this.again.textContent = t.again;
     this.toMenu.textContent = t.toMenu;
-    if (this.last) this.show(this.last.run, this.last.best, t);
+    if (this.last) this.show(this.last.run, this.last.best, this.last.next, t);
   }
 }
 

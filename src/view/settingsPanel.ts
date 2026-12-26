@@ -2,7 +2,7 @@ import type { Settings } from '../meta/save';
 import type { Texts } from '../locales/pl';
 import { el } from './dom';
 
-const SWITCHES = ['music', 'effects', 'contrast', 'shake', 'flashes', 'calm', 'ghost', 'tips', 'battery'] as const;
+const SWITCHES = ['music', 'effects', 'battery', 'contrast', 'shake', 'flashes', 'calm', 'ghost', 'tips'] as const;
 export type Switch = (typeof SWITCHES)[number];
 const CHOICES = ['auto', 'high', 'medium', 'low'] as const;
 

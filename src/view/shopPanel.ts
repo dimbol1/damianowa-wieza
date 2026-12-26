@@ -14,6 +14,8 @@ type Tab = (typeof TABS)[number];
 /** Screen points. */
 const PICTURE = { skin: { width: 156, height: 146 }, trail: { width: 132, height: 96 }, hero: { width: 150, height: 170 } } as const;
 
+export const itemName = (item: Item, t: Texts): string => (item.kind === 'perk' ? t.perkNames[item.id] : item.kind === 'trail' ? t.trails[item.id] : isHero(item.id) ? t.heroes[item.id] : t.skins[item.id]);
+
 /** Abilities, skins and trails. It only shows the save and says what was pressed. */
 export class ShopPanel {
   readonly veil: HTMLElement;
@@ -160,7 +162,7 @@ export class ShopPanel {
     const b = el('button', 'buy', parent);
     b.textContent = `${this.texts.buy} ${count(price)} ✦`;
     b.dataset.key = item.id;
-    const { texts: t } = this, name = item.kind === 'perk' ? t.perkNames[item.id] : item.kind === 'trail' ? t.trails[item.id] : isHero(item.id) ? t.heroes[item.id] : t.skins[item.id];
+    const { texts: t } = this, name = itemName(item, t);
     b.setAttribute('aria-label', `${t.buy}: ${name}, ${t.sparks}: ${count(price)}`);
     b.disabled = canBuy(this.save, item) !== 'ok';
     b.addEventListener('click', () => this.onBuy(item));

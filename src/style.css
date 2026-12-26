@@ -71,7 +71,7 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
 #ui .switch { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-width: 0; text-align: left; }
 .switch b { color: var(--amber); }
 .switch[aria-checked='false'] b { color: var(--ink); opacity: .6; }
-.settings-panel .hint { font-size: 15px; opacity: .8; }
+.settings-panel .hint { font-size: 15px; opacity: .8; max-width: 44ch; }
 .pair { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 8px; }
 .pair button { min-width: 0; padding: 0 14px; }
 .message { min-height: 23px; color: var(--amber); }
@@ -146,8 +146,12 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
 .climbs { display: flex; flex-direction: column; gap: 6px; }
 .climbs button { display: flex; justify-content: space-between; align-items: center; }
 .gains { list-style: none; margin: 0; padding: 0; width: min(290px, 100%); font-size: 16px; }
-.gains li { display: flex; justify-content: space-between; gap: 12px; text-align: left; }
-.gains .sum { font-size: 19px; }
+.gains .sum, .parts > div { display: flex; justify-content: space-between; gap: 12px; text-align: left; }
+.gains .sum { font-size: 21px; }
+.parts { display: grid; grid-template-columns: 1fr 1fr; gap: 0 22px; }
+.gains small { font-size: 14px; opacity: .85; text-align: left; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.goal { width: min(290px, 100%); font-size: 15px; text-align: left; line-height: 1.25; }
+.goal .bar { margin: 4px 0 0; border: 1px solid rgb(244 236 255 / .3); }
 .duel .total { font: 400 64px/1.1 'Tilt Neon', sans-serif; }
 .duel p { max-width: 34ch; }
 .veil.duel { background: rgb(11 10 31 / .94); }

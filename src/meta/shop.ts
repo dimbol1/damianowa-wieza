@@ -59,6 +59,23 @@ export function canBuy(save: SaveData, item: Item): Answer {
   if (save.total < terms.points) return 'points';
   return sparks(save) < terms.price ? 'sparks' : 'ok';
 }
+/** The next thing worth saving for. `missing`: sparks, or points from all runs when only these are short. 0: it can be bought now. `share`: 0 to 1. */
+export interface Goal { item: Item; missing: number; of: 'sparks' | 'points'; share: number }
+/**
+ * The cheapest thing that needs nothing but more sparks. If there is none: the dearest that can be bought right away, then
+ * the one with the fewest points missing. Null: everything is bought, or waits for a higher zone or a longer combo.
+ */
+export function nextGoal(save: SaveData): Goal | null {
+  const items: Item[] = [...SKINS.map((id): Item => ({ kind: 'skin', id })), ...PERKS.map((id): Item => ({ kind: 'perk', id })), ...TRAILS.map((id): Item => ({ kind: 'trail', id }))];
+  const have = sparks(save), all = items.map((item) => ({ item, answer: canBuy(save, item), terms: termsOf(save, item)! }));
+  const pick = (answer: Answer, key: 'price' | 'points', way: 1 | -1) => all.filter((x) => x.answer === answer).sort((a, b) => way * (a.terms[key] - b.terms[key]))[0];
+  const saving = pick('sparks', 'price', 1);
+  if (saving) return { item: saving.item, missing: saving.terms.price - have, of: 'sparks', share: have / saving.terms.price };
+  const now = pick('ok', 'price', -1);
+  if (now) return { item: now.item, missing: 0, of: 'sparks', share: 1 };
+  const later = pick('points', 'points', 1);
+  return later ? { item: later.item, missing: later.terms.points - save.total, of: 'points', share: save.total / later.terms.points } : null;
+}
 /** Buys and puts it on at once. */
 export function buy(save: SaveData, item: Item): Answer {
   const answer = canBuy(save, item);
