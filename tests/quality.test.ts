@@ -34,6 +34,29 @@ it('does not judge from a few frames', () => {
   for (let i = 0; i < 500; i++) t.add(60);
   expect(t.decide()).toBe(false);
 });
+it('frames of the battery saver never count, and every switch starts the measuring anew', () => {
+  // A 120 Hz phone: 60 frames a second while it saves the battery, then 120. Mixed together, the slow ones would look late.
+  const mix = new QualityTuner('high');
+  for (let i = 0; i < 300; i++) mix.add(16.7);
+  for (let i = 0; i < 600; i++) mix.add(8.3);
+  expect(mix.decide()).toBe(true);
+  const t = new QualityTuner('high');
+  t.save(true);
+  for (let i = 0; i < 2000; i++) t.add(16.7);
+  expect(t.decide()).toBe(false);
+  t.save(false);
+  for (let i = 0; i < 899; i++) t.add(8.3);
+  expect(t.decide()).toBe(false);
+  t.save(false); // another setting changed: nothing is lost
+  t.add(8.3);
+  expect([t.decide(), t.level]).toEqual([false, 'high']);
+  // Switched on in the middle of a run: what was measured before is forgotten too.
+  for (let i = 0; i < 800; i++) t.add(i % 8 ? 8.3 : 50);
+  t.save(true);
+  t.save(false);
+  for (let i = 0; i < 200; i++) t.add(8.3);
+  expect([t.decide(), t.level]).toEqual([false, 'high']);
+});
 it('starts low only on phones known to be weak', () => {
   expect(firstLevel(6, undefined)).toBe('high');
   expect(firstLevel(8, 2)).toBe('low');

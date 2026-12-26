@@ -45,19 +45,26 @@ export class QualityTuner {
   /** Badness before the last step down, or -1. */
   private before = -1;
   private settled = false;
+  private saving = false;
 
   constructor(start: Level) { this.level = start; }
 
+  /** Saving the battery shows 60 frames a second whatever the phone could do, so such frames say nothing. Each change starts the measuring anew. */
+  save(on: boolean): void {
+    if (on !== this.saving) this.count = 0;
+    this.saving = on;
+  }
+
   /** A frame of a running game. */
   add(ms: number): void {
-    if (ms <= 0 || ms > 250) return;
+    if (this.saving || ms <= 0 || ms > 250) return;
     this.times[this.count % WINDOW] = ms;
     this.count++;
   }
 
   /** Called between runs. True when the level has changed. */
   decide(): boolean {
-    if (this.settled || this.count < WINDOW) return false;
+    if (this.saving || this.settled || this.count < WINDOW) return false;
     const sorted = this.times.slice().sort(), usual = sorted[WINDOW >> 1]!;
     const late = sorted.reduce((n, t) => n + (t > usual * LATE ? 1 : 0), 0) / WINDOW;
     const bad = late + (usual > SLOW_MS ? 1 : 0);

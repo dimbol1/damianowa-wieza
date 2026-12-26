@@ -179,8 +179,7 @@ export class App implements Host {
     window.clearTimeout(this.redrawTimer);
     if (!this.redrawTimer) return;
     this.redrawTimer = 0;
-    // Saving the battery is not a verdict on the phone.
-    if (this.save.settings.quality !== 'auto' || this.save.settings.battery || !this.tuner.decide()) return;
+    if (this.save.settings.quality !== 'auto' || !this.tuner.decide()) return;
     this.save.settings.measured = this.tuner.level;
     writeSave(store, this.save);
     this.box.note(`quality ${this.tuner.level}`);
@@ -473,6 +472,7 @@ export class App implements Host {
     };
   }
   private applySettings(): void {
+    this.tuner.save(!!this.save.settings.battery);
     const { music, effects, quality } = this.save.settings, { calm, flashes, shake, contrast } = this.look;
     this.audio.set(music, effects);
     this.root.classList.toggle('calm', calm);
