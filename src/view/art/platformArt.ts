@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { TOWER } from '../../core/config';
+import { DEEP, TOWER } from '../../core/config';
 import { Kind, moves, type Platform } from '../../core/elements';
 import type { Drawing } from './atlas';
 import { MARKS, RAIL_UNDER, WHEEL } from './elementArt';
@@ -33,7 +33,7 @@ const scallop = (y: number, r: number, step: number, from = 0): Path => (c) => {
 const every = (from: number, step: number, draw: (x: number, i: number) => void): void => { for (let i = 0, x = from; x < END; i++, x += step) draw(x, i); };
 
 /** One look for every zone, in the order of ZONES. */
-const LOOKS: readonly Look[] = [
+const DRAWN_LOOKS: readonly Look[] = [
   { // Street: the marquee of a cinema, a tube around it and a row of bulbs.
     body: (c, t) => { c.fillStyle = vertical(c, 0, 0.56, t.light, t.deep); slab(c, 0.56, 0.2); c.fill(); },
     neon: (c, u, a, b) => {
@@ -121,6 +121,8 @@ const LOOKS: readonly Look[] = [
     },
   },
 ];
+/** Glitch and infinity borrow theirs for now. */
+const LOOKS: readonly Look[] = [...DRAWN_LOOKS, DRAWN_LOOKS[3]!, DRAWN_LOOKS[6]!];
 function icicle(i: number): number { return 0.42 + 0.34 * Math.abs(Math.sin(i * 2.2 + 1)); }
 function rgbOf(color: string): string { return [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16)).join(','); }
 function lamp(c: Ctx, x: number, y: number, r: number, color: string): void {
@@ -132,7 +134,7 @@ function lamp(c: Ctx, x: number, y: number, r: number, color: string): void {
 }
 
 /** In the second part of a zone its two colours change places. */
-export const HALFWAY: readonly number[] = [25, 85, 160, 250, 375, 550, 775, 1000];
+export const HALFWAY: readonly number[] = [25, 85, 160, 250, 375, 550, 775, 1000, 2000, 2750];
 
 const frameSize = (u: number) => ({ width: (HALF + 2 * GLOW) * u, height: (DEPTH + 2 * GLOW) * u });
 function inUnits(c: Ctx, u: number, draw: () => void): void {
@@ -184,7 +186,7 @@ export function cutPlatforms(scene: Phaser.Scene, u: number, atlas: 'base' | 'li
   const names = [...LOOKS.flatMap((_, i) => (atlas === 'base' ? [`platform-${i}`] : [`neon-${i}-0`, `neon-${i}-1`])), ...(atlas === 'base' ? MARKS.map((_, i) => `mark-${i + 1}`) : [])];
   for (const name of names) {
     const f = texture.get(name);
-    for (let w = 2.5; w <= TOWER.width; w += 0.5) {
+    for (let w: number = DEEP.narrowest; w <= TOWER.width; w += 0.5) {
       const wide = Math.round((w / 2 + GLOW) * u);
       texture.add(cut(name, w), 0, f.cutX, f.cutY, wide, f.cutHeight);
       if (w === TOWER.width) texture.add(cut(name, w, true), 0, f.cutX, f.cutY, wide, Math.round((GLOW + SHALLOW) * u));

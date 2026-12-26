@@ -7,7 +7,7 @@ const list = (kind: Achievement['kind'], pairs: readonly (readonly [number, numb
 
 /** They follow from the records, and records never fall, so they need no place in the save and old records count at once. */
 export const ACHIEVEMENTS: readonly Achievement[] = [
-  ...list('zone', [[1, 10], [2, 20], [3, 30], [4, 50], [5, 80], [6, 120], [7, 200]]),
+  ...list('zone', [[1, 10], [2, 20], [3, 30], [4, 50], [5, 80], [6, 120], [7, 200], [8, 500], [9, 1000]]),
   ...list('combo', [...COMBO.tiers.map((at, i) => [at, [10, 15, 20, 30, 50, 80, 120, 200][i]!] as const), [500, 300]]),
   ...list('floor', [[25, 5], [100, 20], [250, 40], [500, 100], [1000, 300], [1500, 500]]),
 ];

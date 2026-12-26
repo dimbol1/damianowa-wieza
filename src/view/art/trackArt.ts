@@ -33,7 +33,7 @@ const crystal = (p: Pick<Ctx, 'moveTo' | 'lineTo'>, y: number, s: number): void 
   p.moveTo(X, y - s); p.lineTo(X + R, y - s + 0.4); p.lineTo(X + R, y - 0.24); p.lineTo(X, y); p.lineTo(X - R, y - 0.24); p.lineTo(X - R, y - s + 0.4); p.lineTo(X, y - s);
 };
 
-const PILLARS: readonly Pillar[] = [
+const DRAWN_PILLARS: readonly Pillar[] = [
   { // Street: bricks, and arrows of a sign: up. Between them a lit window.
     solid: (c) => { c.fillStyle = 'rgba(20,6,24,.6)'; for (let r = 0; r < 8; r++) { c.fillRect(0, r * 0.5, W, 0.05); c.fillRect((r % 2) * 0.35 + 0.2, r * 0.5, 0.05, 0.5); } },
     neon: (c, u, a, b) => {
@@ -80,6 +80,9 @@ const PILLARS: readonly Pillar[] = [
     neon: (c, u, a, b) => { for (let i = 0; i < 6; i++) tube(c, u, i % 2 ? b : a, T * 0.9, (p) => { const y = ((i + 0.5) * H) / 6; for (let n = 0; n <= 4; n++) { const at = (n / 4 + i / 12) * TAU; p.lineTo(X + 1.1 * R * Math.cos(at), y + (1.1 * R * Math.sin(at) * DRAWN) / PIECE); } }); },
   },
 ];
+
+/** Glitch and infinity borrow theirs for now. */
+const PILLARS: readonly Pillar[] = [...DRAWN_PILLARS, DRAWN_PILLARS[3]!, DRAWN_PILLARS[4]!];
 
 export function pillarDrawings(u: number): Drawing[] {
   return PILLARS.map((p, i) => ({ name: `pillar-${i}`, width: PILLAR * u, height: PIECE * u, inset: 0, draw: (c) => {

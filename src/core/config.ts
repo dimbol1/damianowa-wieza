@@ -1,5 +1,5 @@
 /** All gameplay tuning lives here. Units: j. (tower units), seconds. */
-export const RULES_VERSION = 12;
+export const RULES_VERSION = 13;
 export const STEP_HZ = 60;
 export const STEP_S = 1 / STEP_HZ;
 /** Longer gaps pause the game instead of being caught up. */
@@ -65,8 +65,18 @@ export const SCROLL = {
   breathFloors: 12,
 } as const;
 
-/** First floor of every zone, from the street to beyond time. */
-export const ZONES = [0, 50, 120, 200, 300, 450, 650, 900] as const;
+/** First floor of every zone, from the street to infinity. */
+export const ZONES = [0, 50, 120, 200, 300, 450, 650, 900, 1500, 2500] as const;
+
+/** From here on the tower gets harder without a limit, so nobody climbs forever. Below, nothing of it is felt. */
+export const DEEP = {
+  from: 1500,
+  /** Added to the speed of the camera for every floor, j./s. */
+  scroll: 0.0012,
+  /** After so many floors every platform is one unit narrower, then two, down to the narrowest that is fair. */
+  narrowFloors: 2000,
+  narrowest: 2,
+} as const;
 
 export const COMBO = {
   /** A jump must gain this many floors to start or continue a combo. */
@@ -130,6 +140,11 @@ export const BOOST = {
   /** Stardust: upward speed of one more jump in the air, j./s, only while the climber rises slower than `dustBelow`. */
   dustJump: 20,
   dustBelow: 12,
+  /** Supernova: so many jumps count so many times for the combo. */
+  novaJumps: 3,
+  novaTimes: 2,
+  /** Ctrl+Z lies only in every so many-th wave of the glitch, or nobody would ever fall there. Between them come boosts of earlier zones. */
+  undoWaves: 4,
   /** Half of the width in which it is touched, and its height above the platform, tower units. */
   half: 0.5,
   height: 1.2,
@@ -162,6 +177,13 @@ export const HAZARD = {
   holeOff: TOWER.width / 2 - 2,
   holeUp: 4,
   holeReach: 7,
+  /** Bug: warning, then the platform is elsewhere. The shortest and the longest jump, and how far it may then be from its neighbours, tower units. */
+  bugWarnS: 1.2,
+  bugLeast: 2,
+  bugMost: 4,
+  bugReach: 5.5,
+  /** Eclipse: only the edges of the platforms are seen. It changes nothing else. */
+  eclipseS: 3,
   /** Floors from one to the next: at least, and up to so many more. */
   gustEvery: 11,
   gustMore: 6,
@@ -173,6 +195,10 @@ export const HAZARD = {
   meteorMore: 5,
   holeEvery: 11,
   holeMore: 6,
+  bugEvery: 10,
+  bugMore: 5,
+  eclipseEvery: 16,
+  eclipseMore: 6,
   /** Share of the groups of three platforms on the roofs that miss their middle one. */
   gapShare: 0.35,
   /** The same for the pairs of the nebula: how many of them have a missing floor behind them. */

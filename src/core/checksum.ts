@@ -16,7 +16,8 @@ export function checksum(state: SimState): number {
   h = mix(h, state.seed);
   h = mix(h, state.rng);
   for (const p of state.players) {
-    for (const key of PLAYER_KEYS) if (p.perks > 0 || (key !== 'perks' && key !== 'rescues' && key !== 'power')) h = mix(h, p[key]);
+    // A field newer than the recorded climbs counts only when it is used.
+    for (const key of PLAYER_KEYS) if (key === 'undo' ? p.undo > 0 : p.perks > 0 || (key !== 'perks' && key !== 'rescues' && key !== 'power')) h = mix(h, p[key]);
   }
   return h;
 }

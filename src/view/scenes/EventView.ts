@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { HAZARD, STEP_HZ, TOWER } from '../../core/config';
-import type { Platform } from '../../core/elements';
-import { BOLT_WARN, boltFloor, FROST, GUST_WARN, Hazard, hazardNow, HOLE_WARN, holeX, holeY, isFrozen, METEOR_END, METEOR_WARN, meteorX, meteorY } from '../../core/events';
+import { isGone, Kind, type Platform } from '../../core/elements';
+import { BOLT_WARN, boltFloor, BUG_WARN, bugFloor, FROST, GUST_WARN, Hazard, hazardNow, HOLE_WARN, holeX, holeY, isFrozen, METEOR_END, METEOR_WARN, meteorX, meteorY } from '../../core/events';
 import { AIR } from '../../core/movement';
 import type { PlayerState } from '../../core/simulation';
 import { floorY, platformAt } from '../../core/tower';
@@ -18,9 +18,12 @@ const DRIFT = 2.5, BLOW = 17;
 const STRIKE_STEPS = 18;
 /** The next boost may come into view before the last one has left it. */
 const ITEMS = 2;
-const ITEM_COLORS = [0xffb347, 0xff8f6b, 0xffd9f0, 0xa4ff4a, 0xfff08a, 0xff6f91, 0xe6a0ff] as const;
+const ITEM_COLORS = [0xffb347, 0xff8f6b, 0xffd9f0, 0xa4ff4a, 0xfff08a, 0xff6f91, 0xe6a0ff, 0xc6ff3d, 0xffe27a] as const;
 /** Frosty platforms in one view, and marks along the line of a meteor. */
 const FROSTS = 4, MARKS = 9;
+const BUG = 0xff4df0, EDGE = 0xf4ecff;
+/** How dark an eclipse is, and steps until it is so: it comes and goes softly, it is no flash. */
+const DARK = 0.93, DUSK = 24;
 
 /** Boosts on the platforms and the hazards of the zones. It only shows what the state of the player says. */
 export class EventView {
@@ -49,6 +52,13 @@ export class EventView {
   private holeFloor = AIR;
   private open = 0;
   private turn = 0;
+  /** The marked platform of a bug and the place where it will be: a frame of four lines for each. */
+  private readonly frames: Image[] = [];
+  /** Eclipse: darkness over everything but the climber, and the edges to land on above it. */
+  private dark!: Image;
+  private readonly edges: Image[] = [];
+  private edge = 0;
+  private night = 0;
 
   /** The wind blows behind the platforms, so it never hides an edge. */
   constructor(scene: Phaser.Scene, private readonly layout: Layout, private readonly calm: boolean, private readonly contrast: boolean, private readonly flash: FlashGuard) {
@@ -56,8 +66,12 @@ export class EventView {
     this.hole = scene.add.image(0, 0, 'base', 'hole').setVisible(false);
     this.bolt = scene.add.image(0, 0, 'base', 'bolt').setOrigin(0.5, 1).setVisible(false);
   }
-  buildFront(scene: Phaser.Scene): void {
-    const part = (frame: string): Image => scene.add.image(0, 0, 'base', frame).setVisible(false);
+  /** `slots`: platforms in one view. */
+  buildFront(scene: Phaser.Scene, slots: number): void {
+    const part = (frame: string): Image => scene.add.image(0, 0, 'base', frame).setVisible(false), { play } = this.layout;
+    this.dark = part('solid').setOrigin(0).setPosition(0, play.y).setDisplaySize(scene.scale.width, play.height);
+    for (let i = 0; i < slots; i++) this.edges.push(part('white').setTint(EDGE));
+    for (let i = 0; i < 8; i++) this.frames.push(part('white').setTint(BUG));
     for (let i = 0; i < ITEMS; i++) this.halos.push(scene.add.image(0, 0, 'light', 'glow').setBlendMode(Phaser.BlendModes.ADD).setVisible(false));
     for (let i = 0; i < ITEMS; i++) this.items.push(part('boost-1'));
     for (let i = 0; i < FROSTS; i++) { this.crusts.push(part('frost-crust'), part('frost-crust').setFlipX(true)); this.frosts.push(part('frost-sign')); }
@@ -66,7 +80,7 @@ export class EventView {
     this.sign = part('bolt-sign');
     this.corners.push(part('bolt-corner'), part('bolt-corner').setFlipX(true));
   }
-  reset(): void { this.wind = this.way = this.strikeLeft = this.open = 0; this.struck = this.holeFloor = AIR; }
+  reset(): void { this.wind = this.way = this.strikeLeft = this.open = this.night = 0; this.struck = this.holeFloor = AIR; }
 
   /** Lightning into this floor. Without a flash it is drawn pale. */
   strike(floor: number): void {
@@ -79,7 +93,9 @@ export class EventView {
   step(p: PlayerState, seed: number): void {
     this.age++;
     if (this.strikeLeft > 0) this.strikeLeft--;
-    const hazard = hazardNow(p, seed), hole = hazard === Hazard.Hole, pushes = hole || hazard === Hazard.Gust, blows = pushes && p.hazardTicks >= (hole ? HOLE_WARN : GUST_WARN);
+    const hazard = hazardNow(p, seed);
+    this.night = Math.max(0, Math.min(1, this.night + (hazard === Hazard.Eclipse ? 1 : -1) / DUSK));
+    const hole = hazard === Hazard.Hole, pushes = hole || hazard === Hazard.Gust, blows = pushes && p.hazardTicks >= (hole ? HOLE_WARN : GUST_WARN);
     if (pushes) { this.dir = platformAt(seed, p.hazardFloor).aim; this.holeFloor = hole ? p.hazardFloor : AIR; }
     this.wind += ((blows ? 1 : pushes ? 0.6 : 0) - this.wind) * 0.12;
     this.open += ((hole ? (blows ? 1 : 0.62) : 0) - this.open) * 0.1;
@@ -88,13 +104,18 @@ export class EventView {
   }
 
   begin(): void {
-    this.used = this.frosty = 0;
+    this.used = this.frosty = this.edge = 0;
+    for (const e of this.edges) e.setVisible(false);
     for (const i of this.frosts) i.setVisible(false);
     for (const i of this.crusts) i.setVisible(false);
     for (let i = 0; i < ITEMS; i++) { this.items[i]!.setVisible(false); this.halos[i]!.setVisible(false); }
   }
   /** Called for every platform in the view. `moved`: where it is now. */
   platform(floor: number, plat: Platform, moved: number, p: PlayerState, seed: number, toX: To, toY: To): void {
+    if (this.night > 0 && this.edge < this.edges.length && plat.kind !== Kind.Gap && !isGone(floor, p.crackFloor, p.crackTicks)) {
+      const { unit: u } = this.layout, wide = plat.right - plat.left;
+      this.edges[this.edge++]!.setVisible(true).setPosition(toX(plat.left + moved + wide / 2), toY(floorY(floor)) + 0.05 * u).setDisplaySize(wide * u, 0.13 * u).setAlpha(this.night);
+    }
     if (plat.hazard === Hazard.Frost && this.frosty < FROSTS && !isFrozen(p, seed, floor)) this.frost(this.frosty++, floor, plat, moved, p, toX, toY);
     if (!plat.boost || floor <= p.boostFloor || this.used >= ITEMS) return;
     const { unit: u } = this.layout, i = this.used++, x = toX(plat.left + moved + plat.boostX), y = toY(floorY(floor) + 0.85 + (this.calm ? 0 : 0.09 * Math.sin(this.age * 0.07)));
@@ -132,8 +153,23 @@ export class EventView {
     if (on) this.hole.setPosition(toX(holeX(this.dir)), toY(holeY(this.holeFloor))).setRotation(this.turn).setDisplaySize(size, size).setAlpha(Math.min(1, this.open * 2));
   }
 
+  /** Both frames until the platform jumps: around it, and around the place where it is going to be. */
+  private drawBug(p: PlayerState, seed: number, toX: To, toY: To): void {
+    const { unit: u } = this.layout, floor = bugFloor(p, seed), on = floor !== AIR && p.hazardTicks < BUG_WARN;
+    for (const f of this.frames) f.setVisible(on);
+    if (!on) return;
+    const { left, right, shift } = platformAt(seed, floor), y = toY(floorY(floor)), wide = (right - left) * u, tall = 0.62 * u, t = 0.09 * u, near = p.hazardTicks / BUG_WARN;
+    for (const [n, off] of [[0, 0], [1, shift]] as const) {
+      const x = toX((left + right) / 2 + off), alpha = Math.min(1, near * 8) * (n || this.calm ? 1 : 0.55);
+      for (const [i, dx, dy, w, h] of [[0, 0, 0, wide + t, t], [1, 0, tall, wide + t, t], [2, -wide / 2, tall / 2, t, tall], [3, wide / 2, tall / 2, t, tall]] as const)
+        this.frames[n * 4 + i]!.setPosition(x + dx, y + dy).setDisplaySize(w, h).setAlpha(alpha);
+    }
+  }
+
   /** `k`: how far this frame is between the last two steps. */
   draw(p: PlayerState, seed: number, k: number, toX: To, toY: To): void {
+    this.dark.setVisible(this.night > 0).setAlpha(DARK * this.night);
+    this.drawBug(p, seed, toX, toY);
     this.drawMeteor(p, seed, k, toX, toY);
     this.drawHole(toX, toY);
     // Streaks of a black hole run to it, as high and low as it reaches. Those of the wind fill the view.

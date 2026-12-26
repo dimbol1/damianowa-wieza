@@ -1,6 +1,6 @@
 import type { Beat, LayerMode, LayerSpec, Mix, Palette, Sky, Slots, ZoneSpec } from './zones';
 
-/** The six zones above the clouds. The back layer is a computed sky, in front of it at most three painted layers. */
+/** The zones from the clouds up. The back layer is a computed sky, in front of it at most three painted layers. */
 const layer = (art: string, mode: LayerMode, depth: number, alpha: number, more: Partial<LayerSpec> = {}): LayerSpec => ({ art, mode, depth, alpha, ...more });
 const sky = (name: string): LayerSpec => layer(`sky-${name}`, 'sky', 0, 1);
 /** Things made of light add up with the sky behind them. Weaker, they stay below the edges to land on. */
@@ -154,5 +154,25 @@ export const HIGH_ZONES: readonly ZoneSpec[] = [
     loop: { beat: 0, floors: 98 },
     climax: { floor: 50, again: 100 },
     endless,
+  },
+  // Both on ready pictures for now. The glitch brings back things of the zones below.
+  {
+    id: 'glitch', song: 'glitch',
+    palette: { main: 0xc6ff3d, accent: 0xff3df0, night: 0x100a24 },
+    beats: long(L.nebula, 14, 7,
+      [[L.rods, null, null], [L.wings, L.satellites, null], [L.cube, L.rods, null], [L.ice, L.cube, null], [L.stag, L.ice, null], [L.rocks2, L.stag, null], [L.wings, L.rocks2, null]],
+      (k) => [from(0.4, 0.8, k), 0.3, 0.2, k], () => mix(0.9, 0.85, 0.95, 0.9, 0.7), [{}, { main: 0xff5fc0, accent: 0xc6ff3d }, { main: 0xe8ff6a, accent: 0xff6a5a }]),
+    loop: { beat: 0, floors: 98 },
+    climax: { floor: 50, again: 100 },
+  },
+  {
+    id: 'infinity', song: 'infinity',
+    palette: { main: 0xfff3c4, accent: 0xc9a2ff, night: 0x100a26 },
+    beats: long(L.beyond, 14, 7,
+      [[L.dial, null, null], [L.ringed, L.dial, null], [L.dialLow, L.ringed, null], [L.comet, L.dialLow, null], [L.dial, L.comet, null], [L.jelly, L.dial, null], [L.dialLow, L.jelly, null]],
+      () => [8, 0.22, 0.6, 0.8], () => mix(1, 0.85, 0.95, 0.95, 0.9), [{}]),
+    loop: { beat: 0, floors: 98 },
+    climax: { floor: 50, again: 100 },
+    endless: (part) => endless(part * 1.7 + 4),
   },
 ];

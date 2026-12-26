@@ -64,6 +64,10 @@ export class Numbers {
   private readonly iconName: Image;
   private readonly iconBack: Image;
   private readonly uses: Image[] = [];
+  /** The fall that can be undone: it waits under the boost at work. */
+  private readonly undo: Image;
+  private readonly undoName: Image;
+  private undoNameLeft = 0;
   private shownBoost = 0;
   private nameLeft = 0;
   private readonly dpr: number;
@@ -92,6 +96,8 @@ export class Numbers {
     this.comboWord = image('word-combo').setOrigin(0, 0.5);
     this.icon = image('boost-1');
     this.iconName = image('word-boost-1').setTint(INK);
+    this.undo = image('boost-8');
+    this.undoName = image('word-boost-8').setTint(INK);
     this.iconBack = image('solid').setAlpha(0.85);
     for (let i = 0; i < BOOST.chargeJumps; i++) this.uses.push(image('white').setTint(AMBER));
     this.score = new Glyphs(scene, f.score, 9);
@@ -105,11 +111,13 @@ export class Numbers {
   }
   reset(): void {
     this.shownScore = this.shownFloor = this.shownCombo = -1;
-    this.pop = this.bonusLeft = this.nameLeft = this.shownBoost = 0;
+    this.pop = this.bonusLeft = this.undoNameLeft = this.nameLeft = this.shownBoost = 0;
   }
   hide(): void {
     for (const g of [this.score, this.floor, this.combo, this.worth, this.bonus]) g.hide();
     for (const i of [this.back, this.fill, this.floorWord, this.comboWord]) i.setVisible(false);
+    this.undo.setVisible(false);
+    this.undoName.setVisible(false);
     this.hideBoost();
   }
   private hideBoost(): void {
@@ -117,6 +125,16 @@ export class Numbers {
   }
   /** Somebody has just taken it: its name is written for a moment. */
   showBoost(): void { this.shownBoost = 0; this.nameLeft = ICON.name; }
+  showUndo(): void { this.undoNameLeft = ICON.name; }
+  private drawUndo(p: PlayerState): void {
+    const { dpr } = this, x = this.middle + (BAR.width / 2 + ICON.off) * dpr, y = this.top + (p.boost ? 82 : 20) * dpr, size = ICON.size * dpr;
+    if (this.undoNameLeft > 0) this.undoNameLeft--;
+    this.undo.setVisible(p.undo > 0);
+    this.undoName.setVisible(p.undo > 0 && this.undoNameLeft > 0);
+    if (p.undo === 0) return;
+    this.undo.setPosition(x, y).setDisplaySize(size, size);
+    this.undoName.setPosition(x, y + 27 * dpr).setScale(0.8).setAlpha(Math.min(1, this.undoNameLeft / 15));
+  }
   private drawBoost(p: PlayerState): void {
     if (!p.boost) {
       if (this.shownBoost) { this.shownBoost = 0; this.hideBoost(); }
@@ -130,7 +148,7 @@ export class Numbers {
       this.iconName.setFrame(`word-boost-${p.boost}`).setPosition(x, y + 37 * dpr).setScale(0.8);
       this.iconBack.setPosition(x, lineY).setDisplaySize(wide + 3 * dpr, 7 * dpr).setVisible(true);
     }
-    const charge = p.boost === Boost.Charge, part = p.boostLeft / boostTicks(p.boost), step = wide / uses.length;
+    const charge = p.boost === Boost.Charge || p.boost === Boost.Nova, part = p.boostLeft / boostTicks(p.boost), step = wide / uses.length;
     for (let i = 0; i < uses.length; i++) {
       const u = uses[i]!.setVisible(charge ? i < p.boostLeft : i === 0);
       if (charge) u.setPosition(x + (i - (uses.length - 1) / 2) * step, lineY).setDisplaySize(step - 3 * dpr, 4 * dpr);
@@ -163,6 +181,7 @@ export class Numbers {
     } else this.bonus.hide();
 
     this.drawBoost(p);
+    this.drawUndo(p);
     const on = p.comboFloors > 0;
     if (p.comboFloors !== this.shownCombo) {
       this.shownCombo = p.comboFloors;

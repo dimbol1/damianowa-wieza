@@ -17,12 +17,14 @@ export interface Platform {
   /** What lies on it (`Boost`, 0: nothing) and how far from its left edge. */
   readonly boost: number;
   readonly boostX: number;
-  /** What starts here (`Hazard`, 0: nothing). Gust, meteor: the way it goes, -1 or 1. Black hole: its side. Bolt: how many floors higher it strikes. */
+  /** What starts here (`Hazard`, 0: nothing). Gust, meteor: the way it goes, -1 or 1. Black hole: its side. Bolt, bug: how many floors higher it strikes. */
   readonly hazard: number;
   readonly aim: number;
+  /** How far a bug throws this platform sideways, 0: never. When it does: `shiftNow` in `events.ts`. */
+  readonly shift: number;
 }
 
-export const still = (left: number, right: number): Platform => ({ left, right, kind: Kind.Plain, lo: 0, hi: 0, period: 1, phase: 0, boost: 0, boostX: 0, hazard: 0, aim: 0 });
+export const still = (left: number, right: number): Platform => ({ left, right, kind: Kind.Plain, lo: 0, hi: 0, period: 1, phase: 0, boost: 0, boostX: 0, hazard: 0, aim: 0, shift: 0 });
 export const moves = (p: Platform): boolean => p.hi > p.lo;
 
 /** Distance from the middle position. Slow at both ends, only plain arithmetic, the same on every phone. */
@@ -41,20 +43,23 @@ interface Recipe { move: number; crumble: number; spring: number; ice: number; s
 const r = (move: number, crumble: number, spring: number, ice: number, series = 0, mixed = false): Recipe => ({ move, crumble, spring, ice, series, mixed });
 
 const CENTURY = 100;
-/** Beyond time every hundred floors has its own layout and its own mixture. They come back in turn. */
+/** Beyond time and in infinity every hundred floors has its own layout and its own mixture. They come back in turn. */
 export const LAYOUTS = ['free', 'zigzag', 'spiral', 'column', 'pairs'] as const;
 const CENTURIES: readonly Recipe[] = [
   r(0.22, 0.16, 0.07, 0.16, 0.05, true), r(0.4, 0.05, 0.07, 0.05, 0.1, true), r(0.1, 0.42, 0.05, 0.06, 0, true),
   r(0.15, 0.08, 0.2, 0.1, 0.03, true), r(0.2, 0.08, 0.05, 0.4, 0.03, true),
 ];
-const LAST_ZONE = ZONES[ZONES.length - 1]!;
-export const isLastZone = (floor: number): boolean => floor >= LAST_ZONE;
-/** The hundreds beyond time, from 0. */
-export const centuryOf = (floor: number): number => Math.floor((floor - LAST_ZONE) / CENTURY);
-export const layoutAt = (floor: number): number => (isLastZone(floor) ? centuryOf(floor) % LAYOUTS.length : 0);
+/** In numbers of `ZONES`: beyond time, the glitch, and infinity. */
+export const BEYOND = 7, GLITCH = 8, INFINITY = 9;
+/** Beyond time and in infinity every hundred floors has a layout of its own. */
+export const isCentury = (floor: number): boolean => floor >= ZONES[INFINITY] || (floor >= ZONES[BEYOND] && floor < ZONES[GLITCH]);
+/** The hundreds of such a zone, from 0. */
+export const centuryOf = (floor: number): number => Math.floor((floor - (floor >= ZONES[INFINITY] ? ZONES[INFINITY] : ZONES[BEYOND])) / CENTURY);
+export const layoutAt = (floor: number): number => (isCentury(floor) ? centuryOf(floor) % LAYOUTS.length : 0);
 
 function recipeAt(floor: number): Recipe {
-  if (floor >= LAST_ZONE) return CENTURIES[layoutAt(floor)]!;
+  if (isCentury(floor)) return CENTURIES[layoutAt(floor)]!;
+  if (floor >= ZONES[GLITCH]) return r(0.18, 0.14, 0.08, 0.14, 0.04, true);
   if (floor >= 650) return r(0.2, 0.15, 0.07, 0.16, 0.04, true);
   // Orbit gets its moving rows from its rhythm, all in one beat.
   if (floor >= 450) return r(0, 0.09, 0.05, 0.09);

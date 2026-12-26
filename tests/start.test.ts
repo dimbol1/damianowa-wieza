@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { Boost } from '../src/core/events';
 import { COMBO, ZONES } from '../src/core/config';
 import { en } from '../src/locales/en';
 import { NAMES } from '../src/locales/names';
@@ -18,7 +19,8 @@ describe('the start screen', () => {
     expect(aimOf(freshSave('en'))).toEqual({ kind: 'new' });
     expect(aimOf(reached(312))).toEqual({ kind: 'next', floors: 138 });
     expect(aimOf(reached(449))).toEqual({ kind: 'next', floors: 1 });
-    expect(aimOf(reached(963))).toEqual({ kind: 'best', floor: 963, zone: 7 });
+    expect(aimOf(reached(963))).toEqual({ kind: 'next', floors: 537 });
+    expect(aimOf(reached(2600))).toEqual({ kind: 'best', floor: 2600, zone: 9 });
   });
   it('the dot on the shop needs enough sparks for something', () => {
     const save = freshSave('en');
@@ -43,7 +45,7 @@ describe('the start screen', () => {
 describe('names', () => {
   it('are the same in both languages, one for every zone, combo and boost', () => {
     for (const key of Object.keys(NAMES) as (keyof typeof NAMES)[]) { expect(pl[key]).toBe(NAMES[key]); expect(en[key]).toBe(NAMES[key]); }
-    expect([NAMES.zones.length, NAMES.tiers.length, NAMES.boosts.length]).toEqual([ZONES.length, COMBO.tiers.length, 7]);
+    expect([NAMES.zones.length, NAMES.tiers.length, NAMES.boosts.length]).toEqual([ZONES.length, COMBO.tiers.length, Object.keys(Boost).length - 1]);
   });
   it('floors have the right word', () => {
     globalThis.document ??= { documentElement: { lang: 'pl' } } as Document;
@@ -61,7 +63,6 @@ describe('names', () => {
   });
 });
 
-it('a challenge sent from v0.6.6 still opens', () => {
-  const answer = readChallenge(new URL('https://dimbol1.github.io/damianowa-wieza/#wyzwanie=12-21i3v9-7mc-ufoh').hash);
-  expect(answer?.ok && answer.challenge).toEqual({ seed: 123456789, target: 9876 });
+it('a challenge sent from v0.7.1 says that it comes from another version', () => {
+  expect(readChallenge(new URL('https://dimbol1.github.io/damianowa-wieza/#wyzwanie=12-21i3v9-7mc-ufoh').hash)).toEqual({ ok: false, why: 'rules' });
 });

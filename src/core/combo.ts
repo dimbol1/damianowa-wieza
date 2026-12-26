@@ -1,4 +1,5 @@
-import { COMBO, POINTS_PER_FLOOR } from './config';
+import { BOOST, COMBO, POINTS_PER_FLOOR } from './config';
+import { Boost } from './events';
 import { comboTicks } from './perks';
 import { is } from './powers';
 import type { PlayerState } from './simulation';
@@ -49,7 +50,9 @@ export function landedOn(p: PlayerState, floor: number): void {
     finishCombo(p);
     return;
   }
-  p.comboFloors += gained;
+  const nova = p.boost === Boost.Nova;
+  p.comboFloors += gained * (nova ? BOOST.novaTimes : 1);
+  if (nova && --p.boostLeft <= 0) p.boost = p.boostLeft = 0;
   p.comboJumps++;
   p.comboTicks = comboTicks(p.perks);
 }

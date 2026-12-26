@@ -5,7 +5,7 @@ import { AIR } from '../../core/movement';
 import { wallsLit } from '../../core/perks';
 import { is } from '../../core/powers';
 import type { PlayerState, SimState } from '../../core/simulation';
-import { Boost, BOLT_WARN, boltFloor, FROST, GUST_WARN, Hazard, hazardNow, HOLE_WARN, isFrozen, METEOR_END, METEOR_WARN } from '../../core/events';
+import { Boost, BOLT_WARN, boltFloor, BUG_WARN, bugFloor, FROST, GUST_WARN, Hazard, hazardNow, HOLE_WARN, isFrozen, METEOR_END, METEOR_WARN, shiftNow } from '../../core/events';
 import { Kind, moves, offsetAt, type Platform } from '../../core/elements';
 import { floorY, platformAt, zoneIndex, zoneStart } from '../../core/tower';
 import { ghostFor } from '../../meta/plans';
@@ -142,7 +142,7 @@ export class GameScene extends BaseScene {
     this.labels = [];
     const shades = Array.from({ length: labelsFor(this.slots) }, () => this.add.image(0, 0, 'base', 'shade').setVisible(false));
     for (const shade of shades) this.labels.push({ floor: -1, text: new Glyphs(this, small, 5), shade });
-    this.extras.buildFront(this);
+    this.extras.buildFront(this, this.slots);
     this.fx = new ComboFx(this, l, height, calm, this.flash, particles);
 
     this.overdrive.buildAura(this);
@@ -231,7 +231,7 @@ export class GameScene extends BaseScene {
     const { audio, input, runs, frameLog } = this.app;
     const p = this.player;
     this.remember();
-    const { floor, vx, vy, wallTicks, comboFloors, bonus, kicked, crackFloor, crackTicks, lastFloor, rescues, power, boost, boostFloor, hazardFloor, hazardTicks } = p;
+    const { floor, vx, vy, wallTicks, comboFloors, bonus, kicked, crackFloor, crackTicks, lastFloor, rescues, undo, power, boost, boostFloor, hazardFloor, hazardTicks } = p;
     const target = boltFloor(p, this.sim.seed), hazard = hazardNow(p, this.sim.seed);
     runs.step(input.sample(this.sim.tick, 0));
     this.ghost.step(this.sim.tick);
@@ -264,7 +264,7 @@ export class GameScene extends BaseScene {
       audio.rescue();
       this.hero.jumped(p, oldTier);
       this.fx.rescue(p.x, p.y);
-    } else if (p.rescues > rescues) {
+    } else if (p.rescues > rescues || p.undo < undo) {
       audio.rescue();
       this.hero.kicked(p);
       this.fx.rescue(p.x, p.y);
@@ -289,7 +289,8 @@ export class GameScene extends BaseScene {
     }
     if (taken) {
       if (p.boost !== Boost.Chimney) { audio.points(); this.fx.takeOff(4, p.x, p.y + 0.6, p.vx); }
-      this.numbers.showBoost();
+      // It lies there for whoever comes by, and does not touch the boost at work.
+      if (platformAt(this.sim.seed, p.boostFloor).boost === Boost.Undo) this.numbers.showUndo(); else this.numbers.showBoost();
     }
     this.hazardSounds(p, hazard, hazardFloor, hazardTicks + 1);
     if (target >= 0 && hazardTicks + 1 === BOLT_WARN) { this.extras.strike(target); audio.thunder(0.7); }
@@ -355,6 +356,11 @@ export class GameScene extends BaseScene {
     if (p.hazardFloor !== AIR && p.hazardFloor !== floor && now !== Hazard.Frost) audio.crack();
     if (hazard === Hazard.Frost && ticks === FROST && p.hazardTicks === FROST) audio.crack();
     if (hazard === Hazard.Gust && ticks === GUST_WARN || hazard === Hazard.Hole && ticks === HOLE_WARN || hazard === Hazard.Meteor && ticks === METEOR_WARN) audio.beat();
+    if (hazard === Hazard.Bug && ticks === BUG_WARN) {
+      const at = bugFloor(p, this.sim.seed), { left, right } = platformAt(this.sim.seed, at);
+      audio.crack();
+      this.track.collapsed(at, left, right);
+    }
     if (hazard === Hazard.Meteor && now === 0 && ticks > METEOR_WARN && ticks < METEOR_END) { audio.stumble(); this.fx.kick(p.x, p.y + 0.8, p.vx || 1); }
   }
 
@@ -381,7 +387,7 @@ export class GameScene extends BaseScene {
     const firstLabel = Math.max(1, Math.ceil(first / LABEL_EVERY));
     for (let n = firstLabel; n < firstLabel + this.labels.length; n++) {
       const slot = this.labels[n % this.labels.length]!, floor = n * LABEL_EVERY;
-      const plat = platformAt(this.sim.seed, floor), moved = this.movedAt(plat);
+      const plat = platformAt(this.sim.seed, floor), moved = this.movedAt(plat) + shiftNow(p, this.sim.seed, floor, plat);
       // The first floor of a zone has its name there instead of a number.
       const gate = floor === zoneStart(floor);
       if (slot.floor !== floor) {
@@ -420,7 +426,7 @@ export class GameScene extends BaseScene {
   }
 
   private placePlatform(floor: number): void {
-    const plat = platformAt(this.sim.seed, floor), moved = this.movedAt(plat), p = this.player, { tick } = this.sim;
+    const p = this.player, plat = platformAt(this.sim.seed, floor), moved = this.movedAt(plat) + shiftNow(p, this.sim.seed, floor, plat), { tick } = this.sim;
     if (plat.kind === Kind.Gap) this.path.skip(floor);
     else this.path.draw(floor, floorY(floor), plat.left + moved, plat.right + moved, this.toX, this.toY);
     const way = moves(plat) ? offsetAt(plat, tick + 1) - offsetAt(plat, tick) : 0;

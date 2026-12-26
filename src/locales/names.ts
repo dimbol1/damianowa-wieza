@@ -3,9 +3,9 @@
  * The order is the order of the code: `ZONES`, `COMBO.tiers`, `Boost`.
  */
 export const NAMES = {
-  zones: ['Neon Alley', 'Skyline', 'Cloud Nine', 'Voltage', 'Aurora', 'Zero-G', 'Nebula', 'Out of Time'],
+  zones: ['Neon Alley', 'Skyline', 'Cloud Nine', 'Voltage', 'Aurora', 'Zero-G', 'Nebula', 'Out of Time', 'Glitch', 'Infinity'],
   tiers: ['COMBO', 'DOUBLE COMBO', 'TRIPLE COMBO', 'QUADRA COMBO', 'PENTA COMBO', 'INSANE COMBO!', 'UNSTOPPABLE!', 'GODLIKE!'],
-  boosts: ['Espresso', 'Updraft', 'Featherfall', 'Overcharge', 'Time Out', 'Magnet', 'Stardust'],
+  boosts: ['Espresso', 'Updraft', 'Featherfall', 'Overcharge', 'Time Out', 'Magnet', 'Stardust', 'CTRL+Z', 'Supernova'],
   sparks: 'Sparks',
   perkNames: { combo: 'Combo Keeper', run: 'Turbo Sneakers', jump: 'Moon Boots', wall: 'Gecko Gloves', rescue: 'Second Chance' },
   heroes: { paper: 'Origami', golem: 'Mossy', owl: 'Tick-Tock Owl', dragon: 'Wawel' },

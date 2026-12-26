@@ -133,8 +133,28 @@ const nebula: Rhythm = (rng, count, breath) => {
   return floors;
 };
 
-const RHYTHMS: readonly Rhythm[] = [street, roofs, clouds, storm, aurora, orbit, nebula];
+/** Glitch: copy and paste. Four platforms come three times in the same way, then four others from the other side. */
+const COPIED = 4, COPIES = 3;
+const glitch: Rhythm = (rng, count, breath) => {
+  const floors: Platform[] = [], first = Math.max(1, breath);
+  let side = rng.int(2) ? 1 : -1, row: Platform[] = [];
+  for (let i = 1; i < count; i++) {
+    const corner = pick(rng, 2.5, 3.5), a = pick(rng, 2.5, 3.5), b = pick(rng, 0.5, 1.5), back = pick(rng, 1, 2), width = pick(rng, 2.5, 3);
+    if (i < breath) { floors.push(rest(rng)); continue; }
+    const step = (i - first) % (COPIED * COPIES);
+    if (step === 0) {
+      side = -side;
+      row = [0, a, a + b, back].map((away) => around(beside(side, corner + away), width));
+    }
+    floors.push(row[step % COPIED]!);
+  }
+  return floors;
+};
+
+/** In the order of `ZONES`. The hundreds beyond time and in infinity have their layouts in `elements.ts`. */
+const RHYTHMS: readonly (Rhythm | null)[] = [street, roofs, clouds, storm, aurora, orbit, nebula, null, glitch, null];
 export function rhythmOf(floor: number): Rhythm | null {
-  for (let i = 0; i < RHYTHMS.length; i++) if (floor < ZONES[i + 1]!) return RHYTHMS[i]!;
-  return null;
+  let zone = 0;
+  while (floor >= (ZONES[zone + 1] ?? Infinity)) zone++;
+  return RHYTHMS[zone]!;
 }

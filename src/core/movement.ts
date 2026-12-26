@@ -1,6 +1,6 @@
 import { comboTier, countDown, finishCombo, landedOn } from './combo';
-import { BODY, BOOST, CAMERA, COMBO, CRUMBLE, ICE, MOVE, SCROLL, SPRING, STEP_HZ, STEP_S, TOWER, WALL_KICK } from './config';
-import { boostReached, boostTicks, Boost, fallMost, hazardStarts, hazardStep, isCounted, isFrozen, pushAt } from './events';
+import { BODY, BOOST, CAMERA, COMBO, CRUMBLE, DEEP, ICE, MOVE, SCROLL, SPRING, STEP_HZ, STEP_S, TOWER, WALL_KICK } from './config';
+import { boostReached, boostTicks, Boost, fallMost, hazardStarts, hazardStep, isCounted, isFrozen, pushAt, shiftNow } from './events';
 import { isGone, Kind, offsetAt } from './elements';
 import { Button } from './input';
 import { comboTicks, PERK, perkLevel, RESCUE_SPEED, wallsLit } from './perks';
@@ -29,7 +29,7 @@ export const canKick = (p: PlayerState): boolean =>
 /** `tick`: the step after which the platforms are where they are now looked at. `beside`: how far from the edge the feet still count. */
 function supports(p: PlayerState, seed: number, floor: number, tick: number, x = p.x, beside = 0): boolean {
   if (isGone(floor, p.crackFloor, p.crackTicks)) return false;
-  const f = platformAt(seed, floor), moved = offsetAt(f, tick);
+  const f = platformAt(seed, floor), moved = offsetAt(f, tick) + shiftNow(p, seed, floor, f);
   if (f.kind === Kind.Gap) return false;
   return x + BODY.half + beside > f.left + moved && x - BODY.half - beside < f.right + moved;
 }
@@ -37,7 +37,7 @@ function supports(p: PlayerState, seed: number, floor: number, tick: number, x =
 const reachOf = (p: PlayerState): number => (p.boost === Boost.Magnet ? BOOST.magnetReach : 0);
 /** Whoever was caught beside the platform stands on its edge and does not run off it. */
 function pulledOn(p: PlayerState, seed: number, floor: number, tick: number): void {
-  const f = platformAt(seed, floor), moved = offsetAt(f, tick), hold = BODY.half - BOOST.magnetHold;
+  const f = platformAt(seed, floor), moved = offsetAt(f, tick) + shiftNow(p, seed, floor, f), hold = BODY.half - BOOST.magnetHold;
   const x = Math.max(f.left + moved - hold, Math.min(f.right + moved + hold, p.x));
   if ((p.x - x) * p.vx > 0) p.vx = 0;
   p.x = Math.max(BODY.half, Math.min(TOWER.width - BODY.half, x));
@@ -66,7 +66,7 @@ function landsSoon(p: PlayerState, seed: number, tick: number): boolean {
 /** The owl turns back time: standing on a platform in the view again, with the combo as it was. */
 function turnBack(p: PlayerState, seed: number, tick: number): void {
   const above = Math.floor((p.cameraY + OWL.above) / TOWER.floorGap) + 1, f = platformAt(seed, above).kind === Kind.Gap ? above + 1 : above, plat = platformAt(seed, f);
-  p.x = (plat.left + plat.right) / 2 + offsetAt(plat, tick + 1);
+  p.x = (plat.left + plat.right) / 2 + offsetAt(plat, tick + 1) + shiftNow(p, seed, f, plat);
   p.y = floorY(f);
   p.floor = p.lastFloor = f;
   p.topFloor = Math.max(p.topFloor, f);
@@ -151,7 +151,7 @@ function moveUpDown(p: PlayerState, seed: number, tick: number): void {
 
 /** How fast the camera climbs by itself at this height. */
 export function scrollSpeed(floor: number): number {
-  const full = SCROLL.start + (SCROLL.gain * floor) / (floor + SCROLL.half);
+  const full = SCROLL.start + (SCROLL.gain * floor) / (floor + SCROLL.half) + DEEP.scroll * Math.max(0, floor - DEEP.from);
   const zone = zoneStart(floor), inside = floor - zone;
   if (zone === 0 || inside >= SCROLL.breathFloors) return full;
   return full * (SCROLL.breathShare + ((1 - SCROLL.breathShare) * inside) / SCROLL.breathFloors);
@@ -175,6 +175,8 @@ function endBoost(p: PlayerState): void { p.boost = p.boostLeft = 0; }
 function takeBoost(p: PlayerState, seed: number, tick: number): void {
   const f = boostReached(p, seed, tick);
   if (f < 0) return;
+  // It waits beside whatever else is at work. A second one changes nothing.
+  if (platformAt(seed, f).boost === Boost.Undo) { p.undo = 1; p.boostFloor = f; return; }
   p.boost = platformAt(seed, f).boost;
   p.boostLeft = boostTicks(p.boost);
   p.boostFloor = f;
@@ -240,9 +242,9 @@ export function stepPlayer(p: PlayerState, buttons: number, seed: number, tick: 
   moveCamera(p, tick);
   if (p.y + BODY.height >= p.cameraY) return;
   if (is(p, 'owl') && p.topFloor >= p.power) { turnBack(p, seed, tick); return; }
-  if (p.rescues < PERK.rescue[perkLevel(p.perks, 'rescue')]!) {
+  if (p.undo > 0 || p.rescues < PERK.rescue[perkLevel(p.perks, 'rescue')]!) {
     // The rope throws the player up from the lower edge, and the camera takes a breath.
-    p.rescues++;
+    if (p.undo > 0) p.undo = 0; else p.rescues++;
     p.y = p.cameraY - BODY.height;
     p.vy = RESCUE_SPEED;
     p.floor = AIR;

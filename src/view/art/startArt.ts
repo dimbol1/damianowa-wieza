@@ -47,7 +47,7 @@ export function stageOf(width: number, height: number, safeTop: number, safeBott
 const { cyan: CYAN, lime: LIME, blue: BLUE, magenta: MAGENTA } = NEON;
 /** Bright line, and the wall from the top to the bottom, in the order of ZONES. Only for this screen: the zones keep their own colours. */
 const WALLS = [[MAGENTA, '#7a0f62', '#2a0838'], [BLUE, '#0f3f9a', '#0a1c58'], [CYAN, '#0c7f95', '#08405e'], [LIME, '#3c5a1c', '#122a30'], ['#2cffb0', '#0c7a68', '#083a48'],
-  ['#8f8cff', '#3a36a0', '#161448'], ['#ff5fd8', '#6a1f8a', '#250a44'], ['#e6ff8a', '#5a3a9a', '#1c0f40']] as const;
+  ['#8f8cff', '#3a36a0', '#161448'], ['#ff5fd8', '#6a1f8a', '#250a44'], ['#e6ff8a', '#5a3a9a', '#1c0f40'], ['#c6ff3d', '#5a1f6a', '#1a0c34'], ['#fff3c4', '#6a56b0', '#1c1440']] as const;
 
 function shape(c: Ctx, points: readonly P[]): void {
   c.beginPath();
@@ -91,6 +91,8 @@ function motif(c: Ctx, zone: number, at: Wall, rng: Rng): void {
     c.globalAlpha = 1 - k * 0.025; c.beginPath(); c.arc(x, y, 2.6 - k * 0.05, 0, TAU); c.fill();
   }
   if (zone === 7) for (const from of [0.2, 0.8]) { c.lineWidth = 2.6; line(...Array.from({ length: 9 }, (_, k): P => [k / 8, k % 2 ? 1 - from : from])); }
+  if (zone === 8) for (let k = 0; k < 5; k++) { c.lineWidth = 3; const u = 0.12 + (k % 3) * 0.14; line([u, 0.15 + k * 0.17], [u + 0.45, 0.15 + k * 0.17]); }
+  if (zone === 9) { c.lineWidth = 2.6; line(...Array.from({ length: 33 }, (_, k): P => { const a = (k / 32) * TAU, d = 1 + Math.sin(a) ** 2; return [0.5 + (0.38 * Math.cos(a)) / d, 0.5 + (0.75 * Math.sin(a) * Math.cos(a)) / d]; })); }
   c.globalAlpha = 1;
 }
 
@@ -180,7 +182,7 @@ export function drawStage(c: Ctx, px: number, s: Stage, top: number, rng: Rng): 
 
 /** The tower from its corner. It gets narrower and leaves the screen: every zone is on it. */
 function drawTower(c: Ctx, px: number, s: Stage, top: number, rng: Rng): void {
-  const { left, floor } = s, foot = floor + 128, eye = floor + 48, bent = foot + 520, first = foot * 0.197;
+  const { left, floor } = s, foot = floor + 128, eye = floor + 48, bent = foot + 520, first = foot * 0.176;
   const edge = (x: number, y: number): number => left + 360 + (x - 360) * ((y + 520) / bent), slope = (y: number): number => (eye - y) * 0.17;
   glow(c, left + 330, foot * 0.42, 300, '22,139,255', 0.4);
   const marks: (readonly [number, number, number])[] = [];

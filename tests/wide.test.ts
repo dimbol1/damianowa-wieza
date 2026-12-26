@@ -26,7 +26,7 @@ it('no platform leaves the walls at any moment of its movement', () => {
 
 it('every zone uses the tower from wall to wall, and both sides the same', () => {
   const left = ZONES.map(() => Infinity), right = ZONES.map(() => -Infinity), sum = ZONES.map(() => 0), count = ZONES.map(() => 0);
-  for (let seed = 1; seed <= 60; seed++) for (let floor = 1; floor < 1400; floor++) {
+  for (let seed = 1; seed <= 60; seed++) for (let floor = 1; floor < 3000; floor++) {
     const p = platformAt(seed, floor), zone = zoneIndex(floor);
     if (p.right - p.left >= 7) continue;
     left[zone] = Math.min(left[zone]!, p.left + p.lo);

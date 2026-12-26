@@ -3,6 +3,7 @@ import { stepPlayer, AIR } from '../src/core/movement';
 import { Button } from '../src/core/input';
 import { Rng } from '../src/core/rng';
 import { createSim, stepSim, type PlayerState, type SimState } from '../src/core/simulation';
+import { shiftNow } from '../src/core/events';
 import { offsetAt } from '../src/core/elements';
 import { platformAt } from '../src/core/tower';
 
@@ -22,13 +23,13 @@ export interface Skill {
 const clone = (p: PlayerState): PlayerState => ({ ...p });
 
 /** Where a platform is a little later: players aim at the place it will reach. */
-function edges(seed: number, floor: number, tick: number): { left: number; right: number } {
-  const p = platformAt(seed, floor), moved = offsetAt(p, tick);
-  return { left: p.left + moved, right: p.right + moved };
+function edges(p: PlayerState, seed: number, floor: number, tick: number, later = 0): { left: number; right: number } {
+  const f = platformAt(seed, floor), moved = offsetAt(f, tick + later) + shiftNow(p, seed, floor, f, later);
+  return { left: f.left + moved, right: f.right + moved };
 }
 
 function steer(p: PlayerState, seed: number, target: number, tick: number): number {
-  const { left, right } = edges(seed, target, tick + 15);
+  const { left, right } = edges(p, seed, target, tick, 15);
   const half = (right - left) / 2, middle = left + half;
   // Where the current momentum will take the player shortly.
   const off = p.x + p.vx * 0.25 - middle;
@@ -56,7 +57,7 @@ function choose(p: PlayerState, seed: number, tick: number, reach: number): Plan
         if (left || !c.alive || c.floor === AIR) continue;
         const gain = c.floor - p.floor;
         // Fast climbing, still some speed on landing, and not at the very edge.
-        const plat = edges(seed, c.floor, tick + t);
+        const plat = edges(c, seed, c.floor, tick + t);
         const edge = Math.min(c.x - plat.left, plat.right - c.x);
         const value = (gain >= 2 ? 3 + gain : gain) / (t + 25) * 60 + Math.abs(c.vx) * 0.12 + Math.min(edge, 0.8);
         if (gain > 0 && value > bestValue) { bestValue = value; best = { run, wait, target: c.floor }; }

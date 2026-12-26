@@ -1,5 +1,5 @@
-import { TOWER, ZONES } from './config';
-import { addElements, layoutMiddle, still, type Platform } from './elements';
+import { DEEP, TOWER, ZONES } from './config';
+import { addElements, Kind, layoutMiddle, still, type Platform } from './elements';
 import { addEvents } from './events';
 import { rhythmOf } from './rhythm';
 import { Rng } from './rng';
@@ -40,6 +40,15 @@ export function zoneIndex(floor: number): number {
 }
 export const zoneStart = (floor: number): number => ZONES[zoneIndex(floor)]!;
 
+/** From `DEEP` on more and more platforms are narrower, by whole units: their middles stay, and so do all distances. */
+function narrow(start: number, floors: Platform[], breath: number): void {
+  for (let i = Math.max(1, breath); i < floors.length; i++) {
+    const { left, right, kind } = floors[i]!, cut = Math.floor((start + i - DEEP.from) / DEEP.narrowFloors + ((i * 7) % 10) / 10);
+    const less = Math.min(cut, Math.floor(right - left - DEEP.narrowest));
+    if (less > 0 && kind === Kind.Plain) floors[i] = still(left + less / 2, right - less / 2);
+  }
+}
+
 interface Wave { seed: number; start: number; end: number; floors: Platform[] }
 
 /** First floor of the wave and the first floor after it. A zone always starts a new wave. */
@@ -76,6 +85,7 @@ function buildWave(seed: number, start: number, end: number): Wave {
     floors.push(still(left, left + width));
     middle = left + width / 2;
   }
+  if (start >= DEEP.from) narrow(start, floors, breath);
   addElements(seed, start, floors);
   addEvents(seed, start, floors, breath > 0);
   return { seed, start, end, floors };

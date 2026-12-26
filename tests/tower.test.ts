@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BODY, ELEMENTS_FROM, HAZARD, SCROLL, SHIFT_MOST, STEP_HZ, TOWER, ZONES } from '../src/core/config';
+import { DEEP, BODY, ELEMENTS_FROM, HAZARD, MOVE, SCROLL, SHIFT_MOST, STEP_HZ, TOWER, ZONES } from '../src/core/config';
 import { Button } from '../src/core/input';
 import { AIR, scrollSpeed, stepPlayer } from '../src/core/movement';
 import { resultOf } from '../src/core/combo';
@@ -140,7 +140,9 @@ describe('climbing camera', () => {
   it('speeds up with height and slows down at the start of a zone', () => {
     expect(scrollSpeed(100)).toBeGreaterThan(scrollSpeed(20));
     expect(scrollSpeed(800)).toBeGreaterThan(scrollSpeed(400));
-    expect(scrollSpeed(1e6)).toBeLessThanOrEqual(SCROLL.start + SCROLL.gain);
+    for (let f = 0; f < DEEP.from; f++) expect(scrollSpeed(f)).toBeLessThanOrEqual(SCROLL.start + SCROLL.gain);
+    // Above it nothing holds it back, so even the best climb ends.
+    expect(scrollSpeed(12000)).toBeGreaterThan(MOVE.maxSpeed + 6);
     for (const zone of ZONES.slice(1)) expect(scrollSpeed(zone)).toBeLessThan(scrollSpeed(zone - 1) * 0.6);
   });
   it('a start from any floor stands on that floor', () => {

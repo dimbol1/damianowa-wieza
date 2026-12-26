@@ -21,4 +21,7 @@ export const TRACKS: readonly TrackColours[] = [
   { a: '#ff8a3c', b: '#ffd98a', light: '#8a7690', deep: '#352a45', gravity: 0, speed: 3, soft: false },
   { a: '#ff5fd8', b: '#ffb05e', light: '#6a2590', deep: '#22093f', gravity: -2, speed: 3.4, soft: true },
   { a: '#ffe28a', b: '#ff7af2', light: '#7a4a9a', deep: '#1c0a30', gravity: -9, speed: 7, soft: false },
+  // Glitch and infinity: colours for now, until they get a look of their own.
+  { a: '#c6ff3d', b: '#ff3df0', light: '#4a5a2a', deep: '#1a1030', gravity: 12, speed: 6, soft: false },
+  { a: '#fff3c4', b: '#c9a2ff', light: '#8a7ab8', deep: '#1a1236', gravity: -6, speed: 6, soft: false },
 ];

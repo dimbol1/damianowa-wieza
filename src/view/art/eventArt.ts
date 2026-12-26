@@ -66,6 +66,18 @@ const ICONS: readonly ((c: Ctx, u: number) => void)[] = [
     tube(c, u, VIOLET, 0.07, (p) => { p.moveTo(-0.2, 0.36); p.lineTo(0, 0.2); p.lineTo(0.2, 0.36); });
     for (const [x, y] of [[-0.38, 0.08], [0.38, 0.1], [0, 0.46]] as const) shape(c, CREAM, (p) => p.arc(x, y, 0.045, 0, TAU));
   },
+  (c, u) => { // Ctrl+Z: an arrow that turns back.
+    plate(c, u, LIME);
+    c.lineCap = c.lineJoin = 'round';
+    c.strokeStyle = '#f4ffd8'; c.lineWidth = 0.13; c.beginPath(); c.arc(0.03, 0.06, 0.27, -Math.PI * 0.8, Math.PI * 0.62); c.stroke();
+    shape(c, '#f4ffd8', (p) => { p.moveTo(-0.42, 0.04); p.lineTo(-0.34, -0.32); p.lineTo(-0.04, -0.12); p.closePath(); });
+  },
+  (c, u) => { // Supernova: a star that bursts, and twice.
+    plate(c, u, GOLD);
+    for (const [turn, far, fill] of [[TAU / 16, 0.5, '#ff8a4a'], [0, 0.44, '#fff6cf']] as const)
+      shape(c, fill, (p) => { for (let i = 0; i < 16; i++) { const a = (i / 16) * TAU + turn, d = i % 2 ? 0.17 : far; p.lineTo(Math.cos(a) * d, Math.sin(a) * d); } p.closePath(); });
+    shape(c, '#5a2a18', (p) => p.arc(0, 0, 0.09, 0, TAU));
+  },
 ];
 
 export function eventDrawings(u: number): Drawing[] {

@@ -52,6 +52,8 @@ export interface PlayerState {
   /** Levels of abilities (`perks.ts`), 0 for a clean run, and how often the rope has already helped. */
   perks: number;
   rescues: number;
+  /** 1: the next fall is undone (`Boost.Undo`). */
+  undo: number;
   /** Used by the ability of the character, see `powers.ts`. */
   power: number;
 }
@@ -72,7 +74,7 @@ function createPlayer(id: number, seed = 0, wanted = 0, perks = 0): PlayerState 
     coyote: 0, buffer: 0, wallTicks: 0, kicked: 0, cameraY: y - CAMERA.rest, cameraV: 0, scrollV: 0,
     lastFloor: floor, comboFloors: 0, comboJumps: 0, comboTicks: 0, bestCombo: 0, bonus: 0,
     crackFloor: start.kind === Kind.Crumble ? floor : -1, crackTicks: 0,
-    boost: 0, boostLeft: 0, boostFloor: -1, hazardFloor: -1, hazardTicks: 0, alive: 1, perks, rescues: 0, power: 0,
+    boost: 0, boostLeft: 0, boostFloor: -1, hazardFloor: -1, hazardTicks: 0, alive: 1, perks, rescues: 0, undo: 0, power: 0,
   };
 }
 
