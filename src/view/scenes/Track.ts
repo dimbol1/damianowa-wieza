@@ -188,14 +188,16 @@ export class Track {
   draw(cameraY: number, energy: number, toX: (x: number) => number, toY: (y: number) => number): void {
     const { unit: u, tower } = this.layout, first = Math.floor((cameraY - (this.height - toY(cameraY)) / u) / PIECE);
     this.glass.forEach((g, n) => {
-      const piece = first + n, bottom = piece * PIECE, zone = zoneAt(Math.max(0, bottom)), y = toY(bottom);
-      const key = `glass-${zone}`;
-      if (g.texture.key !== key) g.setTexture(key).setDisplaySize(tower.width, PIECE * u + 0.5);
-      g.setY(y);
+      const piece = first + n, bottom = piece * PIECE, zone = zoneAt(Math.max(0, bottom));
+      // Whole pixels, and every piece begins just where the one below ends: half a pixel too much would be seen as a line.
+      const y = Math.round(toY(bottom)), tall = y - Math.round(toY(bottom + PIECE)), key = `glass-${zone}`;
+      if (g.texture.key !== key) g.setTexture(key);
+      g.setDisplaySize(tower.width, tall).setY(y);
       const light = Math.min(1, this.lightAt(bottom + PIECE / 2, zone) * (0.62 + 0.38 * energy));
       for (const side of [0, 1]) {
-        this.pillars[n * 2 + side]!.setFrame(`pillar-${zone}`).setDisplaySize(PILLAR * u, PIECE * u + 0.5).setPosition(side ? toX(TOWER.width) : toX(-PILLAR), y);
-        this.tubes[n * 2 + side]!.setFrame(`pillar-neon-${zone}`).setPosition(side ? toX(TOWER.width - PILLAR_GLOW) : toX(-PILLAR - PILLAR_GLOW), y).setAlpha(light).setTint(this.tubeTint);
+        this.pillars[n * 2 + side]!.setFrame(`pillar-${zone}`).setDisplaySize(PILLAR * u, tall).setPosition(side ? toX(TOWER.width) : toX(-PILLAR), y);
+        const tube = this.tubes[n * 2 + side]!.setFrame(`pillar-neon-${zone}`);
+        tube.setDisplaySize((PILLAR + 2 * PILLAR_GLOW) * u, tall).setPosition(side ? toX(TOWER.width - PILLAR_GLOW) : toX(-PILLAR - PILLAR_GLOW), y).setAlpha(light).setTint(this.tubeTint);
       }
     });
     this.bits.forEach((b, i) => {
