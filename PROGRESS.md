@@ -1,8 +1,15 @@
 # Stan prac
 
-**Etapy 0-5** zatwierdzone (v0.5.1, 25.12.2026). **Etap 6 (v0.6.4) zrobiony razem z rytmem stref (części A i B), czeka na akceptację Damiana.** Potem Etap 7, w nowej rozmowie z plikiem `PROMPT_Etap_7.md`.
+**Etapy 0-5** zatwierdzone (v0.5.1, 25.12.2026). **Etap 6 (v0.6.5) zrobiony razem z rytmem stref, stabilnością i Iskrami, czeka na akceptację Damiana.** Potem Etap 7, w nowej rozmowie z plikiem `PROMPT_Etap_7.md`.
 
 Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` na `main`). Rekordy Damiana: 654 piętra, combo 632, z umiejętnościami 963 piętra.
+
+## Nowe w v0.6.5: stabilność, grzanie, Iskry
+- **Powrót do menu:** mechanizm aktualizacji odtworzony i naprawiony. Czy to on zadziałał u Damiana, pokaże dopiero czarna skrzynka (wiersz `prev:` w konsoli w menu). Zmiana jakości po upadku dawała skok pamięci, ale na jego zrzutach jakość się nie zmieniła. Wycieku nie znaleziono (20 gier i start od 1050 do 1910).
+- Obrazy w pamięci strony (płótna): 55-97 MB → poniżej 4 MB.
+- Rysowanie na ekranie 120 Hz, mln pikseli na sekundę (Chrome, 402 × 714): menu 717 → 186, koniec 764 → 201, pauza 854 → 13, gra 800-1050 prawie bez zmian (niebo liczone 120 → 30 razy na sekundę), z oszczędzaniem baterii 207-259.
+- Bot, 300 ziaren, Iskry na grę z misjami, osiągnięciami i premiami: przeciętny 33 → 82, dobry 99 → 284. Za samą grę 29 → 65 i 83 → 251. Gry do 1. umiejętności 3 i 1, do Żurawia 70 i 4 (bez zmian, blokuje suma punktów), Iskry na Smoka 472 → 171 i 151 → 44, ale 18 mln pkt to 3035 i 177 gier.
+- Do sprawdzenia na iPhonie: 20 minut gry z włączoną konsolą (wiersz `5min`), raz bez i raz z oszczędzaniem baterii. Po każdym samoczynnym powrocie do menu zrzut wiersza `prev:`.
 
 ## Nowe w v0.6.4: rytm stref, część B (zasady 11)
 - **Zorza:** fala od ściany do ściany, Blask i Szron. **Orbita:** 4 piętra w kolumnie i 5 jadących w jednym takcie, Magnes i Meteor. **Mgławica:** pary i wyrwy, Gwiezdny pył i Czarna dziura. **Poza czasem:** układy bez zmian, setki od 900 biorą kolejno z: Zorzy, Chmur, Burzy, Orbity, Mgławicy, po 5 setkach lista przesuwa się o jedną. Piętra 0-299 bez zmian.
@@ -49,8 +56,8 @@ Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` n
 
 ## Mapa
 - `src/core/`: `config.ts` strojenie, `perks.ts` umiejętności, `powers.ts` postacie, `tower.ts` generator, `rhythm.ts` układy stref 1-7, `events.ts` dopalenia i zagrożenia, `elements.ts`, `movement.ts`, `combo.ts`, `simulation.ts`
-- `src/meta/`: `save.ts`, `backup.ts`, `missions.ts`, `achievements.ts`, `shop.ts` ceny i wymogi, `progress.ts` rozliczenie gry, `plans.ts` rodzaje gier, `day.ts`, `link.ts`, `tips.ts`, `stats.ts`, `handover.ts` zapis dla gry z ekranu początkowego
-- `src/view/`: `app.ts`, `extras.ts` (misje, sklep, wyzwania), `…Panel.ts` okna menu, `runKeeper.ts`, `frameLog.ts`, `quality.ts`, `updates.ts` nowe wersje, `dialogs.ts` fokus okien
+- `src/meta/`: `save.ts`, `backup.ts`, `missions.ts`, `achievements.ts`, `shop.ts` ceny i wymogi, `progress.ts` rozliczenie gry, `plans.ts` rodzaje gier, `day.ts`, `link.ts`, `tips.ts`, `stats.ts`, `handover.ts` zapis dla gry z ekranu początkowego, `blackBox.ts` jak skończyła się strona, `bench.ts` konsola i test po przeładowaniu
+- `src/view/`: `app.ts`, `extras.ts` (misje, sklep, wyzwania), `…Panel.ts` okna menu, `runKeeper.ts`, `frameLog.ts`, `pace.ts` ile klatek rysować, `quality.ts`, `updates.ts` nowe wersje, `dialogs.ts` fokus okien
 - `src/view/scenes/`: GameScene, Scenery, Track, Hints, Numbers, EventView (dopalenia i zagrożenia), StartScene, ZoneShow, ZoneGate. `src/view/hero/`: Hero, Ghost, Trail, `showModel.ts` (same liczby) i SkinShow
 - `src/view/art/`: `skins.ts` ubrania i ślady, `shows.ts` widowiska skórek jako dane, `heroes/` postacie, `heroPicture.ts` podgląd i duch, reszta to obiekty stref i platformy
 - `src/view/scenery/`, `sky/`, `audio/`: strefy jako dane, shadery nieba, muzyka (`score.ts`), nagrane efekty (`clips.ts`). `tests/bot.ts`: bot

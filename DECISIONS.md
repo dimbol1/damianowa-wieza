@@ -287,3 +287,11 @@
 - Meteor ostrzega 1,4 s i zeruje tylko prędkość w górę. Czarna dziura działa 2,5 s i 7 j. w górę i w dół. Szeroka platforma i brak ruchu przy wyrwie są teraz sprawdzane testem.
 - Szerokości zwężone o 6%, nie 10%: najwięcej wspinaczek kończy się na platformach 2,5 j., więc ubyło szerokich, a nie przybyło wąskich. Zagrożenia prawie nie zmieniają wyniku bota.
 - Poza czasem Szron jest pierwszy, bo jest najłagodniejszy. Granicę 15% liczę na 300 ziarnach.
+
+## v0.6.5: stabilność, grzanie, Iskry (zasady 11 bez zmian)
+- **Powrót do menu:** nowa wersja przeładowywała stronę zaraz po wyjściu z gry i gasiła konsolę (odtworzone w Chrome). Teraz czeka minutę po grze, a przy włączonej konsoli lub teście na przycisk „Wczytaj nową wersję”. „Wróć do szyldu” po upadku działa po 1 s (było 0,4 s).
+- **Czarna skrzynka** (`blackBox.ts`, osobny klucz, 12 zdarzeń, poniżej 2 KB, zapis co 10 s gry i przy zdarzeniach). Ukrycie strony to `asleep`, zamknięcie `normal`, brak pożegnania `sudden`.
+- **Pamięć:** płótna obrazów są zmniejszane zaraz po wysłaniu do karty (`shed`), bo po utracie grafiki i tak wszystko rysuje się od nowa. Wyjątek: szum nieba (`keep`). Zmiana jakości przychodzi 0,9 s po upadku.
+- **Tempo rysowania** (`pace.ts`): menu i koniec 30 klatek, pauza 2, gra tyle co ekran. Niebo co 2 kroki, bo między krokami zmienia się średnio o mniej niż 0,5 poziomu z 255. Obniżenie gry ze 120 do 60 klatek widać, więc jest w przełączniku „Oszczędzanie baterii” (domyślnie wyłączony).
+- **Dźwięk:** gra tylko bieżąca piosenka, po 10 s pauzy dźwięk zasypia. Zapis co 5 s zostaje: ok. 5 KB i 0,04 ms przy 900 piętrach.
+- **Iskry:** premie po 50. Zapis pamięta ostatni opłacony dzień i płaci tylko za późniejszy, import bierze późniejszy z obu, więc zegar, plik i przeładowanie nic nie dają. Premia dnia wymaga upadku, a nie wyjścia z gry. Osiągnięcia bez zmian, bo liczą się wstecz.

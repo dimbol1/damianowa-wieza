@@ -22,7 +22,7 @@ Skok o co najmniej 2 piętra zaczyna combo. Każdy kolejny odnawia pasek czasu (
 Dłuższe combo podnosi skok z rozbiegu. Od combo 10 ściany świecą: dotknięcie skoku przy ścianie wybija postać w górę, raz w każdym locie.
 
 ## Misje, sklep i wyzwania
-- **Iskry** dostaje się za gry, misje i osiągnięcia. Kupuje się za nie skórki, ślady i umiejętności.
+- **Iskry** dostaje się za wysokość (1 za 5 pięter), progi combo (razem do 230), misje i osiągnięcia oraz po 50 za pierwszą ukończoną grę dnia, wyzwanie dnia i pobity rekord. Kupuje się za nie skórki, ślady, umiejętności i postacie.
 - **Postacie** (Papierowy Żuraw, Omszały Golem, Zegarowa Sowa, Smok Wawelski) mają własne zestawy umiejętności, które łączą się z kupionymi. W wyzwaniach i linkach postać to sam wygląd.
 - **Umiejętności** ułatwiają wspinaczkę. Gry z nimi mają osobne rekordy, a wyłącza się je jednym przyciskiem na ekranie startowym.
 - **Wyzwanie dnia:** jedna wieża dla wszystkich, nowa o 00:00 UTC.
@@ -49,7 +49,11 @@ Każdy `push` na gałąź `main` uruchamia testy, buduje grę i publikuje ją pr
 3. Zakładka Actions → „Publikacja gry” → poczekaj na zielony znak (ok. 2 minuty).
 4. Adres gry jest w Settings → Pages.
 
-**Kiedy gracz dostaje nową wersję:** gra pobiera ją w tle i włącza w menu, nigdy w trakcie gry. Zwykle wystarczy otworzyć grę z internetem i poczekać chwilę w menu. Numer wersji jest w lewym dolnym rogu.
+**Kiedy gracz dostaje nową wersję:** gra pobiera ją w tle i włącza w menu, nigdy w trakcie gry. Zwykle wystarczy otworzyć grę z internetem i poczekać chwilę w menu. Zaraz po grze czeka jeszcze minutę. Numer wersji jest w lewym dolnym rogu.
+
+**Konsola:** 5 dotknięć numeru wersji. Zostaje włączona po przeładowaniu, a nowa wersja czeka wtedy na przycisk w menu. Wiersz `prev:` mówi, jak skończyła się poprzednia strona: NORMAL, ASLEEP (w tle), UPDATE, GRAPHICS, ERROR albo SUDDEN (nagle). Wiersz `5min` pokazuje co 5 minut gry klatki, spóźnione na 1000 i pracę gry w ms.
+
+**Telefon się grzeje?** Ustawienia → Oszczędzanie baterii.
 
 Repozytorium jest publiczne: nie wkładaj do niego haseł ani kluczy.
 
