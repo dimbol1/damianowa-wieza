@@ -34,14 +34,14 @@ export class Trail {
   private tier = -1;
   private energy = 0;
 
-  constructor(scene: Phaser.Scene, private readonly unit: number, private readonly calm: boolean, look: TrailLook) {
+  constructor(scene: Phaser.Scene, private readonly unit: number, private readonly calm: boolean, look: TrailLook, private readonly atlas = '') {
     this.style = TRAIL_STYLES[look];
     for (const ribbon of this.ribbons)
-      for (let i = 0; i < LENGTH - 1; i++) ribbon.push(scene.add.image(0, 0, 'light', this.style.frame).setBlendMode(Phaser.BlendModes.ADD).setVisible(false));
+      for (let i = 0; i < LENGTH - 1; i++) ribbon.push(scene.add.image(0, 0, `${atlas}light`, this.style.frame).setBlendMode(Phaser.BlendModes.ADD).setVisible(false));
   }
   /** Separately, because the scarf lies in front of the lights. */
   buildScarf(scene: Phaser.Scene): void {
-    for (let i = 0; i < SCARF - 1; i++) this.scarf.push(scene.add.image(0, 0, 'base', 'scarf'));
+    for (let i = 0; i < SCARF - 1; i++) this.scarf.push(scene.add.image(0, 0, `${this.atlas}base`, 'scarf'));
   }
 
   reset(x: number, y: number): void {

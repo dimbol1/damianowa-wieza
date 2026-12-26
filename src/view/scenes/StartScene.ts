@@ -1,146 +1,269 @@
 import Phaser from 'phaser';
+import { MOVE } from '../../core/config';
+import { Button } from '../../core/input';
+import { AIR } from '../../core/movement';
 import { Rng } from '../../core/rng';
 import { createSim } from '../../core/simulation';
-import { bakeAtlas } from '../art/atlas';
+import type { Skin } from '../../meta/looks';
+import { bakeAtlas, type Drawing } from '../art/atlas';
 import { bake } from '../art/bake';
-import { drawCity, streetLine } from '../art/cityArt';
 import { heroDrawings } from '../art/heroArt';
 import { echoDrawings } from '../art/heroPicture';
-import { bakeLights } from '../art/lightArt';
-import { drawSign, SIGN, type SignPart } from '../art/signArt';
+import { basicLights } from '../art/lightArt';
+import { CHARGE, CREEPS, drawCreep, drawLogo, drawStrike, fork, LOGO, STRIKES, TIP } from '../art/logoArt';
+import { showDrawings } from '../art/shows';
+import { drawStage, stageOf, type Stage } from '../art/startArt';
 import { Hero } from '../hero/Hero';
-import { SIGN_FLICKER } from '../scenery/flash';
+import { NEON } from '../palette';
+import { FlashGuard, SIGN_FLICKER } from '../scenery/flash';
 import type { Mix } from '../scenery/zones';
 import { ZONE_SPECS } from '../scenery/zones';
+import { bakeAtlases } from './atlases';
 import { BaseScene } from './BaseScene';
 import { ZoneShow } from './ZoneShow';
 
-const RAIN = 36;
 /** Only needed here: given back when the climb begins. */
-export const START_TEXTURES = ['city', 'drop', 'sign-off', 'sign-name', 'sign-tower', 'sign-frame'] as const;
-/** The climber on the start screen is closer than in the tower. */
-const CLOSER = 1.5;
+export const START_TEXTURES = ['start-stage', 'start-logo', 'start-fx', 'start-base', 'start-light'] as const;
+/** One tower unit of the climber, in units of the stage: twice as big as he used to be here, three times as big as in the tower. */
+const BODY = 102;
+/** Characters are wider than the night climber. They get smaller, so wings do not hide the logo. */
+const SMALLER: Partial<Record<Skin, number>> = { paper: 0.86, golem: 0.86, owl: 0.84, dragon: 0.72 };
+/** Steps of one jump from step to step and of the breath after it. */
+const JUMP = 44, BREATH = 13;
+/** How long he plays with the spark after every round: all tosses and one bite. */
+const PLAY = 214;
+/** Jumps here are slower than in the tower. This is what the poses get, so they look the same. */
+const QUICKER = 4;
+/** From the tap to the climb. The climb itself is already running underneath. */
+const LEAVE_MS = 380;
+/** His trail is as bright as in a combo of this threshold. */
+const SHINE = 5;
+const GLOW_STEPS = 120;
+/** Steps between two discharges of the logo, and how long one of them fades. */
+const STRIKE_EVERY = [130, 250] as const, STRIKE = 22;
+const CREEP = 9;
 const MENU_MUSIC: Mix = { pad: 0.75, beat: 0, bass: 0, arp: 0.25, lead: 0 };
+/** On this screen the climber of the night wears the colours of the logo. */
+const MIDNIGHT = { boot: NEON.magenta, sole: '#ffd0f0', bootBack: '#a8006f', soleBack: '#c98fb4', belt: NEON.magenta, visor: [NEON.lime, NEON.lime, '#fbffe0'] } as const;
+const BLAST = { width: 70, height: 200 } as const;
 
-function levelAt(keys: readonly (readonly [number, number])[], t: number): number {
-  let v = 0;
-  for (const [at, level] of keys) if (t >= at) v = level;
-  return v;
-}
+type Image = Phaser.GameObjects.Image;
+const ADD = Phaser.BlendModes.ADD;
 
 export class StartScene extends BaseScene {
-  private lit: Partial<Record<SignPart, Phaser.GameObjects.Image[]>> = {};
-  private rain: Phaser.GameObjects.Image[] = [];
   private shownAt = 0;
-  private hero!: Hero;
-  /** Behind the sign is the highest zone the player has seen. Null: the street, or a zone still hidden in the gallery. */
+  /** Only the gallery shows a zone. Null: the start screen, or a zone still hidden there. */
   private show: ZoneShow | null = null;
-  private zone = 0;
   private frame = 0;
+  private age = 0;
+  private stage!: Stage;
+  /** Picture pixels in a unit of the stage. */
+  private px = 1;
+  /** `BODY` of whoever is climbing. */
+  private body: number = BODY;
+  private back!: Image;
+  private logo!: Image;
+  private creeps: Image[] = [];
+  private strikes: Image[] = [];
+  private bloom!: Image;
+  private blast!: Image;
+  private button!: Image;
+  private ring!: Image;
+  private hero!: Hero;
+  private guard = new FlashGuard();
+  private readonly rng = new Rng(11);
+  private strikeIn = 90;
+  private strikeLeft = 0;
+  private struck = 0;
+  private landed = 0;
+  /** The step he stands on or jumps from, and time in the jump (below 0: still standing). */
+  private at = 0;
+  private t = -30;
   /** Somebody who only stands: the climber waits for the player. */
-  private readonly idle = createSim(0, [0]);
-  private toX: (x: number) => number = () => 0;
-  private toY: (y: number) => number = () => 0;
+  private idle = createSim(0, [0]);
+  private leftAt = 0;
 
   constructor() { super('start'); }
 
   override create(): void {
     this.shownAt = performance.now();
+    this.leftAt = 0;
     super.create();
+    this.events.once('shutdown', () => {
+      this.children.removeAll(true);
+      for (const key of START_TEXTURES) if (this.textures.exists(key)) this.textures.remove(key);
+    });
   }
+
+  private get gallery(): number | null { return this.app.showcase; }
 
   protected build(): void {
-    const { layout: l, width, height } = this.app.view;
-    const u = l.unit;
-    const sw = SIGN.width * u, sh = SIGN.height * u;
-    this.zone = this.app.showcase ?? this.app.highestZone;
     this.frame = 0;
     this.show = null;
-    this.lit = {};
-    this.app.stock.menu(this.zone);
-    if (this.zone < 0) return;
-    if (this.zone > 0 || this.app.showcase !== null) {
-      this.show = new ZoneShow(this, this.app, this.zone, this.app.showcase === null);
-      if (this.app.showcase === null) this.hang(u, sw, sh, l.top + 6.9 * u, 0);
+    const { app } = this, zone = this.gallery;
+    app.stock.menu(zone ?? app.highestZone);
+    if (zone !== null) {
+      if (zone >= 0) this.show = new ZoneShow(this, app, zone, false);
       return;
     }
-    bake(this, 'city', width, height, (c) => drawCity(c, width, height, l, new Rng(2024)));
-    bake(this, 'drop', Math.max(1, u * 0.05), u * 1.1, (c) => {
-      const g = c.createLinearGradient(0, 0, 0, u * 1.1);
-      g.addColorStop(0, 'rgba(190,180,255,0)');
-      g.addColorStop(1, 'rgba(210,200,255,1)');
-      c.fillStyle = g;
-      c.fillRect(0, 0, u, u * 1.1);
-    });
+    const { width, height, dpr, layout, safe } = app.view, { calm, flashes } = app.look, px = this.px = app.menuUnit * dpr;
+    const s = this.stage = stageOf(width / px, height / px, safe.top / px, layout.foot / px);
+    this.guard = new FlashGuard(flashes);
+    this.age = this.landed = this.strikeLeft = 0;
+    this.strikeIn = 90;
+    // What the climb needs is ready before the button is pressed.
+    bakeAtlases(this, app);
+    bake(this, 'start-stage', width, height, (c) => drawStage(c, px, s, app.highestZone, new Rng(2024)));
+    bake(this, 'start-logo', LOGO.width * px, LOGO.height * px, (c) => drawLogo(c, px));
+    const box = { width: CHARGE.width * px, height: CHARGE.height * px }, sparks: Drawing[] = [];
+    for (let i = 0; i < CREEPS; i++) sparks.push({ name: `creep-${i}`, ...box, draw: (c) => drawCreep(c, px, i) });
+    for (let i = 0; i < STRIKES; i++) sparks.push({ name: `strike-${i}`, ...box, draw: (c) => drawStrike(c, px, i) });
+    sparks.push({ name: 'blast', width: BLAST.width * px, height: BLAST.height * px, draw: (c) => { c.scale(px, px); fork(c, px, new Rng(5), [35, 4], [35, 196], 5, NEON.lime, 0.16, 3); } });
+    bakeAtlas(this, 'start-fx', sparks);
+    const { skin, trail } = app.dress, u = (this.body = BODY * (SMALLER[skin] ?? 1)) * px;
+    bakeAtlas(this, 'start-light', [...basicLights(u), ...showDrawings(u, skin)], skin);
+    bakeAtlas(this, 'start-base', [...heroDrawings(u, skin, trail, skin === 'night' ? MIDNIGHT : undefined), ...echoDrawings(u, skin)], `${skin} ${trail}`);
 
-    this.add.image(0, 0, 'city').setOrigin(0);
-    const street = streetLine(l);
-    this.hang(u, sw, sh, l.top + 6.9 * u, street + sh * 0.3);
-    const rng = new Rng(7);
-    this.rain = [];
-    for (let i = 0; i < RAIN; i++)
-      this.rain.push(this.add.image(rng.float() * width, rng.float() * height, 'drop').setAlpha(0.1 + rng.float() * 0.22).setRotation(0.08));
-    const big = u * CLOSER, p = this.idle.players[0]!;
-    const { skin, trail } = this.app.dress;
-    bakeLights(this, big, false, skin);
-    bakeAtlas(this, 'base', [...heroDrawings(big, skin, trail), ...echoDrawings(big, skin)], `${skin} ${trail}`);
-    this.toX = (x) => width / 2 - 2.9 * u + (x - p.x) * big;
-    this.toY = (y) => street + 0.12 * u - (y - p.y) * big;
-    this.hero = new Hero(this, big, this.app.look.calm, this.app.dress, this.app.quality.particles);
-    this.hero.reset(p, true);
-    this.light();
+    const light = (color: string): Image => this.add.image(0, 0, 'start-light', 'glow').setBlendMode(ADD).setTint(parseInt(color.slice(1), 16)).setAlpha(0);
+    this.back = this.add.image(0, 0, 'start-stage').setOrigin(0);
+    this.button = light(NEON.lime).setPosition(s.play[0] * px, s.play[1] * px).setScale(1.12 * BODY / this.body);
+    this.ring = light(NEON.cyan).setScale(0.7, 0.22);
+    const lx = s.logo[0] * px, ly = s.logo[1] * px;
+    this.bloom = light(NEON.lime).setPosition(lx + (CHARGE.x + CHARGE.width / 2) * px, ly + (CHARGE.y + CHARGE.height / 2) * px).setScale(1.05 * BODY / this.body);
+    this.logo = this.add.image(lx, ly, 'start-logo').setOrigin(0);
+    const over = (name: string): Image => this.add.image(lx + CHARGE.x * px, ly + CHARGE.y * px, 'start-fx', name).setOrigin(0).setBlendMode(ADD).setAlpha(0);
+    this.creeps = Array.from({ length: CREEPS }, (_, i) => over(`creep-${i}`));
+    this.strikes = Array.from({ length: STRIKES }, (_, i) => over(`strike-${i}`));
+    this.blast = this.add.image(0, 0, 'start-fx', 'blast').setOrigin(0.5, 0).setBlendMode(ADD).setVisible(false);
+    this.idle = createSim(0, [0]);
+    this.at = 0;
+    this.t = -30;
+    this.stand();
+    this.hero = new Hero(this, u, calm, app.dress, app.quality.particles, 'start-');
+    this.hero.reset(this.idle.players[0]!, calm);
+    this.glimmer(0);
   }
 
-  /** The sign, and its reflection when the street below is wet. */
-  private hang(u: number, sw: number, sh: number, y: number, mirrorY: number): void {
-    const x = this.app.view.width / 2;
-    for (const part of ['off', 'name', 'tower', 'frame'] as const) bake(this, `sign-${part}`, sw, sh, (c) => drawSign(c, u, part));
-    this.add.image(x, y, 'sign-off');
-    for (const part of ['name', 'tower', 'frame'] as const) {
-      const pair = [this.add.image(x, y, `sign-${part}`)];
-      if (mirrorY) pair.push(this.add.image(x, mirrorY, `sign-${part}`).setFlipY(true).setScale(1, 0.8).setBlendMode(Phaser.BlendModes.ADD));
-      this.lit[part] = pair;
-    }
+  private readonly toX = (x: number): number => x * this.body * this.px;
+  private readonly toY = (y: number): number => (this.stage.floor - y * this.body) * this.px;
+  /** Where his feet stand on a step, tower units of his own. */
+  private place(i: number): readonly [number, number] {
+    const { x, y, wide } = this.stage.steps[i]!;
+    return [(x + wide / 2) / this.body, (this.stage.floor - y) / this.body];
+  }
+  private stand(): void {
+    const p = this.idle.players[0]!;
+    [p.x, p.y] = this.place(this.at);
+    p.vx = p.vy = 0;
+    p.floor = 0;
   }
 
-  override update(_time: number, delta: number): void {
-    const p = this.idle.players[0]!, { stock, audio } = this.app, zone = Math.max(0, this.zone);
+  override update(): void {
+    const { app } = this, { stock, audio } = app;
+    if (this.leftAt) { this.goAway(); return; }
+    const zone = Math.max(0, this.gallery ?? app.highestZone), steps = app.idleSteps;
     // Nothing moves fast here, so the next pictures and skies may take a little of every frame.
     this.frame++;
-    const steps = this.app.idleSteps;
     for (let i = Math.max(1, steps); i > 0; i--) stock.portion();
     if (this.frame === 2 && this.show) for (const l of ZONE_SPECS[zone]!.beats[0]!.layers) if (l?.mode === 'sky') stock.skies.prepare(l.art);
     if (this.frame > 45 && this.frame % 10 === 0) stock.skies.prepareNext();
     if (this.frame === 30) stock.menuMusic(zone);
-    this.light();
     audio.music.play(ZONE_SPECS[zone]!.song, MENU_MUSIC);
     if (this.show) { this.show.update(steps); return; }
-    if (this.zone < 0) return;
-    for (let i = steps; i > 0; i--) this.hero.step(p, 0, 0);
-    this.hero.draw(p, 0, p.x, p.y, 1, this.toX, this.toY);
-    if (this.app.look.calm) return;
-    const { height, width, layout } = this.app.view;
-    const fall = layout.unit * 0.022 * Math.min(delta, 50);
-    for (let i = 0; i < this.rain.length; i++) {
-      const d = this.rain[i]!;
-      d.y += fall * (0.8 + (i % 5) * 0.1);
-      d.x -= fall * 0.08;
-      if (d.y > height + d.height) { d.y = -d.height; d.x = (d.x + width * 0.37) % width; }
-      if (d.x < 0) d.x += width;
-    }
+    if (this.gallery !== null) return;
+    for (let i = steps; i > 0; i--) this.stepOnce();
+    const p = this.idle.players[0]!;
+    this.hero.draw(p, app.look.calm ? 0 : SHINE, p.x, p.y, 1, this.toX, this.toY);
+    this.glimmer(performance.now() - this.shownAt);
   }
 
-  private light(): void {
-    const t = performance.now() - this.shownAt;
-    const fade = Math.min(1, t / 900);
-    const calm = this.app.look.calm;
-    this.setLit('name', calm ? fade : levelAt(SIGN_FLICKER.name, t));
-    this.setLit('tower', calm ? fade : levelAt(SIGN_FLICKER.tower, t));
-    this.setLit('frame', calm ? fade : Math.min(1, Math.max(0, (t - 1700) / 600)));
+  /** One step of 60 Hz. */
+  private stepOnce(): void {
+    const p = this.idle.players[0]!, { calm } = this.app.look;
+    this.age++;
+    this.guard.step();
+    if (this.landed > 0) this.landed--;
+    p.buttons = 0;
+    if (!calm) this.leap();
+    this.hero.step(p, 0, p.floor === AIR ? SHINE : 0);
+    if (this.strikeLeft > 0) this.strikeLeft--;
+    if (calm || --this.strikeIn > 0) return;
+    this.strikeIn = STRIKE_EVERY[0] + this.rng.int(STRIKE_EVERY[1] - STRIKE_EVERY[0]);
+    if (this.guard.allow()) { this.struck = this.rng.int(STRIKES); this.strikeLeft = STRIKE; }
   }
-  private setLit(part: SignPart, level: number): void {
-    const pair = this.lit[part];
-    pair?.[0]?.setAlpha(level);
-    pair?.[1]?.setAlpha(level * 0.16);
+
+  /** Round and round over the steps, with a break for the spark. */
+  private leap(): void {
+    const p = this.idle.players[0]!, count = this.stage.steps.length;
+    if (++this.t < 0) return;
+    const next = (this.at + 1) % count, [x0, y0] = this.place(this.at), [x1, y1] = this.place(next);
+    if (this.t === 0) {
+      p.vx = ((x1 - x0) / JUMP) * 60 * QUICKER;
+      p.vy = 0.5 * MOVE.gravity;
+      p.floor = AIR;
+      // Whatever he was playing with flies away.
+      p.buttons = Button.Jump;
+      this.hero.jumped(p, 0);
+      return;
+    }
+    if (this.t >= JUMP) {
+      this.at = next;
+      this.stand();
+      this.hero.landed(9, p);
+      this.landed = 18;
+      this.ring.setPosition(this.toX(p.x), this.toY(p.y));
+      if (next === 0) this.hero.rest();
+      this.t = next === 0 ? -PLAY : -BREATH;
+      return;
+    }
+    const k = this.t / JUMP, high = 0.42 + Math.max(0, y1 - y0) * 0.25;
+    p.x = x0 + (x1 - x0) * k;
+    p.y = y0 + (y1 - y0) * k + 4 * high * k * (1 - k);
+    p.vy = ((y1 - y0 + 4 * high * (1 - 2 * k)) / JUMP) * 60 * QUICKER;
+  }
+
+  /** All the light that moves. `ms` since the screen appeared. */
+  private glimmer(ms: number): void {
+    const { calm } = this.app.look;
+    let on = Math.min(1, ms / 500);
+    if (!calm && this.app.look.flashes) { on = 0; for (const [at, level] of SIGN_FLICKER.name) if (ms >= at) on = level; }
+    this.logo.setAlpha(0.25 + 0.75 * on);
+    // Two pictures of the current at a time: one comes as the other goes, so it creeps and never flashes.
+    const beat = this.age / CREEP, now = Math.floor(beat) % CREEPS, k = beat % 1;
+    this.creeps.forEach((c, i) => c.setAlpha(on * (calm ? (i ? 0 : 0.6) : i === now ? 0.9 * (1 - k) + 0.1 : i === (now + 1) % CREEPS ? 0.9 * k : 0)));
+    const s = this.strikeLeft / STRIKE;
+    this.strikes.forEach((c, i) => c.setAlpha(on * (i === this.struck ? s * (2 - s) : 0)));
+    this.bloom.setAlpha(on * (0.2 + (calm ? 0 : 0.05 * Math.sin(this.age * 0.07)) + 0.16 * s));
+    this.button.setAlpha(calm ? 0.55 : 0.5 + 0.28 * Math.sin((this.age / GLOW_STEPS) * Math.PI * 2));
+    this.ring.setAlpha((this.landed / 18) * 0.8);
+  }
+
+  /** The button was pressed: lightning strikes the climber, he shoots up, and the picture sinks off the climb that already runs below. */
+  leave(): void {
+    if (this.gallery !== null || !this.stage || !this.hero) { this.scene.stop(); return; }
+    this.leftAt = performance.now();
+    const p = this.idle.players[0]!;
+    this.t = p.y;
+    p.vx = 0; p.vy = 20;
+    p.floor = AIR;
+    p.buttons = Button.Jump;
+    if (!this.app.look.calm) {
+      const { logo } = this.stage, x = (logo[0] + TIP.x) * this.px, y = (logo[1] + TIP.y) * this.px, tx = this.toX(p.x), ty = this.toY(p.y + 1.1), long = Math.hypot(tx - x, ty - y);
+      this.blast.setVisible(this.guard.allow()).setPosition(x, y).setRotation(Math.atan2(ty - y, tx - x) - Math.PI / 2).setDisplaySize(BLAST.width * this.px, Math.max(1, long));
+    }
+  }
+  private goAway(): void {
+    const p = this.idle.players[0]!, { calm } = this.app.look, k = Math.min(1, (performance.now() - this.leftAt) / LEAVE_MS), { height } = this.app.view;
+    if (k >= 1) { this.scene.stop(); return; }
+    const sunk = calm ? 0 : k * k * height * 0.55, alpha = 1 - k * k * (3 - 2 * k);
+    this.back.setY(sunk).setAlpha(alpha);
+    this.logo.setAlpha(alpha).setY(this.stage.logo[1] * this.px + sunk);
+    for (const c of [...this.creeps, ...this.strikes, this.bloom, this.button, this.ring]) c.setAlpha(0);
+    this.blast.setAlpha(Math.max(0, 1 - k * 2.6));
+    if (calm) { this.hero.fade(alpha); return; }
+    this.hero.step(p, 0, 2);
+    p.buttons = 0;
+    p.y = this.t + 9 * k * k + 1.4 * k;
+    this.hero.draw(p, 3, p.x, p.y, 1, this.toX, this.toY);
   }
 }

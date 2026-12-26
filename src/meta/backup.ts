@@ -3,6 +3,7 @@ import type { Entry, LeaderboardService } from '../services/leaderboard';
 import { verifyReplay } from '../services/replay';
 import { betterRecords, parseSave, type SaveData, type TowerBest } from './save';
 
+/** The first name of the game, kept for good: files exported before v0.7.0 carry it. */
 const GAME = 'damianowa-wieza';
 const MOST_RUNS = 10;
 

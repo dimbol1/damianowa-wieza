@@ -303,3 +303,13 @@
 - Pod linią upadku drugie okno kamery pokazuje samo tło, tor i filary, przyciemnione o 55%. Platformy ucina kamera, więc nic pod linią nie wygląda na miejsce do stania. W Safari drugiego okna nie ma. Obrazy, które stoją na dolnej krawędzi, mają pod paskiem odbicie.
 - **Filary:** przerobione wszystkie 8, bo każdy był ucięty w połowie. Wzór mieści się w 0,41 j. przy ścianie, reszta z 0,95 j. jest gładka i widać ją tylko na szerszych ekranach. Kawałki toru stoją na całych pikselach, co usunęło cienkie linie na łączeniach.
 - **Jakość:** `QualityTuner.save` pomija klatki z oszczędzania baterii i zeruje pomiar po każdym przełączeniu.
+
+## v0.7.0: Hopvolt
+- **Nazwa:** Hopvolt, bo „Neon Jumper” istnieje już w App Store. Stare klucze `localStorage`, pole `game` w kopii, magazyn offline i adres zostają na zawsze: inaczej gracze straciliby zapis albo dostęp.
+- **Bez balona z gumy:** Damian odrzucił go na projekcie. Zamiast niego iskra, spójna z nazwą i błyskawicą w logo.
+- **Jednostki ekranu startowego:** 402 na szerokość, wspólne dla obrazu (`stageOf`) i strony (`--k` w `style.css`), więc przyciski i rysunek zawsze pasują. Zmiana wysokości przycisków wymaga zmiany w obu miejscach.
+- **Błyskawica w logo:** 3 obrazy prądu przenikają się bez przerwy, więc nic nie błyska. Mocniejsze wyładowanie co 2-4 s pyta `FlashGuard`. Wszystko jest wypalone wcześniej, w grze nic się nie rysuje od nowa.
+- **Start bez odliczania:** dotyk ma sterować od razu, a kamera i tak rusza dopiero od 5. piętra. Przez 4 klatki po starcie czas liczy się jako równy, bo budowanie sceny nie może wyglądać jak zawieszenie i włączyć pauzy.
+- **Osobne atlasy `start-base` i `start-light`:** ekran startowy leży na działającej grze, więc nie może dzielić z nią tekstur. Atlasy gry powstają już w menu, żeby GRAJ reagował szybko.
+- **Kolory Midnight** są inne tylko na ekranie startowym. Postacie szersze od nocnego wspinacza są tam mniejsze, żeby skrzydła nie zasłaniały logo.
+- **Menu:** 60 klatek przez 15 s od wejścia lub dotknięcia, potem 30. Z oszczędzaniem baterii i ograniczonym ruchem zawsze 30.

@@ -22,8 +22,7 @@ export class FlashGuard {
   }
 }
 
-/** [time ms, brightness] of the sign when the game starts. A short flicker, at most 2 flashes in any second. */
+/** [time ms, brightness] of the logo when it comes on. A short flicker, at most 2 flashes in any second. */
 export const SIGN_FLICKER = {
-  name: [[0, 0], [250, 1], [330, 0.2], [620, 1]],
-  tower: [[0, 0], [1260, 1], [1350, 0.25], [1800, 1]],
+  name: [[0, 0], [250, 1], [330, 0.3], [620, 1]],
 } as const;

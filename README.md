@@ -1,4 +1,4 @@
-# Damianowa Wieża
+# Hopvolt
 
 Neonowa gra zręcznościowa na telefon (pionowo, w przeglądarce). Phaser 4, TypeScript, Vite.
 
@@ -15,15 +15,15 @@ Neonowa gra zręcznościowa na telefon (pionowo, w przeglądarce). Phaser 4, Typ
 - **Klawiatura:** strzałki lub A/D, skok: spacja, strzałka w górę lub W, pauza: Esc.
 
 ## Zasady
-Od 120. piętra platformy jeżdżą, od 160 kruszą się po lądowaniu, od 200 są sprężyny, od 300 lód. Każda strefa ma własny układ platform i jedno dopalenie (Espresso, Komin, Pióro, Ładunek, Blask, Magnes, Gwiezdny pył), a od Dachów także zagrożenie: wyrwy, podmuchy, pioruny, szron, meteory, czarne dziury. Od 900. piętra co 100 pięter zmienia się układ, dopalenie i zagrożenie. Zagrożenie przeszkadza, ale samo nie kończy gry.
+Od 120. piętra platformy jeżdżą, od 160 kruszą się po lądowaniu, od 200 są sprężyny, od 300 lód. Każda strefa ma własny układ platform i jedno dopalenie (Espresso, Updraft, Featherfall, Overcharge, Time Out, Magnet, Stardust), a od Skyline także zagrożenie: wyrwy, podmuchy, pioruny, szron, meteory, czarne dziury. Od 900. piętra co 100 pięter zmienia się układ, dopalenie i zagrożenie. Zagrożenie przeszkadza, ale samo nie kończy gry.
 
 Skok o co najmniej 2 piętra zaczyna combo. Każdy kolejny odnawia pasek czasu (3 s). 10 punktów za nowe piętro, a za combo jego piętra do kwadratu.
 
 Dłuższe combo podnosi skok z rozbiegu. Od combo 10 ściany świecą: dotknięcie skoku przy ścianie wybija postać w górę, raz w każdym locie.
 
 ## Misje, sklep i wyzwania
-- **Iskry** dostaje się za wysokość (1 za 5 pięter), progi combo (razem do 230), misje i osiągnięcia oraz po 50 za pierwszą ukończoną grę dnia, wyzwanie dnia i pobity rekord. Kupuje się za nie skórki, ślady, umiejętności i postacie.
-- **Postacie** (Papierowy Żuraw, Omszały Golem, Zegarowa Sowa, Smok Wawelski) mają własne zestawy umiejętności, które łączą się z kupionymi. W wyzwaniach i linkach postać to sam wygląd.
+- **Sparks (✦)** dostaje się za wysokość (1 za 5 pięter), progi combo (razem do 230), misje i osiągnięcia oraz po 50 za pierwszą ukończoną grę dnia, wyzwanie dnia i pobity rekord. Kupuje się za nie skórki, ślady, umiejętności i postacie.
+- **Postacie** (Origami, Mossy, Tick-Tock Owl, Wawel) mają własne zestawy umiejętności, które łączą się z kupionymi. W wyzwaniach i linkach postać to sam wygląd.
 - **Umiejętności** ułatwiają wspinaczkę. Gry z nimi mają osobne rekordy, a wyłącza się je jednym przyciskiem na ekranie startowym.
 - **Wyzwanie dnia:** jedna wieża dla wszystkich, nowa o 00:00 UTC.
 - **Wyślij wyzwanie** na ekranie końcowym daje link do tej samej wieży z wynikiem do pobicia. Działa w tej samej wersji zasad (od v0.6.6 zasady 12, starsze linki pokazują o tym komunikat).
@@ -32,7 +32,7 @@ Dłuższe combo podnosi skok z rozbiegu. Od combo 10 ściany świecą: dotknięc
 ## Zapis
 Menu → Rekordy → Eksportuj zapis tworzy plik, który można wczytać na innym telefonie. Import niczego nie odbiera: z obu zapisów zostaje to, co lepsze.
 
-**Zapis po instalacji na iPhonie.** Gra z ekranu początkowego ma w iOS osobną pamięć niż Safari. Gra próbuje przenieść zapis sama. Jeśli po instalacji Iskry pokazują 0:
+**Zapis po instalacji na iPhonie.** Gra z ekranu początkowego ma w iOS osobną pamięć niż Safari. Gra próbuje przenieść zapis sama. Jeśli po instalacji Sparks (✦) pokazują 0:
 1. Otwórz grę w Safari → Rekordy → Eksportuj zapis → „Zachowaj w Plikach”.
 2. Otwórz grę z ekranu początkowego → „Masz zapis w przeglądarce? Przenieś go” (albo Rekordy) → Importuj zapis → wybierz ten plik.
 
@@ -55,12 +55,14 @@ Każdy `push` na gałąź `main` uruchamia testy, buduje grę i publikuje ją pr
 
 **Telefon się grzeje?** Ustawienia → Oszczędzanie baterii.
 
+Repozytorium i adres zachowały pierwszą nazwę gry, bo od nich zależą zapisy i linki graczy.
+
 Repozytorium jest publiczne: nie wkładaj do niego haseł ani kluczy.
 
 **Inny hosting:** `npm run build` i wgraj zawartość folderu `dist/`. Ścieżki są względne, więc podkatalog też działa. Hosting musi mieć HTTPS.
 
 ## Instalacja na iPhonie
-1. Otwórz https://dimbol1.github.io/damianowa-wieza/ w **Safari** i poczekaj na szyld gry.
+1. Otwórz https://dimbol1.github.io/damianowa-wieza/ w **Safari** i poczekaj na ekran startowy.
 2. Dotknij **Udostępnij** (kwadrat ze strzałką) → **Do ekranu początkowego** → **Dodaj**. Jeśli jest przełącznik „Otwórz jako aplikację internetową”, zostaw go włączony.
 3. Uruchom grę z nowej ikony, raz z internetem. Poczekaj ok. 10 sekund w menu.
 4. Od teraz działa bez internetu, także w trybie samolotowym. Gra z ikony wypełnia cały ekran i pokazuje o 2 piętra więcej niż w Safari.
@@ -77,6 +79,9 @@ Ekran startowy lub pauza → Ustawienia: muzyka, efekty, wysoki kontrast platfor
 
 ## Klawiatura i czytnik ekranu
 Tab i Enter obsługują całe menu, strzałki zmieniają zakładki sklepu, Esc zamyka okno, a Spacja w menu zaczyna grę. Okna, przyciski i wynik są opisane dla VoiceOver i TalkBack.
+
+## Nazwy
+Nazwy własne (strefy, combo, dopalenia, postacie, umiejętności, skórki, ślady) są angielskie, wspólne dla obu języków i stoją w `src/locales/names.ts`. Opisy są w `pl.ts` i `en.ts`.
 
 ## Nowa skórka, misja, umiejętność
 Postacie: umiejętności `src/core/powers.ts`, wygląd `src/view/art/heroes/`, ceny `src/meta/shop.ts`. Skórki i ślady: `src/view/art/skins.ts`, ceny i wymogi: `src/meta/shop.ts`, misje: `src/meta/missions.ts`, umiejętności: `src/core/perks.ts`.

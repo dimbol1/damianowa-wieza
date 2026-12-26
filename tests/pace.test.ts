@@ -47,3 +47,21 @@ it('outside a climb everything moves equally fast on every screen', () => {
     expect(Math.abs(steps - 600), String(hz)).toBeLessThanOrEqual(1);
   }
 });
+it('the start screen is smooth for 15 seconds after a touch, then it saves power', () => {
+  for (const hz of [60, 120]) for (const battery of [false, true]) {
+    const pace = new Pace();
+    pace.lively = true;
+    pace.due('menu', 0, battery);
+    let early = 0, late = 0;
+    for (let i = 1; i < hz * 20; i++) {
+      const now = (i * 1000) / hz, drawn = pace.due('menu', now, battery);
+      if (drawn && now >= 2000 && now < 3000) early++;
+      if (drawn && now >= 17000 && now < 18000) late++;
+    }
+    expect([early, late], `${hz} ${battery}`).toEqual([battery ? 30 : 60, 30]);
+    pace.wake(20000);
+    let again = 0;
+    for (let i = 0; i < hz; i++) if (pace.due('menu', 20000 + (i * 1000) / hz, battery)) again++;
+    expect(again).toBe(battery ? 30 : 60);
+  }
+});

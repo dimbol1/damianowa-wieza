@@ -3,6 +3,7 @@ import { el } from './dom';
 import { Dialogs } from './dialogs';
 import { DuelPanel } from './duelPanel';
 import { GalleryPanel } from './galleryPanel';
+import { icon, type Icon } from './icons';
 import { MissionsPanel } from './missionsPanel';
 import { EndPanel, RecordsPanel } from './panels';
 import { SettingsPanel } from './settingsPanel';
@@ -21,8 +22,13 @@ export class Ui {
   /** Sparks the player has. Leads to the shop too. */
   readonly purse: HTMLElement;
   readonly daily: HTMLButtonElement;
+  /** Where the player stands and what waits above. */
+  readonly aim: HTMLElement;
   readonly dailyName: HTMLElement;
   readonly dailyNote: HTMLElement;
+  /** Labels of the four small buttons, in the order of the row. */
+  private readonly labels: HTMLElement[] = [];
+  readonly boostName: HTMLElement;
   /** Abilities on or off for the next climb. Only for those who have any. */
   readonly boost: HTMLButtonElement;
   /** Installed and still empty: leads to the import of the save. */
@@ -72,21 +78,33 @@ export class Ui {
     this.devUnlock = el('button', 'dev unlock', this.menu);
     this.update = el('button', 'dev update', this.menu);
     this.update.hidden = true;
-    // From the most important one downwards: start, the challenge of the day, then one row for the rest.
     const stack = el('div', 'stack', this.menu);
     this.boost = el('button', 'boost', this.menu);
     this.boost.setAttribute('role', 'switch');
+    this.boostName = el('span', '', this.boost);
+    el('i', '', this.boost);
     this.move = el('button', 'move', stack);
     this.move.hidden = true;
-    this.start = el('button', 'start', stack);
-    this.daily = el('button', 'daily', stack);
-    this.dailyName = el('b', '', this.daily);
-    this.dailyNote = el('small', '', this.daily);
+    this.aim = el('p', 'aim', stack);
+    // The big button in the middle, two small ones on each side, the challenge of the day below. Start comes first for the keyboard.
     const row = el('div', 'row', stack);
-    this.missions = el('button', '', row);
-    this.shop = el('button', '', row);
-    this.records = el('button', '', row);
-    this.settings.push(el('button', '', row));
+    this.start = el('button', 'start', row);
+    const small = (name: Icon): HTMLButtonElement => {
+      const b = el('button', `tile ${name}`, row), face = el('span', 'face', b);
+      face.append(icon(name));
+      this.labels.push(el('span', 'name', b));
+      return b;
+    };
+    this.missions = small('missions');
+    this.shop = small('shop');
+    this.records = small('records');
+    this.settings.push(small('settings'));
+    this.daily = el('button', 'daily', stack);
+    this.daily.append(icon('daily'));
+    const words = el('span', 'words', this.daily);
+    this.dailyName = el('b', '', words);
+    this.dailyNote = el('small', '', words);
+    this.daily.append(icon('next'));
     this.version = el('button', 'version', this.menu);
     this.hud = el('div', 'hud', root);
     this.pause = el('button', 'pause', this.hud);
@@ -127,19 +145,18 @@ export class Ui {
   }
 
   setTexts(t: Texts, version: string): void {
-    this.start.textContent = t.tapToStart;
+    this.start.textContent = t.start;
     this.move.textContent = t.moveSave;
-    this.missions.textContent = t.missions;
-    this.shop.textContent = t.shop;
+    [t.missions, t.shop, t.records, t.settings].forEach((name, i) => { this.labels[i]!.textContent = name; });
+    this.boostName.textContent = t.tabs.perk;
     this.skipTips.textContent = t.skipTips;
     this.lang.textContent = `${t.languageName}: ${t.language}`;
     this.version.textContent = version;
-    this.records.textContent = t.records;
     this.devStart.textContent = t.devStart;
     this.update.textContent = t.devUpdate;
     this.gallery.textContent = t.gallery;
     this.galleryPanel.setTexts(t);
-    for (const b of this.settings) b.textContent = t.settings;
+    for (const b of this.settings) if (!b.classList.contains('tile')) b.textContent = t.settings;
     this.end.setTexts(t);
     this.recordsPanel.setTexts(t);
     this.pause.setAttribute('aria-label', t.pause);

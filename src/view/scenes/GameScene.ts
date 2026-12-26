@@ -28,7 +28,6 @@ import { LABEL_EVERY, labelsFor, slotsFor } from '../layout';
 import { Overdrive } from './Overdrive';
 import { PlatformLights } from './PlatformLights';
 import { Scenery } from './Scenery';
-import { START_TEXTURES } from './StartScene';
 import { Track } from './Track';
 import { ZoneGate } from './ZoneGate';
 
@@ -89,7 +88,6 @@ export class GameScene extends BaseScene {
   constructor() { super('game'); }
 
   override create(): void {
-    for (const key of START_TEXTURES) if (this.textures.exists(key)) this.textures.remove(key);
     this.sim = this.app.runs.sim!;
     this.remember();
     this.look.reset(this.player.topFloor);
@@ -151,6 +149,7 @@ export class GameScene extends BaseScene {
     this.shownTier = 0;
     this.hero = new Hero(this, u, calm, this.app.dress, particles);
     this.hero.reset(this.player, this.sim.tick === 0);
+    this.hero.onRelease = () => this.app.audio.zap();
 
     // The view gets darker at its upper and lower edge.
     const fog = 1.1 * u, bottom = play.height;

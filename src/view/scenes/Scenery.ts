@@ -4,7 +4,7 @@ import { floorY } from '../../core/tower';
 import { bake } from '../art/bake';
 import { SOFT, GLOW_SIZE } from '../art/lightArt';
 import { artHeight, SCENERY_ARTS, type Stage } from '../art/sceneryArt';
-import { drawSign, SIGN } from '../art/signArt';
+import { drawCreep, drawLogo, CHARGE, LOGO } from '../art/logoArt';
 import type { Layout } from '../layout';
 import { TIER_COLORS } from '../palette';
 import type { Quality } from '../quality';
@@ -34,7 +34,7 @@ const DUST = 12;
 /** A still picture may sink this far at most, so the sky never ends. Nearer ones may leave the screen. */
 const SKY_ROOM = 6;
 const SKY_DEPTH = 0.1;
-const SIGN_SCALE = 0.7;
+const SIGN_WIDTH = 8.4;
 /** Middle of the sign of the game above the street, tower units. */
 const SIGN_Y = 10.2;
 const { ADD, NORMAL } = Phaser.BlendModes;
@@ -76,9 +76,8 @@ export class Scenery {
   ) {
     const u = layout.unit, { particles } = quality;
     this.size = { width, unit: u, tall: layout.tall, foot: layout.foot };
-    bake(scene, 'game-sign', SIGN.width * u * SIGN_SCALE, SIGN.height * u * SIGN_SCALE, (c) => {
-      for (const part of ['off', 'name', 'tower', 'frame'] as const) drawSign(c, u * SIGN_SCALE, part);
-    });
+    const px = (SIGN_WIDTH * u) / LOGO.width;
+    bake(scene, 'game-sign', LOGO.width * px, LOGO.height * px, (c) => { drawLogo(c, px); c.translate(CHARGE.x * px, CHARGE.y * px); drawCreep(c, px, 0); });
 
     for (let i = 0; i < MAX_LAYERS; i++) {
       // The sign of the game hangs between the houses and the street.

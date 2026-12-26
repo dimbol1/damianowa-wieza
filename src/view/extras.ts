@@ -3,8 +3,9 @@ import { nextDayAt, dayOf } from '../meta/day';
 import { challengeLink, readChallenge, type Challenge, type LinkAnswer } from '../meta/link';
 import { dailyPlan, duelPlan, type Plan } from '../meta/plans';
 import { noRecords, type SaveData, type TowerBest } from '../meta/save';
-import { buy, hasAbilities, sparks } from '../meta/shop';
-import { count } from './dom';
+import { aimOf } from '../meta/aim';
+import { buy, canAfford, hasAbilities, sparks } from '../meta/shop';
+import { count, floors } from './dom';
 import { shareLink } from './files';
 import type { Ui } from './ui';
 
@@ -97,12 +98,16 @@ export class Extras {
     ui.purse.textContent = `✦ ${count(sparks(saved))}`;
     ui.purse.setAttribute('aria-label', `${t.sparks}: ${count(sparks(saved))}`);
     ui.boost.hidden = !hasAbilities(closet);
-    ui.boost.textContent = closet.boost ? t.boostOn : t.boostOff;
     ui.boost.setAttribute('aria-checked', String(closet.boost));
     const best = saved.daily?.day === dayOf(now) ? saved.daily.best.score : 0;
     const next = t.dailyNext.replace('$', left >= 60 ? t.hours.replace('$', String(Math.floor(left / 60))) : t.minutes.replace('$', String(left)));
     ui.dailyName.textContent = t.daily;
     ui.dailyNote.textContent = `${best ? t.dailyBest.replace('$', count(best)) : t.dailyNew} · ${next}`;
+    const aim = aimOf(saved);
+    ui.aim.textContent = aim.kind === 'new' ? t.goalNew : aim.kind === 'next' ? t.goalNext.replace('#', floors(aim.floors, t.floors)) : t.goalBest.replace('$', count(aim.floor)).replace('#', t.zones[aim.zone]!);
+    const news = canAfford(saved);
+    ui.shop.classList.toggle('news', news);
+    if (news) ui.shop.setAttribute('aria-label', `${t.shop}. ${t.shopNew}`); else ui.shop.removeAttribute('aria-label');
     if (!ui.shopPanel.veil.hidden) ui.shopPanel.fill(closet, t);
     if (!ui.missionsPanel.veil.hidden) ui.missionsPanel.fill(saved, t);
   }

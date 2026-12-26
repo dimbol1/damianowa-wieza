@@ -193,8 +193,8 @@ function nightDrawings(list: Drawing[], u: number, look: SkinLook): void {
   list.push({ name: 'head', width: HEAD.width * u, height: HEAD.height * u, draw: (c) => head(c, u, look) });
 }
 
-/** All parts of the climber, drawn facing right. */
-export function heroDrawings(u: number, skin: Skin = 'night', trail: TrailLook = 'ribbon'): Drawing[] {
+/** All parts of the climber, drawn facing right. `clothes`: other colours for one screen. */
+export function heroDrawings(u: number, skin: Skin = 'night', trail: TrailLook = 'ribbon', clothes?: Partial<SkinLook>): Drawing[] {
   const art = artOf(skin), [scarfLight, scarfDeep] = TRAIL_STYLES[trail].scarf;
   const list: Drawing[] = [];
   if (art) {
@@ -205,7 +205,7 @@ export function heroDrawings(u: number, skin: Skin = 'night', trail: TrailLook =
     }
     box('torso', art.torsoBox, art.torso);
     box('head', art.headBox, art.head);
-  } else nightDrawings(list, u, SKIN_LOOKS[skin as keyof typeof SKIN_LOOKS]);
+  } else nightDrawings(list, u, { ...SKIN_LOOKS[skin as keyof typeof SKIN_LOOKS], ...clothes });
   const show = SHOWS[skin];
   if (show) list.push(...list.map((d) => rimmed(d, u, show.rim, show.crisp)));
   // A piece of the scarf.
@@ -213,14 +213,6 @@ export function heroDrawings(u: number, skin: Skin = 'night', trail: TrailLook =
     c.fillStyle = OUTLINE; c.fillRect(0, 0, u, u);
     c.fillStyle = gradient(c, 0, 0, 0, 0.2 * u, [[0, scarfLight], [1, scarfDeep]]);
     c.fillRect(0, 0.03 * u, u, 0.14 * u);
-  } });
-  list.push({ name: 'cigarette', width: 0.42 * u, height: 0.3 * u, draw: (c) => {
-    c.scale(u, u);
-    c.fillStyle = '#c98a5a'; c.fillRect(0.05, 0.12, 0.07, 0.06);
-    c.fillStyle = '#ffffff'; c.fillRect(0.12, 0.12, 0.15, 0.06);
-    c.shadowColor = '#ff6a2a'; c.shadowBlur = 0.12 * u;
-    c.fillStyle = '#ff7a30';
-    for (let i = 0; i < 2; i++) { c.beginPath(); c.arc(0.29, 0.15, 0.045, 0, TAU); c.fill(); }
   } });
   return list;
 }

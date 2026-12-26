@@ -5,6 +5,7 @@ import type { Trial } from './shop';
 /** The diagnostics and the test mode: what the player switched on stays on, also after the page was loaded again. */
 export interface Bench { open: boolean; trial: Trial; /** What is worn in the test. */ skin: Skin | null; trail: TrailLook | null }
 
+/** The first name of the game, kept for good: under another key players would lose what they have. */
 const KEY = 'damianowa-wieza-panel';
 const TRIALS: readonly unknown[] = ['all', 'heroes'];
 

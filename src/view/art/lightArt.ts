@@ -39,6 +39,20 @@ export function basicLights(u: number): Drawing[] {
     }
   });
   add('glow', soft, soft, (c) => radial(c, soft, [[0, 0.9], [0.25, 0.45], [0.6, 0.12], [1, 0]]));
+  // Five crooked rays around a spark.
+  add('zap', 0.8 * u, 0.8 * u, (c) => {
+    c.translate(0.4 * u, 0.4 * u);
+    c.scale(u, u);
+    c.strokeStyle = c.shadowColor = '#ffffff';
+    c.shadowBlur = 0.05 * u;
+    c.lineCap = c.lineJoin = 'round';
+    c.lineWidth = 0.028;
+    for (let i = 0; i < 5; i++) {
+      c.rotate((Math.PI * 2) / 5);
+      const long = i % 2 ? 0.24 : 0.31;
+      c.beginPath(); c.moveTo(0.05, 0); c.lineTo(long * 0.45, 0.045); c.lineTo(long * 0.62, -0.035); c.lineTo(long, 0.02); c.stroke();
+    }
+  });
   // A piece of the trail: even along, soft across.
   add('ribbon', 16, 32, (c) => {
     for (let y = 0; y < 32; y++) {

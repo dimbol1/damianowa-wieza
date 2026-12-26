@@ -7,6 +7,7 @@ import type { TextStore } from './save';
 /** A run interrupted by the phone closing or reloading the page. */
 export interface OpenRun { sim: SimState; plan: Plan; inputs: string }
 
+/** The first name of the game, kept for good: under another key players would lose what they have. */
 const KEY = 'damianowa-wieza-run';
 const MAX_AGE_MS = 60 * 60 * 1000;
 

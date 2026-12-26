@@ -193,5 +193,5 @@ export function drawAirship(c: Ctx, w: number, _h: number, u: number): void {
   c.lineWidth = 0.06;
   c.strokeRect(3.3, 1.55, 4.9, 1.3);
   c.setTransform(1, 0, 0, 1, c.getTransform().e, c.getTransform().f);
-  neonText(c, 'WYŻEJ!', 5.75 * u, 2.24 * u, 1.15 * u, '#ff8ad0', 0.35 * u);
+  neonText(c, 'HIGHER!', 5.75 * u, 2.24 * u, 1.15 * u, '#ff8ad0', 0.35 * u);
 }

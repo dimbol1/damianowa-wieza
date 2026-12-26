@@ -24,6 +24,7 @@ import { GameScene } from './scenes/GameScene';
 import { StartScene } from './scenes/StartScene';
 import { firstLevel, LEVELS, QUALITY, QualityTuner, type Level, type Quality } from './quality';
 import { ScreenInput } from './screenInput';
+import { unitOf } from './art/startArt';
 import { Pace } from './pace';
 import { padLayout } from './padLayout';
 import { RunKeeper } from './runKeeper';
@@ -32,7 +33,7 @@ import { Session, type Phase } from './session';
 import { Ui } from './ui';
 import { goOffline, mayReload, REST_MS, Updates } from './updates';
 
-const VERSION = 'v0.6.6 · Etap 6';
+const VERSION = 'v0.7.0 · Etap 7';
 const KEEP_RUN_MS = 5000;
 /** Longer than this, a frame is visibly late. */
 const LATE_MS = 25;
@@ -46,6 +47,8 @@ const MENU_GUARD_MS = 1000;
 const REDRAW_AFTER_MS = 900;
 /** A long pause goes silent, and the sound of the phone may sleep. */
 const HUSH_MS = 10000;
+/** After the button is pressed the climb is built. The time this takes must not count as a freeze. */
+const WARM_UP = 4, STEP_MS = 1000 / 60;
 const TOP_FLOOR = 9999;
 const store = () => window.localStorage;
 
@@ -61,6 +64,10 @@ export class App implements Host {
   idleSteps = 0;
   private readonly pace = new Pace();
   private hushTimer = 0;
+  /** Pixels of the page in one unit of the start screen. */
+  menuUnit = 1;
+  /** Frames left whose length is not trusted. */
+  private warming = 0;
   onLayout: () => void = () => undefined;
   /** Zone, layers and lights, for diagnostics. */
   describeView: () => string = () => '';
@@ -133,7 +140,7 @@ export class App implements Host {
     const byId = (id: string) => document.getElementById(id)!;
     this.root = byId('app');
     this.host = byId('game');
-    this.ui = new Ui(byId('ui'), () => this.updates?.look());
+    this.ui = new Ui(byId('ui'), () => { this.updates?.look(); this.pace.lively = this.showcase === null && !this.ui.covered && !this.look.calm; });
     this.ui.reload.addEventListener('click', () => { this.box.leave('graphics'); location.reload(); });
     // The picture says nothing to a screen reader. All menus are buttons and texts.
     this.host.setAttribute('aria-hidden', 'true');
@@ -218,8 +225,11 @@ export class App implements Host {
     const { missionsPanel, shopPanel, recordsPanel } = this.ui;
     for (const p of [missionsPanel, shopPanel, recordsPanel]) p.veil.hidden = true;
     this.clearMeasures();
-    this.game.scene.stop('start').start('game');
-    this.session.begin();
+    // The climb runs at once. The start screen stays on top of it for a moment and sinks away.
+    this.game.scene.start('game').bringToTop('start');
+    (this.game.scene.getScene('start') as StartScene).leave();
+    this.warming = WARM_UP;
+    this.session.begin(plan.startFloor > 0);
   }
   private clearMeasures(): void {
     this.late = this.worst = this.lateOwn = this.frames = 0;
@@ -287,7 +297,7 @@ export class App implements Host {
     // The time comes from the screen, not from the moment the code happens to run.
     game.events.on('prestep', (now: number) => {
       this.frameStart = performance.now();
-      const measured = this.lastFrame ? Math.max(0, now - this.lastFrame) : 0;
+      const measured = this.warming > 0 && this.warming-- > 0 ? STEP_MS : this.lastFrame ? Math.max(0, now - this.lastFrame) : 0;
       // The first frame still measures the end of the countdown.
       const counts = this.wasRunning && session.phase === 'running';
       this.wasRunning = session.phase === 'running';
@@ -411,7 +421,7 @@ export class App implements Host {
     records.addEventListener('click', () => { panel.message.textContent = ''; void fill(); panel.veil.hidden = false; });
     panel.back.addEventListener('click', () => { panel.veil.hidden = true; });
     panel.exportSave.addEventListener('click', () => void (async () => {
-      const done = await giveFile('damianowa-wieza-zapis.txt', await exportBackup(this.save, this.board), this.coarse.matches);
+      const done = await giveFile('hopvolt-save.txt', await exportBackup(this.save, this.board), this.coarse.matches);
       panel.message.textContent = done ? '' : this.texts.exportFailed;
     })());
     panel.importSave.addEventListener('click', () => panel.file.click());
@@ -505,6 +515,7 @@ export class App implements Host {
     window.addEventListener('error', (e) => this.box.note(`error ${e.message} ${e.filename?.split('/').pop() ?? ''}:${e.lineno}`));
     window.addEventListener('unhandledrejection', (e) => this.box.note(`error ${(e.reason as Error | undefined)?.message ?? e.reason}`));
     window.addEventListener('blur', () => this.session.pause());
+    window.addEventListener('pointerdown', () => { if (this.session.phase === 'menu') this.pace.wake(performance.now()); });
   }
 
   private guardGraphics(): void {
@@ -566,6 +577,8 @@ export class App implements Host {
     const box = this.root.getBoundingClientRect();
     const safe = document.getElementById('safe')!.getBoundingClientRect();
     const dpr = Math.min(this.quality.dpr, window.devicePixelRatio || 1);
+    this.menuUnit = unitOf(box.width, box.height);
+    this.root.style.setProperty('--k', this.menuUnit.toFixed(4));
     const width = Math.max(1, Math.round(box.width * dpr)), height = Math.max(1, Math.round(box.height * dpr));
     const layout = computeLayout(width, height, {
       left: (safe.left - box.left) * dpr, top: (safe.top - box.top) * dpr,
@@ -607,6 +620,7 @@ export class App implements Host {
     const beep = session.phase === 'countdown' ? session.count : 0;
     if (beep && beep !== this.beeped) this.audio.tone(beep === 1 ? 880 : 440, 0.12, 'sine');
     this.beeped = beep;
+    this.pace.lively = this.showcase === null && !ui.covered && !this.look.calm;
     this.pace.wake(performance.now());
     window.clearTimeout(this.hushTimer);
     if (session.phase === 'paused') { this.input.release(); this.runs.keep(Date.now()); this.hushTimer = window.setTimeout(() => this.audio.hush(), HUSH_MS); }

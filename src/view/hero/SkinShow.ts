@@ -19,18 +19,18 @@ export class SkinShow {
   private readonly path = new Float64Array(MEMORY * 6);
   private head = 0;
 
-  constructor(scene: Phaser.Scene, private readonly unit: number, calm: boolean, particles: number, skin: Skin) {
+  constructor(scene: Phaser.Scene, private readonly unit: number, calm: boolean, particles: number, skin: Skin, private readonly atlas = '') {
     const look = SHOWS[skin];
     this.model = look && new ShowModel(look, calm, particles);
     if (!look || !this.model) return;
-    const light = (frame: ShowFrame): Image => scene.add.image(0, 0, 'light', frame).setBlendMode(blendOf(frame)).setVisible(false);
+    const light = (frame: ShowFrame): Image => scene.add.image(0, 0, `${atlas}light`, frame).setBlendMode(blendOf(frame)).setVisible(false);
     for (const g of this.model.glows) this.behind.push(light(g.frame));
-    if (look.echo && !calm) for (const colour of look.echo) this.echoes.push(scene.add.image(0, 0, 'base', 'echo-run').setTint(colour).setBlendMode(Phaser.BlendModes.ADD).setVisible(false));
+    if (look.echo && !calm) for (const colour of look.echo) this.echoes.push(scene.add.image(0, 0, `${atlas}base`, 'echo-run').setTint(colour).setBlendMode(Phaser.BlendModes.ADD).setVisible(false));
   }
   /** After the climber: whatever goes around him needs a second picture in front. */
   buildFront(scene: Phaser.Scene): void {
     if (!this.model) return;
-    for (let i = 0; i < this.model.fronts; i++) this.before.push(scene.add.image(0, 0, 'light', 'glow').setBlendMode(blendOf(this.model.frontFrame)).setVisible(false));
+    for (let i = 0; i < this.model.fronts; i++) this.before.push(scene.add.image(0, 0, `${this.atlas}light`, 'glow').setBlendMode(blendOf(this.model.frontFrame)).setVisible(false));
   }
 
   reset(b: Body): void {

@@ -100,6 +100,8 @@ export class Synth {
     this.air(1200, 0.26, 0.2, 5200);
   }
   /** The rope pulls: a whip and a long way up. */
+  /** The spark is let go: a short crackle, not a bang. */
+  zap(): void { for (const [i, f] of [1900, 2600, 1500].entries()) this.tone(f, 0.03, 'sawtooth', f * 0.4, i * 0.028, 0.045); }
   rescue(): void {
     this.tone(180, 0.5, 'sawtooth', 1080, 0, 0.09);
     this.tone(70, 0.3, 'sine', 40, 0, 0.35);

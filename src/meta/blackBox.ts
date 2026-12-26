@@ -12,6 +12,7 @@ interface Page extends State {
   bye: '' | 'normal' | 'asleep' | 'update' | 'graphics';
 }
 
+/** The first name of the game, kept for good: under another key players would lose what they have. */
 const KEY = 'damianowa-wieza-skrzynka';
 /** Never more than this, so the box always stays below 2 KB. */
 const EVENTS = 12, LETTERS = 70;

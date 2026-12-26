@@ -9,6 +9,8 @@ const STILL = 500;
 const SLACK = 6;
 /** The fall itself stays smooth, and a new picture may need a moment until everything is in its place. */
 const SETTLE_MS = 900;
+/** The jumps on the start screen are smooth as long as somebody is likely to look at them. */
+const LIVELY_MS = 15000;
 
 /**
  * How often the picture is drawn. A phone gets warm from drawing, and the menus cost nearly as much as a climb: 120 times a
@@ -19,6 +21,8 @@ export class Pace {
   private phase: Phase = 'menu';
   private since = 0;
   private bank = 0;
+  /** The start screen is on top and something moves there. */
+  lively = false;
 
   /** Something changed: draw at once, and for a moment as usual. */
   wake(now: number): void { this.since = now; this.drawn = -Infinity; }
@@ -27,6 +31,7 @@ export class Pace {
     const climb = battery ? FULL : 0;
     if (phase === 'running' || phase === 'countdown') return climb;
     const settled = now - this.since > SETTLE_MS;
+    if (phase === 'menu') return this.lively && !battery && now - this.since < LIVELY_MS ? FULL : HALF;
     if (phase === 'over') return settled ? HALF : climb;
     return phase === 'paused' && settled ? STILL : HALF;
   }

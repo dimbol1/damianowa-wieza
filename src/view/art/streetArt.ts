@@ -104,7 +104,7 @@ export function drawGround(c: Ctx, w: number, h: number, u: number, rng: Rng, gr
       for (const dx of [-1.25, 0.15]) c.fillRect(x + dx * u, ground - 2.3 * u, 1.15 * u, 1.75 * u);
       c.fillStyle = side < 0 ? 'rgba(255,84,112,.6)' : 'rgba(255,196,107,.55)';
       for (let i = 0; i < 6; i += 2) c.fillRect(x + (-1.5 + i * 0.5) * u, ground - 2.7 * u, 0.5 * u, 0.32 * u);
-      neonText(c, side < 0 ? 'BAR' : '24H', x, ground - 3.15 * u, 0.85 * u, side < 0 ? main : accent, 0.4 * u, 0.85);
+      neonText(c, side < 0 ? 'ARCADE' : '24H', x, ground - 3.15 * u, (side < 0 ? 0.56 : 0.85) * u, side < 0 ? main : accent, 0.4 * u, 0.85);
     }
     lamp(c, mid - 2.5 * u, ground, u, 1);
     lamp(c, mid + 2.5 * u, ground, u, -1);
@@ -157,7 +157,7 @@ export function drawSigns(c: Ctx, w: number, h: number, u: number): void {
       for (const d of [0, 0.5]) { c.beginPath(); c.moveTo(0, (y + d) * u); c.quadraticCurveTo(mid, (y + d + sag * 2) * u, w, (y + d * 2.4) * u); c.stroke(); }
     }
     tallSign(c, mid - 4.35 * u, 1 * u, u, -1, 'HOTEL', main, CORAL);
-    tallSign(c, mid + 4.4 * u, 7 * u, u, 1, 'KINO', accent, WARM);
+    tallSign(c, mid + 4.4 * u, 7 * u, u, 1, 'FILM', accent, WARM);
     tallSign(c, mid - 4.4 * u, 13.5 * u, u, -1, 'JAZZ', '#ff7ab8', '255,122,184');
     tallSign(c, mid + 4.35 * u, 18 * u, u, 1, 'TAXI', main, CORAL);
   });

@@ -8,10 +8,10 @@ import { platformAt } from '../../core/tower';
 import type { Dress } from '../art/baseArt';
 import { BONES, bodyOrigins, limbOrigin, limbRadius, rimOrigin, type Limb } from '../art/heroArt';
 import { SHOWS } from '../art/shows';
-import { Cigarette } from './Cigarette';
-import { copyPose, CROUCH, FALL, flailPose, FLICK, hipHeight, J, JOINTS, PUSH, RISE, runPose, SMOKE, SMOKE_REST, STAND, teeterPose, type Pose } from './poses';
+import { copyPose, CROUCH, BITTEN, FALL, flailPose, hipHeight, J, JOINTS, PUSH, RELEASE, RISE, runPose, STAND, teeterPose, TOSS_BACK, TOSS_FRONT, type Pose } from './poses';
 import type { Body } from './showModel';
 import { SkinShow } from './SkinShow';
+import { Spark } from './Spark';
 import { Spin } from './Spin';
 import { Trail } from './Trail';
 
@@ -25,7 +25,7 @@ const FLIP_SPEED = 2.5;
 const FLAIL_SPEED = 19;
 const CROUCH_STEPS = 9;
 const PUSH_STEPS = 9;
-const FLICK_STEPS = 12;
+const RELEASE_STEPS = 12;
 /** Radians of the running step per tower unit. */
 const CADENCE = 2.35;
 /** Threshold of a combo from which somebody with wings makes a flip. */
@@ -41,14 +41,14 @@ type Image = Phaser.GameObjects.Image;
 /** The night climber: a small skeleton posed by what the player state says. Visual only. */
 export class Hero {
   private readonly root: Phaser.GameObjects.Container;
-  private readonly parts = {} as Record<'torso' | 'head' | 'cigarette' | `${Limb}${'' | '-back'}`, Image>;
+  private readonly parts = {} as Record<'torso' | 'head' | `${Limb}${'' | '-back'}`, Image>;
   /** The neon line of every part, behind all of them. */
   private readonly rims: Image[] = [];
   private readonly lined: Image[];
   private readonly show: SkinShow;
   private readonly body: Body = { x: 0, y: 0, vx: 0, vy: 0, facing: 1, angle: 0, ground: 1, energy: 0 };
   private readonly trail: Trail;
-  private readonly cigarette: Cigarette;
+  private readonly spark: Spark;
   private readonly winged: boolean;
   private readonly spin = new Spin();
   /** Angles shown now and wanted. */
@@ -62,7 +62,9 @@ export class Hero {
   private phase = 0;
   private crouch = 0;
   private push = 0;
-  private flick = 0;
+  private release = 0;
+  /** 0-1: the point of the hood stands on end. */
+  private shock = 0;
   /** 1 on the ground, 0 in the air: how firmly the feet hold the floor. */
   private ground = 1;
   private age = 0;
@@ -70,18 +72,20 @@ export class Hero {
   /** Neck, front hand in the space of the body, tower units, y down. */
   private readonly neck = { x: 0, y: 0 };
   private readonly hand = { x: 0, y: 0 };
+  private readonly backHand = { x: 0, y: 0 };
   private readonly point = { x: 0, y: 0 };
+  private readonly otherPoint = { x: 0, y: 0 };
   private x = 0;
   private y = 0;
-  private startY = 0;
+  /** The spark has just been let go. */
+  onRelease: () => void = () => undefined;
 
-  constructor(scene: Phaser.Scene, private readonly unit: number, private readonly calm: boolean, { skin, trail }: Dress, particles: number) {
+  constructor(scene: Phaser.Scene, private readonly unit: number, private readonly calm: boolean, { skin, trail }: Dress, particles: number, atlas = '') {
     this.winged = !!SHOWS[skin]?.wings?.frame;
-    this.show = new SkinShow(scene, unit, calm, particles, skin);
-    this.trail = new Trail(scene, unit, calm, trail);
-    this.cigarette = new Cigarette(scene, unit);
+    this.show = new SkinShow(scene, unit, calm, particles, skin, atlas);
+    this.trail = new Trail(scene, unit, calm, trail, atlas);
     this.trail.buildScarf(scene);
-    const part = (name: string, ox: number, oy: number): Image => scene.add.image(0, 0, 'base', name).setOrigin(ox, oy);
+    const part = (name: string, ox: number, oy: number): Image => scene.add.image(0, 0, `${atlas}base`, name).setOrigin(ox, oy);
     const origins = bodyOrigins(skin);
     const limb = (name: Limb, back: boolean): void => {
       const r = limbRadius(name, skin), key = `${name}${back ? '-back' : ''}` as const;
@@ -92,27 +96,26 @@ export class Hero {
     this.parts.head = part('head', ...origins.head);
     // Drawn a little too big for an adult, so the visor stays sharp.
     this.parts.head.setScale(HEAD_SCALE);
-    this.parts.cigarette = part('cigarette', 0.12, 0.5);
     const p = this.parts;
-    const order = [p['arm-back'], p['forearm-back'], p['shin-back'], p['thigh-back'], p.shin, p.thigh, p.torso, p.head, p.cigarette, p.arm, p.forearm];
-    if (SHOWS[skin]) for (const o of order) if (o !== p.cigarette) this.rims.push(part(`${o.frame.name}-rim`, rimOrigin(o.originX, o.width, unit), rimOrigin(o.originY, o.height, unit)).setScale(o.scaleX));
-    this.lined = order.filter((o) => o !== p.cigarette);
+    const order = [p['arm-back'], p['forearm-back'], p['shin-back'], p['thigh-back'], p.shin, p.thigh, p.torso, p.head, p.arm, p.forearm];
+    if (SHOWS[skin]) for (const o of order) this.rims.push(part(`${o.frame.name}-rim`, rimOrigin(o.originX, o.width, unit), rimOrigin(o.originY, o.height, unit)).setScale(o.scaleX));
+    this.lined = order;
     this.root = scene.add.container(0, 0, [...this.rims, ...order]);
     this.show.buildFront(scene);
-    this.cigarette.buildButt(scene);
+    this.spark = new Spark(scene, atlas, calm, skin === 'dragon');
   }
 
-  /** `fresh`: a new climb, so there is time for a cigarette until the first move. */
+  /** `fresh`: a new climb, so there is time to play with a spark until the first move. */
   reset(p: PlayerState, fresh: boolean): void {
     this.spin.reset();
     this.stretch = 1;
-    this.stretchV = this.crouch = this.push = this.flick = 0;
+    this.stretchV = this.crouch = this.push = this.release = this.shock = 0;
     this.facing = this.face = 1;
     this.ground = p.floor === AIR ? 0 : 1;
     this.x = p.x;
-    this.y = this.startY = p.y;
-    this.cigarette.reset(fresh);
-    copyPose(this.now, fresh ? SMOKE_REST : STAND);
+    this.y = p.y;
+    this.spark.reset(fresh);
+    copyPose(this.now, fresh ? TOSS_FRONT : STAND);
     this.trail.reset(p.x, p.y + 1.2);
     this.show.reset(this.bodyOf(p, 0));
   }
@@ -166,6 +169,9 @@ export class Hero {
     if (Math.abs(p.vx) > ROLL_SPEED && !this.winged) { this.crouch = 0; this.spin.rollOver(Math.sign(p.vx), 0.36); }
     else this.spin.settle();
   }
+  /** On the start screen: he plays with his spark until the next `buttons`. */
+  rest(): void { this.spark.reset(true); }
+  fade(alpha: number): void { this.root.setAlpha(alpha); this.spark.reset(false); }
   bounced(): void { this.stretchV = 3.5; this.push = PUSH_STEPS; }
 
   /** Once per simulation step, and also while the count-down runs. */
@@ -175,12 +181,13 @@ export class Hero {
     this.spin.step();
     this.stretchV += ((1 - this.stretch) * 320 - this.stretchV * 20) / 60;
     this.stretch = Math.max(0.7, Math.min(1.3, this.stretch + this.stretchV / 60));
-    if (p.buttons && this.cigarette.smoking) {
+    if (p.buttons && this.spark.playing) {
       this.place();
       this.toWorld(this.hand);
-      this.cigarette.toss(this.point.x, this.point.y, this.facing);
-      this.flick = FLICK_STEPS;
+      if (this.spark.release(this.point)) this.onRelease();
+      this.release = RELEASE_STEPS;
     }
+    this.shock += ((this.spark.biting ? 1 : 0) - this.shock) * 0.3;
     if (p.vx > 0.3) this.facing = 1;
     else if (p.vx < -0.3) this.facing = -1;
     this.face += (this.facing - this.face) * 0.35;
@@ -195,7 +202,7 @@ export class Hero {
     }
     this.crouch = Math.max(0, this.crouch - 1);
     this.push = Math.max(0, this.push - 1);
-    this.flick = Math.max(0, this.flick - 1);
+    this.release = Math.max(0, this.release - 1);
 
     this.place();
     this.toWorld(this.neck);
@@ -204,13 +211,13 @@ export class Hero {
     const steady = this.ground, tx = x + (p.x - this.facing * 0.1 - x) * steady, ty = y + (p.y + 1.15 - y) * steady;
     this.trail.step(x, y, tx, ty, 2 * p.x - tx, 2 * (p.y + MIDDLE) - ty, this.facing, tier, this.age);
     this.show.step(this.bodyOf(p, tier));
-    this.cigarette.step(x + this.facing * 0.3, y + 0.2, this.facing, this.startY);
+    this.spark.step();
   }
 
   /** Picks the pose. Returns how quickly the body takes it. */
   private choose(p: PlayerState, seed: number): number {
     const { want } = this, speed = Math.abs(p.vx) / MOVE.maxSpeed, set = (pose: Pose, ease: number): number => { copyPose(want, pose); return ease; };
-    if (this.calm && p.floor !== AIR && speed < 0.03) return set(this.cigarette.smoking && this.cigarette.raised ? SMOKE : STAND, 0.2);
+    if (this.calm && p.floor !== AIR && speed < 0.03) return set(this.spark.playing ? TOSS_FRONT : STAND, 0.2);
     if (p.floor === AIR) {
       if (this.push > 0) return set(PUSH, 0.5);
       if (p.vy < -FLAIL_SPEED && !this.spin.active) { flailPose(want, this.calm ? 0 : this.age); return 0.3; }
@@ -222,8 +229,9 @@ export class Hero {
       return 0.55;
     }
     if (this.crouch > 0) return set(CROUCH, 0.5);
-    if (this.flick > 0) return set(FLICK, 0.5);
-    if (this.cigarette.smoking) return set(this.cigarette.raised ? SMOKE : SMOKE_REST, 0.13);
+    if (this.release > 0) return set(RELEASE, 0.5);
+    if (this.spark.biting) return set(BITTEN, 0.45);
+    if (this.spark.playing) return set(this.spark.hand ? TOSS_FRONT : TOSS_BACK, 0.2);
     const { left, right } = platformAt(seed, p.floor);
     if (p.x < left + 0.12 || p.x > right - 0.12) {
       // Facing the drop.
@@ -261,7 +269,10 @@ export class Hero {
     this.neck.x = nx - 0.08; this.neck.y = ny + 0.02;
     this.hand.x = sx + BONES.arm * Math.sin(f) + BONES.forearm * Math.sin(fore);
     this.hand.y = sy + BONES.arm * Math.cos(f) + BONES.forearm * Math.cos(fore);
-    parts.cigarette.setVisible(this.cigarette.smoking).setPosition(this.hand.x * u, this.hand.y * u).setRotation(-0.15);
+    const rear = b + a[J.ElbowB]!;
+    this.backHand.x = sx + 0.02 + BONES.arm * Math.sin(b) + BONES.forearm * Math.sin(rear);
+    this.backHand.y = sy + BONES.arm * Math.cos(b) + BONES.forearm * Math.cos(rear);
+    parts.head.setScale(HEAD_SCALE * (1 - 0.08 * this.shock), HEAD_SCALE * (1 + 0.36 * this.shock));
   }
   /** From the space of the body to the tower. The result is in `point`. */
   private toWorld(v: { x: number; y: number }): void {
@@ -277,13 +288,16 @@ export class Hero {
     // Never thinner than a card, so the climber does not vanish in the middle of a turn.
     const flat = this.face * turned, sx = (Math.abs(flat) < CARD ? CARD * (Math.sign(flat) || 1) : flat) / Math.sqrt(sy);
     const jump = spin.angle - this.oldAngle, angle = Math.abs(jump) > 2 ? spin.angle : this.oldAngle + jump * k;
-    this.root.setPosition(toX(x), toY(y + MIDDLE * sy)).setScale(sx, sy).setRotation(angle);
+    const lift = this.spark.lift;
+    this.root.setPosition(toX(x), toY(y + MIDDLE * sy + lift)).setScale(sx, sy).setRotation(angle);
     const speed = Math.min(1, (Math.abs(p.vx) + Math.abs(p.vy) * 0.5) / MOVE.maxSpeed);
-    for (let i = 0; i < this.rims.length; i++) { const o = this.lined[i]!; this.rims[i]!.setPosition(o.x, o.y).setRotation(o.rotation); }
-    this.show.draw(x - this.x, y - this.y, toX, toY);
-    this.trail.draw(tier, speed, x - this.x, y - this.y, toX, toY);
-    this.point.x = toX(x + (this.hand.x + 0.2) * this.facing);
-    this.point.y = toY(y + MIDDLE - this.hand.y) + 0.02 * u;
-    this.cigarette.draw(this.point, toX, toY);
+    for (let i = 0; i < this.rims.length; i++) { const o = this.lined[i]!; this.rims[i]!.setPosition(o.x, o.y).setRotation(o.rotation).setScale(o.scaleX, o.scaleY); }
+    this.show.draw(x - this.x, y - this.y + lift, toX, toY);
+    this.trail.draw(tier, speed, x - this.x, y - this.y + lift, toX, toY);
+    for (const [hand, at] of [[this.hand, this.point], [this.backHand, this.otherPoint]] as const) {
+      at.x = toX(x + (hand.x + 0.1) * this.facing);
+      at.y = toY(y + MIDDLE - hand.y + 0.14 + lift);
+    }
+    this.spark.draw(this.point, this.otherPoint, u, toX, toY);
   }
 }

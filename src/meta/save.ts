@@ -73,6 +73,7 @@ export interface TextStore {
   setItem(key: string, value: string): void;
 }
 
+/** The first name of the game, kept for good: under another key players would lose what they have. */
 const KEY = 'damianowa-wieza';
 /** Has anybody played here before? */
 export function hasSave(store: () => TextStore): boolean { try { return !!store().getItem(KEY); } catch { return false; } }

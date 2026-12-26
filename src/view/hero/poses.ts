@@ -12,10 +12,12 @@ export type Pose = readonly number[];
 const SOLE = 0.09;
 
 export const STAND: Pose = [0.02, 0, -0.12, 0.25, 0.14, 0.25, 0.1, 0.06, -0.12, 0.05];
-export const SMOKE: Pose = [-0.05, 0.02, 0.35, 2.25, -0.25, 0.5, 0.16, 0.04, -0.12, 0.06];
-/** The hand rests between two puffs. */
-export const SMOKE_REST: Pose = [-0.06, -0.12, 0.25, 0.9, -0.25, 0.5, 0.16, 0.04, -0.12, 0.06];
-export const FLICK: Pose = [0.12, 0.05, 1.5, 0.15, -0.4, 0.4, 0.3, 0.2, -0.3, 0.2];
+/** Playing with the spark: each hand throws in turn. */
+export const TOSS_FRONT: Pose = [-0.03, 0.1, 0.42, 1.75, 0.12, 1.45, 0.16, 0.04, -0.12, 0.06];
+export const TOSS_BACK: Pose = [0.02, 0.1, 0.24, 1.35, 0.3, 1.85, 0.16, 0.04, -0.12, 0.06];
+/** The spark has bitten: arms and legs fly apart. */
+export const BITTEN: Pose = [-0.14, -0.3, 1.9, 0.35, -1.7, 0.4, 0.75, 0.5, -0.65, 0.5];
+export const RELEASE: Pose = [0.12, 0.05, 1.5, 0.15, -0.4, 0.4, 0.3, 0.2, -0.3, 0.2];
 /** Straight up like a spring, one fist first. */
 export const RISE: Pose = [0.1, -0.15, 2.75, 0.2, -0.7, 0.5, 1.25, 1.6, -0.25, 0.35];
 export const FALL: Pose = [0.12, 0.2, 2.1, 0.5, -1.9, 0.5, 0.75, 0.9, -0.35, 0.8];

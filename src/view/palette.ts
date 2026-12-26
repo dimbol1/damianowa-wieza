@@ -1,3 +1,5 @@
+/** The start screen, its buttons and the logo. */
+export const NEON = { cyan: '#00f5e9', lime: '#b6ff00', blue: '#168bff', magenta: '#ff00a8', night: '#04061a' } as const;
 /** Street zone palette: one main colour, one accent, one background. */
 export const STREET = { main: '#ff5470', accent: '#ffc46b', night: '#0b0a1f', dusk: '#2a1a4d' } as const;
 /** Combo energy. One colour per threshold, the same in the title, the walls, the trail and the sparks. */

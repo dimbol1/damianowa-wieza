@@ -1,8 +1,8 @@
 {
-  "name": "Damianowa Wieża",
-  "short_name": "Wieża",
-  "lang": "pl",
-  "description": "Neonowa wspinaczka: skacz, odbijaj się od ścian i łącz skoki w combo.",
+  "name": "Hopvolt",
+  "short_name": "Hopvolt",
+  "lang": "en",
+  "description": "Jump, bounce off the walls and chain combos up an endless neon tower.",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",

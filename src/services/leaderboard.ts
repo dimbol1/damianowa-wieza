@@ -11,6 +11,7 @@ export interface LeaderboardService {
   top(count: number): Promise<Entry[]>;
 }
 
+/** The first name of the game, kept for good: under another key players would lose what they have. */
 const KEY = 'damianowa-wieza-ranking';
 const KEPT = 10;
 
