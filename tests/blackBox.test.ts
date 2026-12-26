@@ -8,7 +8,7 @@ function memory() {
   const s = { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => { counter.writes++; data.set(k, v); } };
   return { store: () => s, data, counter };
 }
-const state = (more: Partial<State> = {}): State => ({ version: 'v0.6.5 · Etap 6', phase: 'over', floor: 1061, level: 'high', pictures: 10, ...more });
+const state = (more: Partial<State> = {}): State => ({ version: 'v0.6.6 · Etap 6', phase: 'over', floor: 1061, level: 'high', pictures: 10, ...more });
 const KEY = 'damianowa-wieza-skrzynka';
 
 describe('black box', () => {
@@ -37,7 +37,7 @@ describe('black box', () => {
     box.note('fall @1061');
     const next = page(m).box;
     expect(next.end).toBe('sudden');
-    expect(next.report()).toBe('prev: SUDDEN v0.6.5 over @1061 high, pictures 10\n  open 1:00, played 0:00\n  -60s error, -0s fall @1061');
+    expect(next.report()).toBe('prev: SUDDEN v0.6.6 over @1061 high, pictures 10\n  open 1:00, played 0:00\n  -60s error, -0s fall @1061');
   });
   it('stays small, whatever happens, and never writes in every frame', () => {
     const m = memory(), { box, time } = page(m);

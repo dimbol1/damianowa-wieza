@@ -295,3 +295,11 @@
 - **Tempo rysowania** (`pace.ts`): menu i koniec 30 klatek, pauza 2, gra tyle co ekran. Niebo co 2 kroki, bo między krokami zmienia się średnio o mniej niż 0,5 poziomu z 255. Obniżenie gry ze 120 do 60 klatek widać, więc jest w przełączniku „Oszczędzanie baterii” (domyślnie wyłączony).
 - **Dźwięk:** gra tylko bieżąca piosenka, po 10 s pauzy dźwięk zasypia. Zapis co 5 s zostaje: ok. 5 KB i 0,04 ms przy 900 piętrach.
 - **Iskry:** premie po 50. Zapis pamięta ostatni opłacony dzień i płaci tylko za późniejszy, import bierze późniejszy z obu, więc zegar, plik i przeładowanie nic nie dają. Premia dnia wymaga upadku, a nie wyjścia z gry. Osiągnięcia bez zmian, bo liczą się wstecz.
+
+## v0.6.6: szerszy tor, pełny ekran, filary (zasady 12)
+- **Tor 10 → 11 j.** Układy liczą położenie od ścian (`beside`, `TOWER.width`), więc korzystają z całej szerokości. Samo przesunięcie dało botom 92 i 410 pięter, więc trudność wyrównały odstępy i szerokość: Ulica 5,5 j., Dachy +0,5, Chmury do 4,5, Burza do 3,5, Zorza 3,5-4. Fizyka bez zmian.
+- `inner` w `rhythm.ts` trzyma ostatnią platformę przed dużym krokiem co najmniej 2,5 j. od ściany, inaczej krok przekracza `SHIFT_MOST`. Dziura jest zawsze 2 j. od ściany.
+- **Obraz:** `play` sięga od góry ekranu do paska gestów, `VIEW_HEIGHT` to już tylko najmniejszy widok, a prawdziwą wysokość ma `layout.tall`. Liczba platform i numerów w puli wynika z niej (`slotsFor`, `labelsFor`).
+- Pod linią upadku drugie okno kamery pokazuje samo tło, tor i filary, przyciemnione o 55%. Platformy ucina kamera, więc nic pod linią nie wygląda na miejsce do stania. W Safari drugiego okna nie ma. Obrazy, które stoją na dolnej krawędzi, mają pod paskiem odbicie.
+- **Filary:** przerobione wszystkie 8, bo każdy był ucięty w połowie. Wzór mieści się w 0,41 j. przy ścianie, reszta z 0,95 j. jest gładka i widać ją tylko na szerszych ekranach. Kawałki toru stoją na całych pikselach, co usunęło cienkie linie na łączeniach.
+- **Jakość:** `QualityTuner.save` pomija klatki z oszczędzania baterii i zeruje pomiar po każdym przełączeniu.

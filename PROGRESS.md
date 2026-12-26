@@ -1,8 +1,15 @@
 # Stan prac
 
-**Etapy 0-5** zatwierdzone (v0.5.1, 25.12.2026). **Etap 6 (v0.6.5) zrobiony razem z rytmem stref, stabilnością i Iskrami, czeka na akceptację Damiana.** Potem Etap 7, w nowej rozmowie z plikiem `PROMPT_Etap_7.md`.
+**Etapy 0-5** zatwierdzone (v0.5.1, 25.12.2026). **Etap 6 (v0.6.6) zrobiony razem z rytmem stref, stabilnością, Iskrami i szerszym torem, czeka na akceptację Damiana.** Potem Etap 7, w nowej rozmowie z plikiem `PROMPT_Etap_7.md`.
 
 Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` na `main`). Rekordy Damiana: 654 piętra, combo 632, z umiejętnościami 963 piętra.
+
+## Nowe w v0.6.6: szerszy tor, pełny ekran, filary (zasady 12)
+- Tor 11 j. na 93% szerokości ekranu, platformy i postać tej samej wielkości (34,0 pkt na jednostkę, było 34,1). W Safari widać 9 pięter jak dotąd, w grze z ikony 11 zamiast 9.
+- Bot, ziarna 1-300, przed → po, przeciętny / dobry. Mediana pięter 144,5 → 138 / 472,5 → 437, combo 41 → 46,5 / 145,5 → 171,5, punkty 4970 → 5130 / 46 057 → 50 404, średnio Iskier za samą grę 65,0 → 65,6 / 251 → 256. Ziarna kontrolne 301-600: 137,5 → 135 / 442,5 → 507,5 (dobry bot +15%).
+- Piksele na klatkę (suma powierzchni obrazków i nieba, 8 stref, Chrome, jakość wysoka): Safari 6,26 → 6,22 mln, z ikony 7,99 → 7,47 mln. Draw calls najwyżej 20 w Safari i 29 z ikony.
+- Przerobione wszystkie 8 filarów. Powtórki, duchy, linki i przerwane gry ze starych zasad odpadają, postęp zostaje.
+- Do sprawdzenia na iPhonie: gra z ikony (góra pod Dynamic Island, pasek gestów, kciuki), Safari (czy obraz ma ten sam rozmiar), trudność Ulicy i Burzy, grzanie w grze z ikony.
 
 ## Nowe w v0.6.5: stabilność, grzanie, Iskry
 - **Powrót do menu:** mechanizm aktualizacji odtworzony i naprawiony. Czy to on zadziałał u Damiana, pokaże dopiero czarna skrzynka (wiersz `prev:` w konsoli w menu). Zmiana jakości po upadku dawała skok pamięci, ale na jego zrzutach jakość się nie zmieniła. Wycieku nie znaleziono (20 gier i start od 1050 do 1910).
@@ -64,4 +71,4 @@ Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` n
 - `offline/`: `sw.js` i wtyczka, która wpisuje listę plików. `tools/icon.html`: ikona
 
 ## Zrzuty ekranu bez telefonu
-Playwright poza projektem, flagi `--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist`, user agent iPhone'a. Podmień `performance.now` i `requestAnimationFrame` na ręczny zegar 1/60 s, WebGL twórz z `preserveDrawingBuffer`, a `drawElements` i `drawArrays` przepuszczaj tylko w klatce do zrzutu (potem `readPixels`). W locie dopisz `window.app=` do `src/main.ts`, wejścia bota (`play` z `tests/bot.ts`) podawaj przez `app.input.sample` według `sim.tick`. Niebo rysuje się do osobnej tekstury, więc `drawElements` przepuszczaj też wtedy, gdy ustawiony jest framebuffer. Zamiast wspinać się od zera, wstaw stan bota do `app.runs.sim` i wywołaj `session.again()`.
+Playwright poza projektem, flagi `--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist`, user agent iPhone'a. Podmień `performance.now` i `requestAnimationFrame` na ręczny zegar 1/60 s, WebGL twórz z `preserveDrawingBuffer`, a `drawElements` i `drawArrays` przepuszczaj tylko w klatce do zrzutu (potem `readPixels`). W locie dopisz `window.app=` do `src/main.ts`, wejścia bota (`play` z `tests/bot.ts`) podawaj przez `app.input.sample` według `sim.tick`. Niebo rysuje się do osobnej tekstury, więc `drawElements` przepuszczaj też wtedy, gdy ustawiony jest framebuffer. Zamiast wspinać się od zera, wstaw stan bota do `app.runs.sim` i wywołaj `session.again()`. Wcięcia gry z ikony ustawia CDP `Emulation.setSafeAreaInsetsOverride` (62 u góry, 34 na dole).

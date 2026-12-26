@@ -26,7 +26,7 @@ Dłuższe combo podnosi skok z rozbiegu. Od combo 10 ściany świecą: dotknięc
 - **Postacie** (Papierowy Żuraw, Omszały Golem, Zegarowa Sowa, Smok Wawelski) mają własne zestawy umiejętności, które łączą się z kupionymi. W wyzwaniach i linkach postać to sam wygląd.
 - **Umiejętności** ułatwiają wspinaczkę. Gry z nimi mają osobne rekordy, a wyłącza się je jednym przyciskiem na ekranie startowym.
 - **Wyzwanie dnia:** jedna wieża dla wszystkich, nowa o 00:00 UTC.
-- **Wyślij wyzwanie** na ekranie końcowym daje link do tej samej wieży z wynikiem do pobicia. Działa w tej samej wersji zasad.
+- **Wyślij wyzwanie** na ekranie końcowym daje link do tej samej wieży z wynikiem do pobicia. Działa w tej samej wersji zasad (od v0.6.6 zasady 12, starsze linki pokazują o tym komunikat).
 - **Duch** to Twoja najlepsza gra na tej samej wieży. Można go wyłączyć w ustawieniach.
 
 ## Zapis
@@ -63,7 +63,7 @@ Repozytorium jest publiczne: nie wkładaj do niego haseł ani kluczy.
 1. Otwórz https://dimbol1.github.io/damianowa-wieza/ w **Safari** i poczekaj na szyld gry.
 2. Dotknij **Udostępnij** (kwadrat ze strzałką) → **Do ekranu początkowego** → **Dodaj**. Jeśli jest przełącznik „Otwórz jako aplikację internetową”, zostaw go włączony.
 3. Uruchom grę z nowej ikony, raz z internetem. Poczekaj ok. 10 sekund w menu.
-4. Od teraz działa bez internetu, także w trybie samolotowym.
+4. Od teraz działa bez internetu, także w trybie samolotowym. Gra z ikony wypełnia cały ekran i pokazuje o 2 piętra więcej niż w Safari.
 
 **120 Hz (iPhone Pro).** Safari rysuje strony w ok. 60 Hz. Gra jest do tego dostrojona, ale na ekranie 120 Hz wygląda płynniej: Ustawienia → Aplikacje → Safari → Zaawansowane → Flagi funkcji → wyłącz **„Prefer Page Rendering Updates near 60fps”** i zamknij Safari oraz grę. W starszym iOS Safari jest od razu w Ustawieniach. Według zgłoszeń w WebKit od iOS 26 działa to także w grze z ekranu początkowego, a wcześniej działało tylko w Safari. Sprawdzenie: panel diagnostyczny pokazuje FPS ok. 120. Tryb oszczędzania energii ogranicza odświeżanie.
 
