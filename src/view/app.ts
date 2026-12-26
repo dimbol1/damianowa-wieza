@@ -582,7 +582,7 @@ export class App implements Host {
     this.resizeTimer = window.setTimeout(() => {
       const old = this.view;
       this.measure();
-      if (old.width === this.view.width && old.height === this.view.height && old.layout.play.y === this.view.layout.play.y) return;
+      if (old.width === this.view.width && old.height === this.view.height && old.layout.top === this.view.layout.top && old.layout.foot === this.view.layout.foot) return;
       this.game.scale.setZoom(1 / this.view.dpr);
       this.game.scale.resize(this.view.width, this.view.height);
       if (!this.graphicsLost) { this.pace.wake(performance.now()); this.onLayout(); }

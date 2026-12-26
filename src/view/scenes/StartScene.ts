@@ -3,7 +3,7 @@ import { Rng } from '../../core/rng';
 import { createSim } from '../../core/simulation';
 import { bakeAtlas } from '../art/atlas';
 import { bake } from '../art/bake';
-import { drawCity, STREET_UNITS } from '../art/cityArt';
+import { drawCity, streetLine } from '../art/cityArt';
 import { heroDrawings } from '../art/heroArt';
 import { echoDrawings } from '../art/heroPicture';
 import { bakeLights } from '../art/lightArt';
@@ -61,7 +61,7 @@ export class StartScene extends BaseScene {
     if (this.zone < 0) return;
     if (this.zone > 0 || this.app.showcase !== null) {
       this.show = new ZoneShow(this, this.app, this.zone, this.app.showcase === null);
-      if (this.app.showcase === null) this.hang(u, sw, sh, l.play.y + 6.9 * u, 0);
+      if (this.app.showcase === null) this.hang(u, sw, sh, l.top + 6.9 * u, 0);
       return;
     }
     bake(this, 'city', width, height, (c) => drawCity(c, width, height, l, new Rng(2024)));
@@ -74,8 +74,8 @@ export class StartScene extends BaseScene {
     });
 
     this.add.image(0, 0, 'city').setOrigin(0);
-    const street = l.play.y + l.play.height - STREET_UNITS * u;
-    this.hang(u, sw, sh, l.play.y + 6.9 * u, street + sh * 0.3);
+    const street = streetLine(l);
+    this.hang(u, sw, sh, l.top + 6.9 * u, street + sh * 0.3);
     const rng = new Rng(7);
     this.rain = [];
     for (let i = 0; i < RAIN; i++)

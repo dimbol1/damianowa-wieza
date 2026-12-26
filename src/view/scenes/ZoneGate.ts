@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { TOWER, VIEW_HEIGHT, ZONES } from '../../core/config';
+import { TOWER, ZONES } from '../../core/config';
 import { floorY, zoneIndex } from '../../core/tower';
 import type { Texts } from '../../locales/pl';
 import { bake } from '../art/bake';
@@ -183,7 +183,7 @@ export class ZoneGate {
   private inView(cameraY: number): number {
     for (let i = 1; i < ZONES.length; i++) {
       const y = floorY(ZONES[i]!);
-      if (y > cameraY - 1 && y < cameraY + VIEW_HEIGHT + 4) return i;
+      if (y > cameraY - 1 && y < cameraY + this.layout.tall + 4) return i;
     }
     return 0;
   }

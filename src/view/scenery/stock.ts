@@ -17,16 +17,16 @@ export class Stock {
 
   constructor(game: Phaser.Game, private readonly music: Music, private readonly startFloor: () => number) {
     this.skies = new SkyPainter(game);
-    this.pictures = new PictureStore({ put: (key, canvas) => { game.textures.addCanvas(key, canvas); shed(canvas); }, drop: (key) => { game.textures.remove(key); } }, describeFor(1, 1));
+    this.pictures = new PictureStore({ put: (key, canvas) => { game.textures.addCanvas(key, canvas); shed(canvas); }, drop: (key) => { game.textures.remove(key); } }, describeFor({ width: 1, unit: 1, tall: 1, foot: 0 }));
   }
 
   /** Called before anything is drawn. Another size of the screen makes everything old useless. */
   resize(view: ViewSize, quality: Quality): void {
     this.skies.resize(view.width, view.height, quality);
-    const size = `${view.width} ${view.layout.unit}`;
+    const { unit, tall, foot } = view.layout, size = `${view.width} ${unit} ${tall} ${foot}`;
     if (size === this.size) return;
     this.size = size;
-    this.pictures.restart(describeFor(view.width, view.layout.unit));
+    this.pictures.restart(describeFor({ width: view.width, unit, tall, foot }));
   }
   /** The graphics were lost: nothing made before exists any more. */
   lost(): void {

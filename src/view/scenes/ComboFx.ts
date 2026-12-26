@@ -47,6 +47,8 @@ export class ComboFx {
     this.fountain = 0;
   }
 
+  get walls(): readonly Phaser.GameObjects.Image[] { return this.edges; }
+
   /** Returns whether the flash was allowed. */
   burst(tier: number, x: number, y: number): boolean {
     const flash = this.flash.allow();

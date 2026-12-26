@@ -24,11 +24,11 @@ export class Announcer {
   private bonusT = BONUS_STEPS;
 
   constructor(scene: Phaser.Scene, private readonly layout: Layout, texts: Texts, font: GlyphFont, private readonly calm: boolean, private readonly shake: boolean) {
-    const { unit: u, play } = layout;
+    const { unit: u, play, top } = layout;
     texts.tiers.forEach((text, i) =>
       bake(scene, `combo-${i + 1}`, COMBO_TITLE.width * u, COMBO_TITLE.height * u, (c) => drawComboTitle(c, u, i + 1, text)));
 
-    const x = play.x + play.width / 2, y = play.y + 6 * u;
+    const x = play.x + play.width / 2, y = top + 6 * u;
     this.rays = scene.add.image(x, y, 'light', 'rays').setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
     for (let i = 0; i < ECHOES; i++) this.echoes.push(scene.add.image(x, y, 'combo-1').setBlendMode(Phaser.BlendModes.ADD).setVisible(false));
     this.title = scene.add.image(x, y, 'combo-1').setVisible(false);
@@ -64,10 +64,10 @@ export class Announcer {
 
   draw(): void {
     this.drawCombo();
-    const { play, unit } = this.layout;
+    const { play, unit, top } = this.layout;
     if (this.bonusT >= BONUS_STEPS) { this.bonus.hide(); return; }
     const k = this.bonusT / BONUS_STEPS, pop = this.calm ? 1 : 1 + 0.5 * Math.max(0, 1 - k * 6);
-    this.bonus.place(play.x + play.width / 2, play.y + (6 - (this.calm ? 0 : k * 1.2)) * unit, pop, Math.min(1, (1 - k) * 3));
+    this.bonus.place(play.x + play.width / 2, top + (6 - (this.calm ? 0 : k * 1.2)) * unit, pop, Math.min(1, (1 - k) * 3));
   }
 
   private drawCombo(): void {

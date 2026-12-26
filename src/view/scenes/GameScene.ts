@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { comboTier } from '../../core/combo';
-import { COMBO, CRUMBLE, MOVE, STEP_HZ, TOWER, VIEW_HEIGHT } from '../../core/config';
+import { COMBO, CRUMBLE, MOVE, STEP_HZ, TOWER } from '../../core/config';
 import { AIR } from '../../core/movement';
 import { wallsLit } from '../../core/perks';
 import { is } from '../../core/powers';
@@ -24,7 +24,7 @@ import { EventView } from './EventView';
 import { Glyphs } from './Glyphs';
 import { Hints } from './Hints';
 import { Numbers } from './Numbers';
-import { PILLAR } from '../art/trackArt';
+import { LABEL_EVERY, labelsFor, slotsFor } from '../layout';
 import { Overdrive } from './Overdrive';
 import { PlatformLights } from './PlatformLights';
 import { Scenery } from './Scenery';
@@ -32,14 +32,12 @@ import { START_TEXTURES } from './StartScene';
 import { Track } from './Track';
 import { ZoneGate } from './ZoneGate';
 
-/** Enough pooled platforms for one screen and a bit. */
-const SLOTS = Math.ceil(VIEW_HEIGHT / TOWER.floorGap) + 2;
-const LABEL_EVERY = 5;
-const LABELS = 3;
 /** Middle of a floor number below the edge, under the deepest platform. */
 const LABEL_UNDER = 1.22;
 /** The same below the rail of a moving platform. */
 const LABEL_UNDER_RAIL = 1.56;
+/** How dark the background is behind the bar of gestures. */
+const FOOT_DARK = 0.55;
 const RESTART_FADE_MS = 160;
 const TOP_TIER = COMBO.tiers[COMBO.tiers.length - 1]!;
 /** Above the last threshold its title comes back every so many floors. */
@@ -77,6 +75,7 @@ export class GameScene extends BaseScene {
   private ghost!: Ghost;
   private hints!: Hints;
   private shownTier = 0;
+  private slots = 0;
   private frame = 0;
   /** The zone whose neighbours are being made, and frames until the stock changes. */
   private stocked = -1;
@@ -110,8 +109,9 @@ export class GameScene extends BaseScene {
 
   protected build(): void {
     const { layout: l, width, height } = this.app.view;
-    const { unit: u, tower, play } = l, { calm, flashes, shake, contrast } = this.app.look, { layers, particles } = this.app.quality, { stock } = this.app;
+    const { unit: u, play, foot } = l, { calm, flashes, shake, contrast } = this.app.look, { layers, particles } = this.app.quality, { stock } = this.app;
     this.look.limit = layers;
+    this.slots = slotsFor(l.tall);
     this.look.reset(this.player.topFloor);
     this.flash.enabled = flashes;
 
@@ -123,13 +123,15 @@ export class GameScene extends BaseScene {
     this.restock = 0;
 
     this.scenery = new Scenery(this, l, width, height, this.look, calm, this.app.quality, { store: stock.pictures, skies: stock.skies, guard: this.flash });
-    this.track = new Track(this, l, height, SLOTS, calm, particles, contrast);
+    this.track = new Track(this, l, height, this.slots, calm, particles, contrast);
+    // Everything so far goes on behind the bar of gestures.
+    const behind = this.children.list.slice();
     this.overdrive = new Overdrive(this, l, calm, particles);
     // Behind the platforms: the letters may be huge and still never hide a place to land.
     this.gate = new ZoneGate(this, l, this.app.texts, calm, this.flash, particles);
     this.gate.reset(this.player.y);
     this.news = new Announcer(this, l, this.app.texts, big, calm, shake);
-    this.path = new PlatformLights(this, SLOTS, u, calm);
+    this.path = new PlatformLights(this, this.slots, u, calm);
 
     // Both behind the platforms, so they never hide an edge.
     this.hints = new Hints(this, this.app);
@@ -140,7 +142,7 @@ export class GameScene extends BaseScene {
     this.track.buildPlatforms(this);
     this.track.reset(this.player.y);
     this.labels = [];
-    const shades = Array.from({ length: LABELS }, () => this.add.image(0, 0, 'base', 'shade').setVisible(false));
+    const shades = Array.from({ length: labelsFor(this.slots) }, () => this.add.image(0, 0, 'base', 'shade').setVisible(false));
     for (const shade of shades) this.labels.push({ floor: -1, text: new Glyphs(this, small, 5), shade });
     this.extras.buildFront(this);
     this.fx = new ComboFx(this, l, height, calm, this.flash, particles);
@@ -150,20 +152,20 @@ export class GameScene extends BaseScene {
     this.hero = new Hero(this, u, calm, this.app.dress, particles);
     this.hero.reset(this.player, this.sim.tick === 0);
 
-    // Extra screen above and below the shared slice must not show more of the tower. The city beside it may go on.
-    // The darkness ends with the pillar or with the screen, never in the middle of something.
-    const fog = 1.1 * u, bottom = play.y + play.height, side = tower.x < 1.6 * u ? tower.x : PILLAR * u;
+    // The view gets darker at its upper and lower edge.
+    const fog = 1.1 * u, bottom = play.height;
     const dark = (frame: string, x: number, y: number, w: number, h: number) => this.add.image(x, y, 'base', frame).setOrigin(0).setDisplaySize(w, h);
-    if (play.y > 0) {
-      dark('solid', tower.x - side, 0, tower.width + 2 * side, play.y);
-      dark('fog', 0, 0, width, play.y + fog).setAlpha(0.7);
-    }
-    dark('fog', tower.x - side, play.y, tower.width + 2 * side, fog);
-    dark('fog', 0, bottom - fog, width, fog).setFlipY(true);
-    dark('solid', 0, bottom, width, Math.max(1, height - bottom));
+    dark('fog', 0, 0, width, fog);
+    dark('fog', 0, bottom - fog, width, fog).setFlipY(true).setAlpha(foot > 0 ? FOOT_DARK : 1);
 
     this.controls = new ControlsOverlay(this, this.app);
     this.numbers = new Numbers(this, this.app.view);
+    if (foot > 0) {
+      // A window of its own onto the same scenery: the tower goes on behind the bar, platforms end at the line of no return.
+      const shade = dark('solid', 0, bottom, width, foot).setAlpha(FOOT_DARK), seen = new Set<unknown>([...behind, ...this.fx.walls, shade]);
+      this.cameras.main.setSize(width, bottom);
+      this.cameras.add(0, bottom, width, foot).setScroll(0, bottom).ignore(this.children.list.filter((o) => !seen.has(o)));
+    }
     this.draw();
   }
 
@@ -222,7 +224,7 @@ export class GameScene extends BaseScene {
     this.gate.reset(this.player.y);
     this.path.reset();
     this.overdrive.reset();
-    if (!this.app.look.calm) this.cameras.main.fadeIn(RESTART_FADE_MS, 7, 6, 23);
+    if (!this.app.look.calm) for (const c of this.cameras.cameras) c.fadeIn(RESTART_FADE_MS, 7, 6, 23);
   }
 
   /** Returns false when the run is over. */
@@ -336,7 +338,7 @@ export class GameScene extends BaseScene {
     }
     if (this.scenery.struck) audio.thunder(this.scenery.struck);
     this.scenery.step(p.cameraY - this.old.cameraY);
-    this.track.step(p.cameraY + VIEW_HEIGHT);
+    this.track.step(p.cameraY + this.app.view.layout.tall);
     this.flash.step();
     this.hero.step(p, this.sim.seed, tier);
     this.fx.step();
@@ -373,13 +375,13 @@ export class GameScene extends BaseScene {
     this.track.tone(this.look.night, this.look.main, this.look.accent);
     this.extras.begin();
     const first = Math.max(0, Math.floor(this.cameraY / TOWER.floorGap));
-    for (let floor = first; floor < first + SLOTS; floor++) this.placePlatform(floor);
+    for (let floor = first; floor < first + this.slots; floor++) this.placePlatform(floor);
     // Before the climb starts, the lowest slots may still show floors from the previous run.
-    for (const s of this.track.platforms) if (s.floor < first || s.floor >= first + SLOTS) s.hide();
+    for (const s of this.track.platforms) if (s.floor < first || s.floor >= first + this.slots) s.hide();
 
     const firstLabel = Math.max(1, Math.ceil(first / LABEL_EVERY));
-    for (let n = firstLabel; n < firstLabel + LABELS; n++) {
-      const slot = this.labels[n % LABELS]!, floor = n * LABEL_EVERY;
+    for (let n = firstLabel; n < firstLabel + this.labels.length; n++) {
+      const slot = this.labels[n % this.labels.length]!, floor = n * LABEL_EVERY;
       const plat = platformAt(this.sim.seed, floor), moved = this.movedAt(plat);
       // The first floor of a zone has its name there instead of a number.
       const gate = floor === zoneStart(floor);
@@ -423,7 +425,7 @@ export class GameScene extends BaseScene {
     if (plat.kind === Kind.Gap) this.path.skip(floor);
     else this.path.draw(floor, floorY(floor), plat.left + moved, plat.right + moved, this.toX, this.toY);
     const way = moves(plat) ? offsetAt(plat, tick + 1) - offsetAt(plat, tick) : 0;
-    this.track.drawPlatform(this.track.platforms[floor % SLOTS]!, floor, plat, moved, way, isFrozen(p, this.sim.seed, floor), p.crackFloor, p.crackTicks, this.toX, this.toY);
+    this.track.drawPlatform(this.track.platforms[floor % this.slots]!, floor, plat, moved, way, isFrozen(p, this.sim.seed, floor), p.crackFloor, p.crackTicks, this.toX, this.toY);
     this.extras.platform(floor, plat, moved, p, this.sim.seed, this.toX, this.toY);
   }
   /** Between the last two steps, like the player who may be standing on it. */

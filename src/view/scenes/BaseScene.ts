@@ -12,6 +12,7 @@ export abstract class BaseScene extends Phaser.Scene {
   }
   private rebuild(): void {
     this.children.removeAll(true);
+    for (const extra of this.cameras.cameras.slice(1)) this.cameras.remove(extra);
     this.cameras.main.setSize(this.app.view.width, this.app.view.height);
     this.build();
   }

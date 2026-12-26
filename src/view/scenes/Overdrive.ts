@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { BODY, COMBO, TOWER, VIEW_HEIGHT } from '../../core/config';
+import { BODY, COMBO, TOWER } from '../../core/config';
 import type { PlayerState } from '../../core/simulation';
 import { SOFT } from '../art/lightArt';
 import type { Layout } from '../layout';
@@ -24,7 +24,7 @@ export class Overdrive {
     this.count = Math.round(STREAKS * particles);
     for (let i = 0; i < STREAKS; i++) {
       this.streaks.push(scene.add.image(0, 0, 'light', 'streak').setBlendMode(Phaser.BlendModes.ADD).setVisible(false));
-      this.data.set([((i * 0.618) % 1) * TOWER.width, ((i * 0.377) % 1) * VIEW_HEIGHT, 0.7 + ((i * 0.271) % 1) * 0.8], i * 3);
+      this.data.set([((i * 0.618) % 1) * TOWER.width, ((i * 0.377) % 1) * layout.tall, 0.7 + ((i * 0.271) % 1) * 0.8], i * 3);
     }
   }
   /** Behind the hero, but in front of the platforms. Uses the pictures of the titles and sparks. */
@@ -42,7 +42,7 @@ export class Overdrive {
     const rush = 0.12 + rise * 0.8;
     for (let i = 0; i < this.data.length; i += 3) {
       this.data[i + 1]! -= rush * this.data[i + 2]!;
-      if (this.data[i + 1]! < -4) this.data[i + 1]! += VIEW_HEIGHT + 8;
+      if (this.data[i + 1]! < -4) this.data[i + 1]! += this.layout.tall + 8;
     }
   }
   draw(p: PlayerState, x: number, y: number, toX: (x: number) => number, toY: (y: number) => number): void {

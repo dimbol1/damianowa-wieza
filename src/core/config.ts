@@ -34,8 +34,8 @@ export const MOVE = {
   jumpBufferS: 0.13,
 } as const;
 
-/** The visible slice is 9:16 and the tower takes 85% of its width. */
-export const VIEW_WIDTH = TOWER.width / 0.85;
+/** Every screen shows at least this slice, 9:16, and the tower takes 93% of its width. Taller screens show more floors above. */
+export const VIEW_WIDTH = TOWER.width / 0.93;
 export const VIEW_HEIGHT = (VIEW_WIDTH * 16) / 9;
 
 /** The camera only climbs. Its lower edge is also the line of no return, so it belongs to the rules. */
