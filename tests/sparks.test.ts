@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { RULES_VERSION } from '../src/core/config';
 import { createSim } from '../src/core/simulation';
 import { exportBackup, importBackup } from '../src/meta/backup';
 import { climbPlan, dailyPlan, trainingPlan, type Plan } from '../src/meta/plans';
@@ -18,7 +19,7 @@ function memory(start: Record<string, string> = {}) {
   return () => s;
 }
 const result = (floor: number, combo = 0, score = floor * 10) => ({ score, floor, combo });
-const replay = (r: ReturnType<typeof result>, perks = 0): Replay => ({ rules: 11, seed: 1, ticks: 0, inputs: '', result: r, ...(perks ? { perks } : {}) });
+const replay = (r: ReturnType<typeof result>, perks = 0): Replay => ({ rules: RULES_VERSION, seed: 1, ticks: 0, inputs: '', result: r, ...(perks ? { perks } : {}) });
 const stats = () => new RunStats(1, createSim(1, [0]).players[0]!);
 const climb = (save: SaveData, score: number, day = 0, plan: Plan = climbPlan(0)): Rewards => settleRun(save, plan, replay(result(1, 0, score)), stats(), day);
 

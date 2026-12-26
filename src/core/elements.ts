@@ -74,10 +74,10 @@ const GRID = 0.5;
 export function layoutMiddle(floor: number): number {
   const n = floor % CENTURY;
   switch (LAYOUTS[layoutAt(floor)]) {
-    case 'zigzag': return n % 2 ? 2.5 : 7.5;
-    case 'spiral': { const at = (n * 1.5) % 12; return 2 + (at < 6 ? at : 12 - at); }
-    case 'column': return 5 + (n % 3 - 1) * 1.5;
-    case 'pairs': return n % 4 < 2 ? 2.5 : 7.5;
+    case 'zigzag': return n % 2 ? 2.5 : TOWER.width - 2.5;
+    case 'spiral': { const way = TOWER.width - 4, at = (n * 1.5) % (2 * way); return 2 + (at < way ? at : 2 * way - at); }
+    case 'column': return TOWER.width / 2 + (n % 3 - 1) * 1.5;
+    case 'pairs': return n % 4 < 2 ? 2.5 : TOWER.width - 2.5;
     default: return -1;
   }
 }

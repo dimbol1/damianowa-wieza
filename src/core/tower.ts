@@ -18,7 +18,7 @@ const WIDTH = {
   /** Beyond time the widest ones were cut, not the narrow ones: that is where climbs end. */
   usual: 3.5,
   /** Average width at the bottom, what height takes away, what the end of a wave takes away. */
-  start: 6.3,
+  start: 6.6,
   height: 3.5,
   wave: 1,
 } as const;
@@ -59,7 +59,7 @@ function buildWave(seed: number, start: number, end: number): Wave {
   const breath = start > 0 && start === zoneStart(start) ? BREATH_FLOORS : 0;
   const rhythm = rhythmOf(start);
   let middle = -1;
-  if (rhythm) floors.push(...rhythm(rng, end - start, breath, start - zoneStart(start)));
+  if (rhythm) floors.push(...rhythm(rng, end - start, breath));
   else for (let i = 1; i < end - start; i++) {
     const hard = (start + i) / (start + i + HARD_HALF);
     const average = WIDTH.start - WIDTH.height * hard - (WIDTH.wave * i) / WAVE.length;

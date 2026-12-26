@@ -49,8 +49,8 @@ describe('elements of the tower', () => {
   it('beyond time every hundred floors has another layout', () => {
     expect([899, 900, 1000, 1100, 1200, 1300, 1400].map((f) => LAYOUTS[layoutAt(f)])).toEqual(['free', 'free', 'zigzag', 'spiral', 'column', 'pairs', 'free']);
     const middles = (from: number) => Array.from({ length: 60 }, (_, i) => { const p = platformAt(4, from + 26 + (i % 22)); return (p.left + p.right) / 2; });
-    expect(middles(1200).every((x) => x > 2.5 && x < 7.5)).toBe(true);
-    expect(middles(1000).filter((x) => x < 4 || x > 6).length).toBeGreaterThan(40);
+    expect(middles(1200).every((x) => x > 2.5 && x < TOWER.width - 2.5)).toBe(true);
+    expect(middles(1000).filter((x) => Math.abs(x - TOWER.width / 2) > 1).length).toBeGreaterThan(40);
   });
 
   it('a moving platform stays in the tower, moves smoothly and carries the player', () => {
@@ -128,7 +128,7 @@ describe('elements of the tower', () => {
 
 it('high runs through all elements replay exactly and survive saving at any step', () => {
   const seen = new Set<string>();
-  for (const [seed, start] of [[11, 150], [12, 310], [12, 480], [14, 700], [15, 950], [16, 1120], [17, 260], [18, 730]] as const) {
+  for (const [seed, start] of [[11, 1105], [12, 310], [12, 480], [14, 700], [15, 950], [16, 1120], [17, 260], [18, 730]] as const) {
     const a = createSim(seed, [0], start);
     let b = createSim(seed, [0], start);
     for (let i = 0; i < 1500; i++) {

@@ -1,20 +1,22 @@
+import { TOWER } from '../../core/config';
+
 type Ctx = CanvasRenderingContext2D;
 
 /** Wider and taller than the floor it fills, to leave space for the glow. */
-export const ZONE_NAME = { width: 11, height: 2.6 } as const;
+export const ZONE_NAME = { width: TOWER.width + 1, height: 2.6 } as const;
 /** Zones speak in cold light. Combos never use it. */
 const COLD = '#7fe9ff';
 /** Letters may be stretched this much, the rest of the width is filled by the space between them. */
 const MOST_STRETCH = 1.45;
 
-export const ZONE_TOWER = { width: 10, height: 18 } as const;
+export const ZONE_TOWER = { width: TOWER.width, height: 18 } as const;
 
 /** Part of the picture that belongs to one letter, in pixels. */
 export interface LetterBox { left: number; width: number; middle: number }
 
 /** Calls `draw` for every letter of a name stretched from wall to wall. The origin is the left side of the letter. */
 function spread(c: Ctx, u: number, name: string, size: number, draw: (letter: string, x: number, stretch: number) => void): LetterBox[] {
-  const letters = [...name.toUpperCase()], wide = 9.3 * u;
+  const letters = [...name.toUpperCase()], wide = (TOWER.width - 0.7) * u;
   c.textAlign = 'left';
   c.textBaseline = 'middle';
   c.lineJoin = 'round';

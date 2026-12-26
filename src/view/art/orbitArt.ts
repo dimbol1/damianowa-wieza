@@ -1,3 +1,4 @@
+import { TOWER } from '../../core/config';
 import type { Rng } from '../../core/rng';
 import { glow, gradient, line, TAU, wrapped, type Ctx } from './paint';
 
@@ -67,7 +68,7 @@ export function drawWings(c: Ctx, w: number, h: number, u: number): void {
     c.save();
     c.scale(u, u);
     for (const side of [-1, 1]) {
-      const x = mid + side * 5, off = side < 0 ? 0 : 6.5;
+      const x = mid + (side * TOWER.width) / 2, off = side < 0 ? 0 : 6.5;
       for (const d of [-0.24, 0.24]) line(c, 0.07, '#7c6680', x + d, 0, x + d, 26);
       for (let y = 0; y < 26; y += 0.65) line(c, 0.035, 'rgba(190,150,170,.7)', x - 0.24, y, x + 0.24, y + 0.325, x - 0.24, y + 0.65);
       for (const y of [2 + off, 15 + off]) {
@@ -77,7 +78,7 @@ export function drawWings(c: Ctx, w: number, h: number, u: number): void {
       }
     }
     c.restore();
-    for (const side of [-1, 1]) for (const y of [6, 19]) glow(c, (mid + side * 5) * u, (y + (side < 0 ? 0 : 6.5)) * u, 0.9 * u, '255,120,80', 0.9);
+    for (const side of [-1, 1]) for (const y of [6, 19]) glow(c, (mid + (side * TOWER.width) / 2) * u, (y + (side < 0 ? 0 : 6.5)) * u, 0.9 * u, '255,120,80', 0.9);
   });
   c.restore();
 }

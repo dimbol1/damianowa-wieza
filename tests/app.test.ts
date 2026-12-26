@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COMBO, ZONES } from '../src/core/config';
+import { COMBO, TOWER, VIEW_HEIGHT, VIEW_WIDTH, ZONES } from '../src/core/config';
 import { en } from '../src/locales/en';
 import { pl } from '../src/locales/pl';
 import { loadSave, parseSave } from '../src/meta/save';
@@ -16,9 +16,9 @@ describe('layout', () => {
     ['computer', 1440, 900, none],
   ] as const)('shows the same play area on %s', (_n, w, h, safe) => {
     const l = computeLayout(w, h, safe);
-    expect(l.play.width / l.unit).toBeCloseTo(11.765, 2);
-    expect(l.play.height / l.unit).toBeCloseTo(20.915, 2);
-    expect(l.tower.width / l.unit).toBeCloseTo(10, 5);
+    expect(l.play.width / l.unit).toBeCloseTo(VIEW_WIDTH, 2);
+    expect(l.play.height / l.unit).toBeCloseTo(VIEW_HEIGHT, 2);
+    expect(l.tower.width / l.unit).toBeCloseTo(TOWER.width, 5);
     expect(l.play.y).toBeGreaterThanOrEqual(safe.top - 0.01);
     expect(l.play.y + l.play.height).toBeLessThanOrEqual(h - safe.bottom + 0.01);
     expect(l.play.x).toBeGreaterThanOrEqual(-0.01);

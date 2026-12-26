@@ -1,3 +1,4 @@
+import { TOWER } from '../src/core/config';
 import { stepPlayer, AIR } from '../src/core/movement';
 import { Button } from '../src/core/input';
 import { Rng } from '../src/core/rng';
@@ -39,7 +40,7 @@ const WAITS = [0, 2, 5, 9, 14, 20, 28, 38];
 
 /** Tries plans in a private copy of the player, using the real rules. */
 function choose(p: PlayerState, seed: number, tick: number, reach: number): Plan {
-  let best: Plan = { run: p.x > 5 ? Left : Right, wait: 0, target: p.floor + 1 }, bestValue = -1e9;
+  let best: Plan = { run: p.x > TOWER.width / 2 ? Left : Right, wait: 0, target: p.floor + 1 }, bestValue = -1e9;
   for (const run of [Left, Right])
     for (const wait of WAITS)
       for (let up = 1; up <= reach; up++) {

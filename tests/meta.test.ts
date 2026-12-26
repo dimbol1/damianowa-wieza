@@ -360,7 +360,7 @@ describe('challenge link', () => {
   it('brings the tower and the points over', () => {
     for (const c of [{ seed: 0, target: 0 }, { seed: 4294967295, target: 412345 }, { seed: 12345, target: 999999999 }]) {
       const link = challengeLink(`${page}#old`, c);
-      expect(link.startsWith(`${page}#wyzwanie=11-`)).toBe(true);
+      expect(link.startsWith(`${page}#wyzwanie=12-`)).toBe(true);
       expect(readChallenge(hash(link))).toEqual({ ok: true, challenge: c });
     }
     expect(readChallenge('')).toBeNull();
@@ -369,13 +369,13 @@ describe('challenge link', () => {
   it('says so when it is damaged, cut or made up', () => {
     const good = hash(challengeLink(page, { seed: 987654321, target: 5000 }));
     for (let i = 1; i < 9; i++) expect(readChallenge(good.slice(0, -i))).toEqual({ ok: false, why: 'damaged' });
-    for (const bad of ['#wyzwanie', '#wyzwanie=', '#wyzwanie=<script>', `${good}x`, good.replace('=11-', '=11-1'), `#wyzwanie=${'9'.repeat(5000)}`, '#wyzwanie=11-zzzzzzz-1-0', '#wyzwanie=11--1-5-a'])
+    for (const bad of ['#wyzwanie', '#wyzwanie=', '#wyzwanie=<script>', `${good}x`, good.replace('=12-', '=12-1'), `#wyzwanie=${'9'.repeat(5000)}`, '#wyzwanie=12-zzzzzzz-1-0', '#wyzwanie=12--1-5-a'])
       expect(readChallenge(bad)).toEqual({ ok: false, why: 'damaged' });
   });
   it('another version of the rules has its own message', () => {
     // A link that a game with older rules would have made: the same shape, a right check.
     const check = (t: string) => { let h = 0x811c9dc5; for (const ch of t) h = Math.imul(h ^ ch.charCodeAt(0), 0x01000193) >>> 0; return (h % 1679616).toString(36); };
-    for (const rules of [7, 8, 9, 10]) expect(readChallenge(`#wyzwanie=${rules}-abc-1x-${check(`${rules}-abc-1x`)}`)).toEqual({ ok: false, why: 'rules' });
+    for (const rules of [7, 8, 9, 10, 11]) expect(readChallenge(`#wyzwanie=${rules}-abc-1x-${check(`${rules}-abc-1x`)}`)).toEqual({ ok: false, why: 'rules' });
   });
 });
 

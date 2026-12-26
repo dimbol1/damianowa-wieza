@@ -1,11 +1,11 @@
 /** All gameplay tuning lives here. Units: j. (tower units), seconds. */
-export const RULES_VERSION = 11;
+export const RULES_VERSION = 12;
 export const STEP_HZ = 60;
 export const STEP_S = 1 / STEP_HZ;
 /** Longer gaps pause the game instead of being caught up. */
 export const MAX_GAP_MS = 250;
 
-export const TOWER = { width: 10, floorGap: 2.25 } as const;
+export const TOWER = { width: 11, floorGap: 2.25 } as const;
 
 /** Collision box of a player. The position is the middle of the feet. */
 export const BODY = { half: 0.35, height: 1.25 } as const;
@@ -155,11 +155,11 @@ export const HAZARD = {
   meteorHalf: 0.6,
   meteorFrom: 5.5,
   meteorTo: 2.5,
-  /** Black hole: warning, pull, its push in the air, j./s², how far it is from the middle, how many floors above its own, and how far up and down it reaches. */
+  /** Black hole: warning, pull, its push in the air, j./s², how far it is from the middle (always 2 from a wall), how many floors above its own, and how far up and down it reaches. */
   holeWarnS: 1.2,
   holeS: 2.5,
   holePull: 9,
-  holeOff: 3,
+  holeOff: TOWER.width / 2 - 2,
   holeUp: 4,
   holeReach: 7,
   /** Floors from one to the next: at least, and up to so many more. */

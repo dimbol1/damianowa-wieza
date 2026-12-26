@@ -76,7 +76,7 @@ describe('generator', () => {
     // Only the shapes of two neighbouring floors matter, so every different pair is played once.
     // Moving ones start at one of many moments, so there the shape counts and the moment is taken as it comes.
     const checked = new Set<number>(), special = new Set<number>();
-    const code = (p: Platform) => ((p.left * 2 * 21 + p.right * 2) * 4 + p.kind) * 6 + Math.round((p.hi - p.lo) * 0.99);
+    const code = (p: Platform) => ((p.left * 2 * (2 * TOWER.width + 1) + p.right * 2) * 5 + p.kind) * 7 + Math.round((p.hi - p.lo) * 0.99);
     for (let n = 0; n < TOWERS; n++) {
       const seed = Math.imul(n + 1, 0x9e3779b1) >>> 0;
       let prev = platformAt(seed, 0), last = 0;

@@ -59,7 +59,7 @@ describe('characters', () => {
     const ice = floorOf(Kind.Ice), slowed = (hero: HeroId | null) => { const s = start(hero, ice), p = s.players[0]!; p.vx = 4; run(s, 0); return (4 - p.vx) * STEP_HZ; };
     expect(slowed('golem')).toBeCloseTo(MOVE.groundBrake);
     expect(slowed(null)).toBeCloseTo(ICE.brake);
-    const wall = (hero: HeroId | null) => { const s = fly(hero, 12, 5); s.players[0]!.x = 9.6; run(s, RIGHT); return s.players[0]!.vx; };
+    const wall = (hero: HeroId | null) => { const s = fly(hero, 12, 5); s.players[0]!.x = TOWER.width - 0.4; run(s, RIGHT); return s.players[0]!.vx; };
     expect(wall('golem')).toBeCloseTo(-12);
     expect(wall(null)).toBeCloseTo(-12 * MOVE.wallKeep);
     const s = start('golem'), p = s.players[0]!, stumble = () => { Object.assign(p, { floor: AIR, y: p.lastFloor * TOWER.floorGap + 0.02, vy: -1 }); run(s, 0); };

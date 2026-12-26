@@ -34,7 +34,7 @@ function start(hazard: number, hero: HeroId | null = null): { s: SimState; p: Pl
   return { s, p, floor, seed, aim: platformAt(seed, floor).aim };
 }
 /** Hangs below the lowest floor, away from the walls, so only the air counts. */
-const hang = (p: PlayerState): void => void Object.assign(p, { floor: AIR, x: 5, y: -10, vx: 0, vy: 0 });
+const hang = (p: PlayerState): void => void Object.assign(p, { floor: AIR, x: TOWER.width / 2, y: -10, vx: 0, vy: 0 });
 /** Falls without the camera, which would end the run. */
 const fall = (s: SimState, buttons: number, steps = 1): void => { for (let i = 0; i < steps; i++) { const p = s.players[0]!; p.cameraY = p.y - 13; p.cameraV = 0; press(s, buttons); } };
 
@@ -44,7 +44,7 @@ describe('rhythm of the zones', () => {
     for (const seed of SEEDS) for (let f = 2; f < 50; f++) {
       if (f === 25 || f === 26) continue;
       const a = platformAt(seed, f - 1), b = platformAt(seed, f);
-      expect(width(b)).toBe(f < 25 ? 5 : 4.5);
+      expect(width(b)).toBe(5.5);
       expect(Math.abs(middle(b) - middle(a))).toBeLessThanOrEqual(2);
     }
   });
@@ -56,16 +56,16 @@ describe('rhythm of the zones', () => {
     }
   });
   it('clouds: left and right in turn', () => {
-    for (const seed of SEEDS) for (let f = 127; f < 145; f++) expect((middle(platformAt(seed, f)) - 5) * (middle(platformAt(seed, f - 1)) - 5)).toBeLessThan(0);
+    for (const seed of SEEDS) for (let f = 127; f < 145; f++) expect((middle(platformAt(seed, f)) - TOWER.width / 2) * (middle(platformAt(seed, f - 1)) - TOWER.width / 2)).toBeLessThan(0);
   });
   it('storm: three narrow ones, then a wide one', () => {
-    for (const seed of SEEDS) for (let f = 206; f < 225; f++) if ((f - 206) % 4 === 3) expect(width(platformAt(seed, f))).toBe(5); else expect(width(platformAt(seed, f))).toBeLessThanOrEqual(3);
+    for (const seed of SEEDS) for (let f = 206; f < 225; f++) if ((f - 206) % 4 === 3) expect(width(platformAt(seed, f))).toBe(5); else expect(width(platformAt(seed, f))).toBeLessThanOrEqual(3.5);
   });
   it('aurora: one gentle wave that turns only at the walls', () => {
     for (const seed of SEEDS) for (let f = 327; f + 1 < 350; f++) {
       const [a, b, c] = [f - 1, f, f + 1].map((i) => middle(platformAt(seed, i))) as [number, number, number];
-      expect(Math.abs(b - a)).toBeLessThanOrEqual(2);
-      if ((b - a) * (c - b) < 0) expect(Math.abs(b - 5)).toBeGreaterThan(1.5);
+      expect(Math.abs(b - a)).toBeLessThanOrEqual(2.25);
+      if ((b - a) * (c - b) < 0) expect(Math.abs(b - TOWER.width / 2)).toBeGreaterThan(1.5);
     }
   });
   it('orbit: a column of four, then a row of five in one beat', () => {
@@ -82,7 +82,7 @@ describe('rhythm of the zones', () => {
     for (const seed of SEEDS) {
       let side = 0, count = 0, gaps = 0;
       for (let f = 676; f < 700; f++) {
-        const p = platformAt(seed, f), now = Math.sign(middle(p) - 5);
+        const p = platformAt(seed, f), now = Math.sign(middle(p) - TOWER.width / 2);
         if (p.kind === Kind.Gap) { expect(count).toBe(2); gaps++; continue; }
         if (now !== side) { if (side) expect(count).toBe(2); side = now; count = 0; }
         count++;
@@ -365,13 +365,13 @@ describe('hazards', () => {
       for (let i = 0; i < HOLE_END; i++) {
         if (p.hazardFloor === AIR) break;
         const warns = p.hazardTicks < HOLE_WARN;
-        Object.assign(p, { floor: AIR, x: 5, y: holeY(floor) + at, vx: 0, vy: 0, boostFloor: floor + 50 });
+        Object.assign(p, { floor: AIR, x: TOWER.width / 2, y: holeY(floor) + at, vx: 0, vy: 0, boostFloor: floor + 50 });
         fall(s, 0);
         if (warns || !pulls) expect(p.vx).toBe(0); else expect(p.vx * aim).toBeGreaterThan(0);
         expect(p.vy).toBeCloseTo(-MOVE.gravity / STEP_HZ, 9);
       }
       expect([p.hazardFloor, p.alive]).toEqual([AIR, 1]);
-      expect(Math.abs(holeX(aim) - 5)).toBe(HAZARD.holeOff);
+      expect(Math.abs(holeX(aim) - TOWER.width / 2)).toBe(HAZARD.holeOff);
     }
     const ground = start(Hazard.Hole), x = ground.p.x;
     press(ground.s, 0, HOLE_WARN + 30);

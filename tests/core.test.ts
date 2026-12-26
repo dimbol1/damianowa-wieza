@@ -55,13 +55,13 @@ describe('simulation', () => {
     expect(highest).toBeGreaterThan(3);
   });
   it('matches a fixed reference, so any change of the rules is noticed', () => {
-    expect(checksum(run(42, 3600))).toBe(2058103216);
+    expect(checksum(run(42, 3600))).toBe(3327364099);
   });
   it('matches a fixed reference inside a long combo, where other rules apply', () => {
     const s = createSim(42, [0]);
     Object.assign(s.players[0]!, { comboFloors: 210, comboJumps: 30, comboTicks: 180 });
     for (let i = 0; i < 150; i++) stepSim(s, [{ tick: i, playerId: 0, buttons: i % 50 === 30 ? 6 : 2 }]);
-    expect(checksum(s)).toBe(1330005964);
+    expect(checksum(s)).toBe(3722300103);
   });
   it('keeps players independent and ignores inputs for another tick', () => {
     const s = createSim(1, [0, 1]);
