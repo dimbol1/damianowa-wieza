@@ -7,7 +7,9 @@ Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` n
 ## W toku: 8D, gałąź `etap-8d`
 - Część A gotowa: 20 skórek w `src/view/art/heroes/skins/`, gra ich jeszcze nie używa. Pliki postaci to teraz `makePaper`, `makeGolem`, `makeOwl`, `makeDragon`, oryginały są co do piksela takie same.
 - Arkusze: `tools/szkice-8d/`. Nowe robi `npx vite` i `/tools/skins.html`, a `check()` w konsoli mierzy, co wystaje i ile lamp Sowy jest zasłoniętych. Test: `tests/heroSkins.test.ts`.
-- Nazwy, ceny i wymogi to na razie **propozycja** (`ROWS` w `tools/skins.ts`): trzy pierwsze za same Sparks, czwarta wymaga combo, piąta piętra. Czekają na decyzję Damiana, potem część B.
+- **Damian 27.12.2026:** szkice, nazwy, ceny i wymogi ok (`ROWS` w `tools/skins.ts`). Czwarta skórka każdej postaci ma robić duży efekt „wow”, a piąta ma być naprawdę premium: świecić i mieć własne animacje.
+- Zrobione na to, czeka na jego ocenę filmików (`tools/film.html?paper`, `golem`, `owl`, `dragon`): nowe pola w `ShowLook`: `fx` (promienie, reflektory, błyski, płomienie), `rimCycle` (obrys zmienia kolor), `foil` (światło na skrzydłach), `fountain`, `ring`. Liczy je `showModel.ts`, obrazki są w `heroes/skins/light.ts`. Obrys barwi `Hero.ts`. Stare skórki ich nie używają.
+- **Do zmierzenia w części B:** duże światła to więcej malowania na klatkę. Sprawdzić draw calls, tekstury i grzanie na skórkach 5, 10, 15, 20, a na niskiej jakości zostawić tylko część `fx`. Obrazek w sklepie nie barwi obrysu ani skrzydeł (`Tints` w `heroPicture.ts`).
 
 ## Nowe w v0.9.0 (zasady 14)
 - **Sowa, „Strike Twelve”:** co 12. skok w combo bije zegar i wyrzuca ją z prędkością 41,2 j./s (`OWL.every`, `OWL.strike`), z miejsca 9 pięter. Liczy się z `comboJumps`, a `power` = 1 trwa tylko w tym locie. Cofania upadku nie ma. Na obręczy tarczy zapala się 12 świateł, po jednym na skok, trzy ostatnie skoki tykają, potem dzwon.

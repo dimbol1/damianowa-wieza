@@ -7,6 +7,13 @@ export interface Glow { frame: ShowFrame; x: number; y: number; width: number; h
 export interface Body { x: number; y: number; vx: number; vy: number; facing: number; angle: number; ground: number; energy: number; /** Characters: falling slowly on open wings, and how near the strike of the clock is, 0 to 1. */ gliding?: boolean; strike?: number }
 
 const TAU = Math.PI * 2;
+/** A colour between those of the list. `at` grows without an end, a whole number is one of them. */
+export function cycled(colours: readonly number[], at: number): number {
+  const n = colours.length, i = Math.floor(at), k = at - i, a = colours[((i % n) + n) % n]!, b = colours[(((i + 1) % n) + n) % n]!;
+  const mix = (shift: number): number => Math.round(((a >> shift) & 255) + (((b >> shift) & 255) - ((a >> shift) & 255)) * k) << shift;
+  return mix(16) | mix(8) | mix(0);
+}
+const RINGS = 2, RING_LIFE = 26;
 export const MOTES = 26;
 const EMBLEMS = 2, EMBLEM_LIFE = 34;
 const MIDDLE = BODY.height / 2;
@@ -36,6 +43,12 @@ export class ShowModel {
   /** The same, softly: for the light and the wheels. */
   private near = 0;
   private struck = 0;
+  private readonly fx: Glow[] = [];
+  private readonly rings: Glow[] = [];
+  private readonly ringLeft = new Int32Array(RINGS);
+  private nextRing = 0;
+  /** What is left of the light of the last jump or landing. */
+  private flash = 0;
   private readonly motes: Glow[] = [];
   private readonly emblems: Glow[] = [];
   /** x, y, old x, old y of the knots of the tail. */
@@ -59,6 +72,7 @@ export class ShowModel {
     const aura: Glow[] = [];
     add(aura, 1, 'glow');
     this.aura = aura[0]!;
+    for (const x of look.fx ?? []) add(this.fx, 1, x.frame);
     for (const x of look.things ?? []) add(this.things, 1, x.frame);
     this.turns = new Float64Array(this.things.length);
     if (look.wings) add(this.wings, look.wings.frame ? 2 : 4, look.wings.frame ?? 'show-wing');
@@ -67,19 +81,24 @@ export class ShowModel {
     if (look.tail?.tip) this.tail[this.tail.length - 1]!.frame = look.tail.tip;
     if (look.crown) add(this.crown, look.crown.count, 'show-flame');
     if (look.orbit) add(this.orbit, look.orbit.count, look.orbit.frame);
+    if (look.ring && !calm) add(this.rings, RINGS, 'show-ring', false);
     if (!calm) { add(this.motes, Math.round(MOTES * share), look.motes.frame, false); add(this.emblems, EMBLEMS, 'show-emblem', false); }
     this.knots = new Float64Array(((look.tail?.pieces ?? 0) + 1) * 4);
     this.data = new Float64Array(this.motes.length * 6);
   }
 
   /** How many of the lights may be in front of the climber. */
-  get fronts(): number { return this.orbit.length; }
+  get fronts(): number { return this.orbit.length + (this.look.fx?.filter((f) => f.front).length ?? 0); }
+  /** Colour of the line around the body now. Null: as it was drawn. */
+  get rim(): number | null { const { rimCycle } = this.look; return rimCycle ? cycled(rimCycle.colours, this.calm ? 0 : this.age * rimCycle.speed) : null; }
   get frontFrame(): ShowFrame { return this.look.orbit?.frame ?? 'glow'; }
   private random(): number { this.seed = (this.seed * 48271) % 2147483647; return this.seed / 2147483647; }
 
   reset(b: Body): void {
     this.data.fill(0);
     this.left.fill(0);
+    this.ringLeft.fill(0);
+    this.flash = 0;
     this.thrust = 0;
     for (const g of this.glows) g.on = false;
     this.place(b, HIP[0], HIP[1]);
@@ -89,6 +108,7 @@ export class ShowModel {
   jumped(b: Body): void {
     this.flap = 0;
     this.throwOut(b, 0.6);
+    this.spread(b, 0.1);
     const { breath } = this.look;
     if (!breath || !this.motes.length) return;
     // Straight ahead of the mouth, wider with every flame.
@@ -101,6 +121,7 @@ export class ShowModel {
   strike(): void { this.hand = 1; this.struck = 1; }
   landed(b: Body): void {
     this.throwOut(b, 1);
+    this.spread(b, 0.05);
     if (!this.emblems.length) return;
     const i = this.nextEmblem, g = this.emblems[i]!;
     this.nextEmblem = (i + 1) % EMBLEMS;
@@ -132,19 +153,80 @@ export class ShowModel {
     g.turn = frame === 'star' || isPainted(frame) ? this.random() * TAU : 0;
   }
 
+  private spread(b: Body, y: number): void {
+    this.flash = 1;
+    const g = this.rings[this.nextRing];
+    if (!g) return;
+    this.ringLeft[this.nextRing] = RING_LIFE;
+    this.nextRing = (this.nextRing + 1) % RINGS;
+    g.x = b.x; g.y = b.y + y;
+  }
+
+  private stepFx(b: Body, big: number, t: number): void {
+    const { fx } = this.look;
+    if (!fx) return;
+    this.flash *= 0.93;
+    const lit = this.calm ? 1 : 0.85 + 0.45 * this.flash + 0.25 * b.energy;
+    for (let i = 0; i < fx.length; i++) {
+      const f = fx[i]!, g = this.fx[i]!, phase = f.phase ?? 0, colour = cycled(f.colours, t * 0.012 + phase);
+      g.front = !!f.front;
+      this.place(b, f.x, f.y);
+      const { x, y } = this.at;
+      if (f.move === 'turn') {
+        const k = big * (1 + 0.04 * Math.sin(t * 0.05 + phase) + (this.calm ? 0 : 0.1 * this.flash));
+        this.set(g, x, y, f.width * k, f.alpha * lit, colour, f.height * k);
+        g.turn = t * f.speed + phase;
+      } else if (f.move === 'sway') {
+        // The lower end stays where it is.
+        const a = phase + 0.4 * Math.sin(t * f.speed + phase * 3);
+        this.set(g, x + Math.sin(a) * f.height * 0.5, y + Math.cos(a) * f.height * 0.5, f.width, f.alpha * lit, colour, f.height);
+        g.turn = a;
+      } else if (f.move === 'twinkle') {
+        const k = this.calm ? 0.6 : Math.max(0, Math.sin(t * f.speed + phase)) ** 5;
+        this.set(g, x, y, f.width * (0.35 + 0.65 * k), f.alpha * k, colour);
+        g.turn = t * 0.02 + phase;
+      } else if (f.move === 'pulse') {
+        const k = 0.8 + 0.2 * Math.sin(t * f.speed + phase);
+        this.set(g, x, y, f.width * (0.9 + 0.2 * k), f.alpha * k * lit, colour, f.height * (0.9 + 0.2 * k));
+      } else {
+        const tall = f.height * big * (0.85 + 0.17 * Math.sin(t * f.speed + phase * 2.3) + 0.08 * Math.sin(t * 0.57 + phase));
+        this.set(g, x, y + tall * 0.3, f.width, f.alpha, colour, tall);
+        g.turn = -Math.max(-0.7, Math.min(0.7, b.vx * 0.06));
+      }
+    }
+  }
+  private stepRings(): void {
+    const { ring } = this.look;
+    if (!ring) return;
+    this.rings.forEach((g, i) => {
+      const left = this.ringLeft[i]!;
+      if (left <= 0) { g.on = false; return; }
+      this.ringLeft[i] = left - 1;
+      const k = 1 - left / RING_LIFE, size = 0.6 + 3.4 * Math.sqrt(k);
+      this.set(g, g.x, g.y, size, 0.85 * (1 - k), cycled(ring, k * (ring.length - 1)), size * 0.34);
+    });
+  }
+  private stepFountain(b: Body): void {
+    const { fountain: f } = this.look;
+    if (!f || this.age % f.every >= f.long || this.age % 2) return;
+    this.place(b, f.x, f.y);
+    this.mote(this.at.x, this.at.y, b.vx * 0.4 + (this.random() - 0.5) * f.wide, Math.max(0, b.vy) * 0.5 + f.speed * (0.7 + this.random() * 0.6), f.life, f.size * (0.7 + this.random() * 0.6), f.colours[Math.floor(this.random() * f.colours.length)]!, f.frame);
+  }
+
   /** Once per simulation step. */
   step(b: Body): void {
     this.age++;
     const { look, age, calm } = this, t = calm ? 0 : age, big = 1 + b.energy * 0.45, speed = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
     this.place(b, 0, 0);
     this.set(this.aura, this.at.x, this.at.y, (3.1 + 0.25 * Math.sin(t * 0.06)) * big, look.shine * (0.9 + 0.1 * Math.sin(t * 0.09)), look.aura);
+    this.stepFx(b, big, t);
     this.stepThings(b, t);
     this.stepTail(b, big, t);
     this.stepCrown(b, big, t);
     this.stepWings(b, big, t);
     this.stepJets(b, big, t);
     this.stepOrbit(b, big, t);
-    if (!calm) this.stepMotes(b, speed);
+    if (!calm) { this.stepRings(); this.stepFountain(b); this.stepMotes(b, speed); }
   }
   private set(g: Glow, x: number, y: number, size: number, alpha: number, colour: number, tall = size): void {
     g.on = alpha > 0.01;
@@ -248,12 +330,13 @@ export class ShowModel {
     const { size, beat = 0.5 } = this.look.wings!, up = b.vy > 2, { rootX, rootY, tall } = PAINTED;
     this.flap += up ? 0.34 : 0.1;
     const swing = this.calm ? 0 : up ? Math.sin(this.flap + 0.9) * beat : b.gliding ? 0.05 * Math.sin(t * 0.2) : 0.07 * Math.sin(t * 0.06);
+    const { foil } = this.look, shine = foil && !this.calm;
     const open = b.gliding ? -0.55 : b.ground > 0.5 ? 0.28 : b.vy > 0 ? 0.05 : -0.2;
     this.wings.forEach((g, i) => {
       const far = i === 0, k = far ? 0.88 : 1, w = size * k * (b.gliding ? 1.12 : 1), h = size * tall * k * (1 - 0.3 * Math.max(0, swing)) * (b.ground > 0.5 ? 0.86 : 1);
       const turn = b.angle + b.facing * (open + swing + (far ? 0.38 : 0)), rx = b.facing * (0.5 - rootX) * w, ry = (0.5 - rootY) * h, sin = Math.sin(turn), cos = Math.cos(turn);
       this.place(b, BACK[0], BACK[1]);
-      this.set(g, this.at.x + rx * cos - ry * sin, this.at.y - (rx * sin + ry * cos), w, 1, far ? 0xb8a8b8 : 0xffffff, h);
+      this.set(g, this.at.x + rx * cos - ry * sin, this.at.y - (rx * sin + ry * cos), w, 1, far ? 0xb8a8b8 : shine ? cycled(foil.colours, t * foil.speed) : 0xffffff, h);
       g.turn = turn;
       g.flip = b.facing < 0;
     });

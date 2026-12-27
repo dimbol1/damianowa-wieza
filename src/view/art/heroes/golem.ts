@@ -1,5 +1,5 @@
 import type { ShowLook } from '../shows';
-import { cut, down, facet, oval, scaleOf, solid, stroke, type Box, type Ctx, type HeroArt, type Limb } from './kit';
+import { cut, down, facet, oval, scaleOf, solid, stroke, type Box, type Ctx, type HeroArt, type Limb, type Piece } from './kit';
 
 type Paint = (c: Ctx) => void;
 /** What a skin may change: colours, and drawings on top of the same body. The stones around him stay stones. */
@@ -14,6 +14,8 @@ export interface GolemLook {
   top?: Paint;
   behindHead?: Paint; behindTorso?: Paint; overTorso?: Paint; overLimb?: (c: Ctx, limb: Limb, back: boolean, long: number) => void;
   overOrbit?: Paint; mote?: Paint; leaf?: Paint; torsoBox?: Box; headBox?: Box; show?: Partial<ShowLook>;
+  /** Pictures of light that only this skin has. */
+  extra?: readonly Piece[];
 }
 export const GOLEM: GolemLook = {
   light: '#fff4de', stone: '#d6c8b0', mid: '#b3a592', dark: '#a3937f', deep: '#6e6058', moss: '#8fc04e', fresh: '#c4e87a', under: '#55803a',
@@ -106,6 +108,7 @@ export const makeGolem = (p: GolemLook): HeroArt => ({
     { name: 'art-mote', width: 0.42, height: 0.42, draw: p.mote ?? ((c) => stone(c, p, [-0.13, 0.03, -0.06, -0.12, 0.09, -0.1, 0.14, 0.05, 0.02, 0.14], false, 0.02)) },
     { name: 'art-leaf', width: 0.42, height: 0.42, draw: p.leaf ?? ((c) => { solid(c, p.fresh, () => { c.beginPath(); c.moveTo(-0.15, 0.08); c.quadraticCurveTo(-0.04, -0.15, 0.16, -0.08); c.quadraticCurveTo(0.06, 0.13, -0.15, 0.08); }, 0.02); stroke(c, p.under, 0.018, [-0.13, 0.07, 0.1, -0.05]); }) },
     { name: 'show-emblem', width: 1.3, height: 1.3, draw: (c) => { for (let i = 0; i < 9; i++) { const a = i * 0.7, r = i % 2 ? 0.4 : 0.55; stroke(c, '#ffffff', 0.05, [0.14 * Math.cos(a), 0.14 * Math.sin(a), r * 0.6 * Math.cos(a + 0.2), r * 0.6 * Math.sin(a + 0.2), r * Math.cos(a), r * Math.sin(a)]); } } },
+    ...(p.extra ?? []),
   ],
   show: {
     rim: '#f4ead2', crisp: true, aura: 0xffb84d, shine: 0.22,

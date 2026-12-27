@@ -1,5 +1,5 @@
 import type { ShowLook } from '../shows';
-import { across, ball, cut, down, facet, oval, solid, stroke, TAU, type Box, type Ctx, type HeroArt, type Limb } from './kit';
+import { across, ball, cut, down, facet, oval, solid, stroke, TAU, type Box, type Ctx, type HeroArt, type Limb, type Piece } from './kit';
 
 type Paint = (c: Ctx) => void;
 /** What a skin may change: colours, and drawings on top of the same body. The dial and its twelve lamps say when the clock strikes: nothing may cover them. */
@@ -10,6 +10,8 @@ export interface OwlLook {
   behindHead?: Paint; overHead?: Paint; overTorso?: Paint; overLimb?: (c: Ctx, limb: Limb, back: boolean, long: number) => void;
   /** The big wheel, radius 0.52, and what swings under him. */
   gear?: Paint; pendulum?: Paint; mote?: Paint; torsoBox?: Box; headBox?: Box; show?: Partial<ShowLook>;
+  /** Pictures of light that only this skin has. */
+  extra?: readonly Piece[];
 }
 export const OWL_LOOK: OwlLook = {
   pale: '#fff0c0', brass: '#f0bc58', old: '#b07a30', dark: '#6e4520', copper: '#e08a50', rust: '#a04e2c', brow: '#7cc0a0', face: '#fffaf0', ink: '#3a2430', pin: '#e8503a', window: '#3c2028',
@@ -101,6 +103,7 @@ export const makeOwl = (p: OwlLook): HeroArt => ({
     { name: 'art-hour', width: 0.5, height: 0.5, draw: (c) => { ball(c, p.brass, 0, 0, 0.2, 0.2, 0.05); oval(c, p.face, 0, 0, 0.13); } },
     { name: 'art-mote', width: 0.42, height: 0.42, draw: p.mote ?? ((c) => cog(c, p, 0.16, 7, p.pale, p.brass, 0.018)) },
     { name: 'show-emblem', width: 1.3, height: 1.3, draw: (c) => { c.strokeStyle = '#ffffff'; c.lineWidth = 0.05; c.beginPath(); c.arc(0, 0, 0.5, 0, TAU); c.stroke(); for (let n = 0; n < 12; n++) { const a = (n / 12) * TAU; stroke(c, '#ffffff', 0.045, [Math.cos(a) * 0.38, Math.sin(a) * 0.38, Math.cos(a) * 0.45, Math.sin(a) * 0.45]); } stroke(c, '#ffffff', 0.05, [0, -0.32, 0, 0, 0.2, 0.12]); } },
+    ...(p.extra ?? []),
   ],
   show: {
     rim: '#fff0c8', crisp: true, aura: 0xffc868, shine: 0.26,

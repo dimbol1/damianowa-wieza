@@ -286,6 +286,8 @@ export class Hero {
     this.root.setPosition(toX(x), toY(y + MIDDLE * sy + lift)).setScale(sx, sy).setRotation(angle);
     const speed = Math.min(1, (Math.abs(p.vx) + Math.abs(p.vy) * 0.5) / MOVE.maxSpeed);
     for (let i = 0; i < this.rims.length; i++) { const o = this.lined[i]!; this.rims[i]!.setPosition(o.x, o.y).setRotation(o.rotation).setScale(o.scaleX, o.scaleY); }
+    const line = this.show.rim;
+    if (line !== null) for (const rim of this.rims) rim.setTint(line);
     this.show.draw(x - this.x, y - this.y + lift, toX, toY);
     this.trail.draw(tier, speed, x - this.x, y - this.y + lift, toX, toY);
     for (const [hand, at] of [[this.hand, this.point], [this.backHand, this.otherPoint]] as const) {

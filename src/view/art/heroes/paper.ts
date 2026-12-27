@@ -1,5 +1,5 @@
 import type { ShowLook } from '../shows';
-import { cut, facet, stroke, oval, trace, type Box, type Ctx, type HeroArt, type Limb } from './kit';
+import { cut, facet, stroke, oval, trace, type Box, type Ctx, type HeroArt, type Limb, type Piece } from './kit';
 
 type Paint = (c: Ctx) => void;
 /** What a skin may change: colours, and drawings on top of the same body. The wings keep their shape, because they are his parachute. */
@@ -14,6 +14,8 @@ export interface PaperLook {
   crest?: Paint;
   behindHead?: Paint; behindTorso?: Paint; overTorso?: Paint; overWing?: Paint; overLimb?: (c: Ctx, limb: Limb, back: boolean, long: number) => void;
   orbit?: Paint; mote?: Paint; headBox?: Box; show?: Partial<ShowLook>;
+  /** Pictures of light that only this skin has. */
+  extra?: readonly Piece[];
 }
 export const PAPER: PaperLook = {
   sheet: '#fffaf0', fold: '#eadfce', shade: '#c9b9ab', deep: '#a08d8c', red: '#e8503a', redder: '#b5322c', ink: '#4a3a50', inkBack: '#33273c',
@@ -100,6 +102,7 @@ export const makePaper = (p: PaperLook): HeroArt => ({
     { name: 'art-orbit', width: 0.72, height: 0.52, draw: p.orbit ?? ((c) => bird(c, ...p.bird)) },
     { name: 'art-mote', width: 0.42, height: 0.42, draw: p.mote ?? ((c) => { cut(c, p.sheet, [-0.14, -0.08, 0.1, -0.14, 0.14, 0.09, -0.09, 0.14], 0.02); facet(c, p.red, [-0.14, -0.08, 0.1, -0.14, 0.02, 0.0]); }) },
     { name: 'show-emblem', width: 1.3, height: 1.3, draw: (c) => { c.scale(1.7, 1.7); c.fillStyle = '#ffffff'; for (const p of [[-0.02, 0.02, -0.17, -0.2, 0.08, -0.03], [-0.06, 0.1, -0.3, -0.02, -0.08, -0.02], [0.02, 0.1, 0.2, -0.13, 0.3, -0.06, 0.1, 0.07], [-0.1, 0.11, 0.1, 0.11, 0.1, -0.02, -0.05, -0.28]]) facet(c, '#ffffff', p); } },
+    ...(p.extra ?? []),
   ],
   show: {
     rim: '#fff3dc', crisp: true, aura: 0xffd9a8, shine: 0.2,

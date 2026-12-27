@@ -5,6 +5,7 @@ import { gradient, TAU, type Ctx } from './paint';
 
 /** Pictures of light a show is made of. Those with `show` in the name are baked only for the skin that is worn. */
 export type ShowFrame = 'glow' | 'spark' | 'star' | 'show-flame' | 'show-wing' | 'show-emblem' | 'show-planet'
+  | 'show-rays' | 'show-ring' | 'show-beam' | 'show-galaxy' | 'art-halo'
   | 'art-wing' | 'art-orbit' | 'art-mote' | 'art-leaf' | 'art-gear' | 'art-cog' | 'art-key' | 'art-pendulum' | 'art-dial' | 'art-hand' | 'art-hour' | 'art-link' | 'art-tip';
 /** Painted things of the characters keep their own colours. Everything else is light: white, tinted, added to what lies behind. */
 export const isPainted = (frame: ShowFrame): boolean => frame.startsWith('art-');
@@ -13,6 +14,16 @@ export const isPainted = (frame: ShowFrame): boolean => frame.startsWith('art-')
  * The light around a skin. Everything belongs to the climber and stays near him, so the edges to land on keep their contrast.
  * Lengths in tower units, times in steps. Cold blue is for the gates of zones only.
  */
+export interface ShowFx {
+  frame: ShowFrame;
+  /** Place on the body from its middle, y down. */
+  x: number; y: number; width: number; height: number;
+  /** `turn`: goes round behind him, `sway`: a beam that swings on its lower end, `twinkle`: flashes now and then, `pulse`: breathes, `flare`: a flame that stands on its place. */
+  move: 'turn' | 'sway' | 'twinkle' | 'pulse' | 'flare';
+  /** One colour goes softly into the next. */
+  colours: readonly number[];
+  speed: number; alpha: number; phase?: number; front?: boolean;
+}
 export interface ShowLook {
   /** Neon line around the whole body. */
   rim: string;
@@ -38,6 +49,16 @@ export interface ShowLook {
   jets?: readonly [number, number];
   /** Copies of the body that stay behind for a moment. */
   echo?: readonly number[];
+  /** The dearest skins: more light, and it moves. */
+  fx?: readonly ShowFx[];
+  /** The line around the body changes its colour. It is drawn white then. */
+  rimCycle?: { colours: readonly number[]; speed: number };
+  /** Light that runs over painted wings. */
+  foil?: { colours: readonly number[]; speed: number };
+  /** Now and then lights shoot up from a place on the body. `every`, `long`: steps. */
+  fountain?: { frame: ShowFrame; x: number; y: number; every: number; long: number; speed: number; wide: number; life: number; size: number; colours: readonly number[] };
+  /** Circles of light that spread at every jump and landing. */
+  ring?: readonly number[];
   /** Small lights left on the way. `rise`: speed up, `every`: steps between two of them. */
   motes: { frame: ShowFrame; colours: readonly number[]; every: number; rise: number; life: number; size: number };
   /** What a landing and a jump throw out. `emblem`: colour of the sign that stays there for a moment. */

@@ -1,5 +1,5 @@
 import type { ShowLook } from '../shows';
-import { across, cut, down, facet, oval, scaleOf, solid, stroke, TAU, type Box, type Ctx, type HeroArt, type Limb } from './kit';
+import { across, cut, down, facet, oval, scaleOf, solid, stroke, TAU, type Box, type Ctx, type HeroArt, type Limb, type Piece } from './kit';
 
 type Paint = (c: Ctx) => void;
 /** What a skin may change: colours, and drawings on the same body. The wings keep their shape: they are his second jump. */
@@ -13,6 +13,8 @@ export interface DragonLook {
   horns?: Paint; frill?: Paint; overHead?: Paint; torso?: Paint; overTorso?: Paint; overWing?: Paint;
   limb?: HeroArt['limb']; overLimb?: (c: Ctx, limb: Limb, back: boolean, long: number) => void;
   link?: Paint; tip?: Paint; orbit?: Paint; headBox?: Box; show?: Partial<ShowLook>;
+  /** Pictures of light that only this skin has. */
+  extra?: readonly Piece[];
 }
 export const DRAGON: DragonLook = {
   pale: '#c8f59a', scale: '#5cc47a', deep: '#23805c', night: '#155040', gold: '#ffd978', amber: '#e89a3a', ivory: '#fff2d4', bone: '#d8b88a', red: '#ff7a45', dark: '#5e1532',
@@ -98,6 +100,7 @@ export const makeDragon = (p: DragonLook): HeroArt => ({
     { name: 'art-tip', width: 0.8, height: 0.9, draw: p.tip ?? ((c) => cut(c, down(c, -0.4, 0.3, p.gold, p.red), [0, -0.4, 0.3, 0.05, 0.1, 0.02, 0.06, 0.34, -0.06, 0.34, -0.1, 0.02, -0.3, 0.05])) },
     { name: 'show-emblem', width: 1.3, height: 1.3, draw: (c) => { for (const x of [-0.3, 0, 0.3]) facet(c, '#ffffff', [x + 0.12, -0.5, x + 0.04, 0.05, x - 0.12, 0.5, x - 0.05, 0.0]); } },
     ...(p.orbit ? [{ name: 'art-orbit', width: 0.72, height: 0.72, draw: p.orbit } as const] : []),
+    ...(p.extra ?? []),
   ],
   show: {
     rim: '#ffe9b0', crisp: true, aura: 0xff8a2a, shine: 0.4,

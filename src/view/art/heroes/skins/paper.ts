@@ -1,6 +1,7 @@
 import { cut, facet, oval, stroke, TAU, type Ctx } from '../kit';
 import { bird, makePaper, PAPER } from '../paper';
 import { bead, blossom, star } from './bits';
+import { heart, rays, RAYS, RING, twinkles } from './light';
 
 /** Folded from the morning paper, with a printer's hat. */
 const rows = (c: Ctx, x: number, y: number, w: number, n: number, step: number, colour: string, width: number): void => { for (let i = 0; i < n; i++) stroke(c, colour, width, [x, y + i * step, x + w * (i % 3 === 2 ? 0.65 : 1), y + i * step]); };
@@ -99,12 +100,26 @@ const glass = makePaper({
     facet(c, 'rgba(255,255,255,.34)', [-0.62, -0.3, -0.42, -0.44, 0.24, 0.12, 0.18, 0.18]);
   },
   mote: (c) => { cut(c, '#ff7ab0', [-0.12, 0.06, 0.02, -0.14, 0.13, 0.08], 0.02); facet(c, '#ffd86a', [0.02, -0.14, 0.13, 0.08, 0.02, 0.07]); },
-  show: { aura: 0xff9a6a, shine: 0.42, rim: '#ffe9a0' },
+  // The window of a whole cathedral turns behind him and throws its colours around.
+  extra: [RAYS, RING, { name: 'art-halo', width: 2, height: 2, draw: (c) => {
+    c.globalAlpha = 0.78;
+    for (const [r0, r1, n, k] of [[0.2, 0.46, 8, 1], [0.5, 0.92, 16, 5]] as const) for (let i = 0; i < n; i++) {
+      const a = (i / n) * TAU + 0.03, b = ((i + 1) / n) * TAU - 0.03, m = (a + b) / 2;
+      facet(c, GLASS[(i * k + n) % 12]!, [Math.cos(a) * r0, Math.sin(a) * r0, Math.cos(a) * r1 * 0.9, Math.sin(a) * r1 * 0.9, Math.cos(m) * r1, Math.sin(m) * r1, Math.cos(b) * r1 * 0.9, Math.sin(b) * r1 * 0.9, Math.cos(b) * r0, Math.sin(b) * r0]);
+    }
+    c.globalAlpha = 1; c.strokeStyle = '#ffd35a'; for (const [r, w] of [[0.96, 0.035], [0.48, 0.03], [0.19, 0.03]] as const) { c.lineWidth = w; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.stroke(); }
+  } }],
+  show: {
+    aura: 0xff9a6a, shine: 0.5, rim: '#ffd35a', crisp: false, ring: [0xffe27a, 0xff5a8a, 0xa65cf0],
+    fx: [rays([0xff5a6e, 0xffc94a, 0xa65cf0, 0xff7ab0], 5, 0.75, 0.006), { frame: 'art-halo', x: -0.05, y: -0.25, width: 2.9, height: 2.9, move: 'turn', colours: [0xffffff], speed: -0.008, alpha: 0.8 }, heart(0.1, -0.15, 1.1, [0xffd86a, 0xff7ab0]), ...twinkles([0xffffff, 0xffe27a], [[-0.75, -0.75, 1], [0.15, -0.75, 0.8], [-0.35, 0.1, 0.8]])],
+  },
 });
 
 /** Foil that takes every warm colour of the light, and a train of it. */
 const FOIL = ['#ffffff', '#ffc2e4', '#ffe9a0', '#e6ffb8', '#ffd0ee', '#d9b8ff', '#fff6d0', '#ffb8d8', '#eaffc8', '#e0c4ff', '#ffffff', '#ffd6a8'];
+const RAINBOW = [0xff6ac0, 0xff9a6a, 0xffe27a, 0xb8f05a, 0xc88aff] as const;
 const holo = makePaper({
+  extra: [RAYS, RING],
   ...PAPER, sheet: '#ffffff', fold: '#ffd0ee', shade: '#d9b8ff', deep: '#a886d8', belly: '#e9ffc4', pleat: '#ffffff', red: '#ff6ac0', redder: '#b03ae0', legLight: '#ffe27a', ink: '#9a4ae0', inkBack: '#6430a0', beak: '#ffe27a', beakDeep: '#ffab5a',
   edge: ['#ff6ac0', '#b8f05a'], bird: ['#ffffff', '#ffc2e4', '#b890ff'], pane: (n) => FOIL[n]!,
   crest: (c) => {
@@ -120,7 +135,10 @@ const holo = makePaper({
   },
   orbit: (c) => bird(c, '#ffffff', '#ffd0ee', '#c49aff'),
   show: {
-    aura: 0xffa0e0, shine: 0.46, rim: '#ffffff',
+    aura: 0xffa0e0, shine: 0.6, rim: '#ffffff', crisp: false, echo: [0xff6ac0, 0xffe27a, 0xb8f05a], ring: [0xffffff, 0xff8ad0, 0xffe27a, 0xb8f05a],
+    rimCycle: { colours: RAINBOW, speed: 0.03 }, foil: { colours: [0xffffff, 0xffb0dc, 0xffeaa0, 0xd8ff9a, 0xd8b0ff], speed: 0.03 },
+    fx: [rays(RAINBOW, 5.2, 0.8, 0.008), rays(RAINBOW, 3.9, 0.7, -0.013, -0.1, 2.5), heart(0.05, -0.1, 1.2, RAINBOW, 0.6), ...twinkles([0xffffff, 0xffe27a, 0xffb0e0], [[-0.85, -0.85, 1.3], [0.2, -0.95, 1], [-0.4, -0.45, 1], [0.1, 0.1, 0.8], [-1.1, -0.35, 1]])],
+    fountain: { frame: 'star', x: -0.1, y: -0.9, every: 150, long: 30, speed: 6, wide: 7, life: 46, size: 0.7, colours: RAINBOW },
     tail: { frame: 'star', colours: [0xff6ac0, 0xff9a7a, 0xffe27a, 0xb8f05a, 0xc88aff], pieces: 15, step: 0.12, from: 0.6, to: 0.5, lift: 0.006, wave: 0.005 },
     motes: { frame: 'star', colours: [0xffffff, 0xff8ad0, 0xffe27a, 0xc8ff7a, 0xd0a0ff], every: 3, rise: -0.5, life: 48, size: 0.5 },
     burst: { frame: 'star', colours: [0xff8ad0, 0xffe27a, 0xc8ff7a], count: 9, speed: 5, emblem: 0xffa0e0 },

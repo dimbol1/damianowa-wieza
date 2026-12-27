@@ -1,6 +1,7 @@
 import { across, ball, cut, down, facet, oval, solid, stroke, TAU, type Ctx } from '../kit';
 import { cog, makeOwl, OWL_LOOK } from '../owl';
 import { bead, gem, star } from './bits';
+import { BEAM, heart, rays, RAYS, RING, twinkles } from './light';
 
 /** The twelfth lamp stands right above the head: hats stay low, or lean into the gap between two lamps. */
 const leaf = (c: Ctx, x: number, y: number, long: number, turn: number): void => { c.save(); c.translate(x, y); c.rotate(turn); solid(c, down(c, -long * 0.3, long * 0.3, '#c8ea7a', '#5a963c'), () => { c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(long * 0.4, -long * 0.42, long, 0); c.quadraticCurveTo(long * 0.4, long * 0.42, 0, 0); }, 0.022); stroke(c, '#3c6a2c', 0.016, [long * 0.1, 0, long * 0.8, 0]); c.restore(); };
@@ -82,8 +83,9 @@ const captain = makeOwl({
 });
 
 /** Dressed for the opera. */
-const SATIN = '#4c4462', NIGHT = '#241c34';
+const SATIN = '#6a5c8c', NIGHT = '#33284c', PIPING = '#ffd35a', GALA = [0xffe9a0, 0xffc23d, 0xff6a7a, 0xffc23d] as const;
 const blacktie = makeOwl({
+  extra: [RAYS, RING, BEAM],
   ...OWL_LOOK, pale: '#ffffff', brass: '#cfc8dc', old: '#6e6488', dark: '#2e2640', copper: '#ffd35a', rust: '#b07c24', brow: '#ffffff', window: '#ffffff', pin: '#d8283c',
   belly: (c) => { oval(c, '#fff8ee', 0, 0, 0.235); for (const y of [-0.12, 0.0, 0.12]) bead(c, '#2e2640', 0.02, y, 0.027, 0.006); stroke(c, '#d8d0de', 0.014, [-0.06, -0.16, -0.06, 0.17]); stroke(c, '#d8d0de', 0.014, [0.1, -0.16, 0.1, 0.17]); },
   overHead: (c) => {
@@ -100,6 +102,7 @@ const blacktie = makeOwl({
     // Lapels, a red bow, a flower.
     c.save(); c.beginPath(); c.ellipse(0, -0.26, 0.4, 0.46, 0, 0, TAU); c.clip();
     facet(c, NIGHT, [-0.42, -0.75, -0.12, -0.75, -0.17, -0.2, 0.06, 0.24, -0.42, 0.24]); facet(c, SATIN, [-0.14, -0.7, -0.17, -0.2, -0.33, -0.36, -0.25, -0.43, -0.32, -0.52]); facet(c, NIGHT, [0.42, -0.6, 0.33, -0.55, 0.34, -0.15, 0.1, 0.24, 0.42, 0.24]);
+    stroke(c, PIPING, 0.026, [-0.14, -0.7, -0.32, -0.52, -0.25, -0.43, -0.33, -0.36, -0.17, -0.2, 0.06, 0.24]); stroke(c, PIPING, 0.026, [0.33, -0.55, 0.34, -0.15, 0.1, 0.24]);
     c.restore();
     oval(c, '#ff4a5a', -0.26, -0.27, 0.05); oval(c, '#ffb0b8', -0.25, -0.285, 0.018);
     cut(c, '#e8283c', [0.09, -0.52, -0.1, -0.62, -0.1, -0.42], 0.022); cut(c, '#ff5a6a', [0.09, -0.52, 0.28, -0.62, 0.28, -0.42], 0.022); bead(c, '#ff8a94', 0.09, -0.52, 0.045, 0.018);
@@ -107,12 +110,20 @@ const blacktie = makeOwl({
   overLimb: (c, limb, back, long) => { if (limb === 'arm') cut(c, back ? NIGHT : across(c, 0.18, NIGHT, SATIN), [-0.15, -0.1, 0.0, -0.17, 0.15, -0.1, 0.17, long - 0.02, -0.17, long - 0.02], 0.026); else if (limb === 'forearm') { cut(c, back ? NIGHT : across(c, 0.18, NIGHT, SATIN), [-0.16, -0.07, 0.16, -0.07, 0.15, 0.12, -0.15, 0.12], 0.024); stroke(c, back ? '#a8a0b8' : '#ffffff', 0.045, [-0.13, 0.15, 0.13, 0.15]); if (!back) oval(c, '#ffd35a', 0.08, 0.15, 0.026); } },
   gear: (c) => cog(c, { ...OWL_LOOK, dark: '#7a5418', pale: '#ffffff' }, 0.52, 12, '#ffe9a0', '#d89a2c'),
   pendulum: (c) => { rod(c, '#ffd35a'); ball(c, '#ffd35a', 0, 0.7, 0.21); ball(c, down(c, 0.5, 0.9, '#ff7a84', '#a8142c'), 0, 0.7, 0.14, 0.14, 0.012); oval(c, 'rgba(255,255,255,.8)', 0.05, 0.64, 0.035); },
-  show: { aura: 0xfff0d0, shine: 0.32, rim: '#ffffff', burst: { frame: 'art-mote', colours: [0xffffff], count: 8, speed: 5.5, emblem: 0xff7a84 } },
+  // Opening night: searchlights behind him, and golden fireworks.
+  show: {
+    aura: 0xffd97a, shine: 0.55, rim: '#ffffff', crisp: false, rimCycle: { colours: [0xffffff, 0xffe27a, 0xffb83d, 0xffe27a], speed: 0.03 }, ring: [0xffffff, 0xffd35a, 0xff5a6a],
+    fx: [rays(GALA, 4.4, 0.5, 0.006), ...[-0.62, 0.62].map((phase, i) => ({ frame: 'show-beam', x: phase * 0.9, y: 0.6, width: 1.7, height: 3.9, move: 'sway', colours: i ? [0xffe9a0] : [0xffb8c0], speed: 0.03, alpha: 0.85, phase }) as const), ...twinkles([0xffffff, 0xffe27a], [[0.38, -0.62, 1.2], [0.42, -1.0, 0.9], [-0.15, -0.1, 0.8]])],
+    fountain: { frame: 'star', x: 0.1, y: -0.7, every: 110, long: 34, speed: 7, wide: 9, life: 44, size: 0.75, colours: [0xffffff, 0xffd35a, 0xff5a6a, 0xffb83d] },
+    motes: { frame: 'star', colours: [0xffe9a0, 0xffc23d, 0xff8a94], every: 5, rise: 0.5, life: 46, size: 0.46 }, burst: { frame: 'star', colours: [0xffffff, 0xffd35a, 0xff5a6a], count: 9, speed: 6.5, emblem: 0xffd35a },
+  },
 });
 
 /** From the treasury of a king who was always on time. */
 const RUBY = ['#ffb0c0', '#f0284c', '#9c1038'] as const, GOLD = ['#fff6c0', '#ffc93d', '#c88418'] as const;
+const REGAL = [0xffd35a, 0xffffff, 0xff7a9c, 0xf0285c, 0xff9a3d] as const;
 const crownjewel = makeOwl({
+  extra: [RAYS, RING, { name: 'art-orbit', width: 0.6, height: 0.6, draw: (c) => { gem(c, 0, 0, 0.22, ...RUBY, 0.03); star(c, '#ffffff', -0.07, -0.08, 0.09, 4, 0.28); } }],
   ...OWL_LOOK, pale: '#fff4e4', brass: '#ffb49c', old: '#cc6478', dark: '#742848', copper: '#ffd35a', rust: '#c88418', brow: '#ffd35a', window: '#5a0c2c', pin: '#f0284c', face: '#fff8f4',
   belly: (c) => { gem(c, 0, 0.0, 0.18, ...RUBY, 0.01); star(c, '#ffffff', -0.06, -0.07, 0.07, 4, 0.28); },
   overHead: (c) => {
@@ -132,7 +143,14 @@ const crownjewel = makeOwl({
   gear: (c) => { cog(c, { ...OWL_LOOK, dark: '#a8641c', pale: '#ffffff' }, 0.52, 12, GOLD[0], '#e8a02c'); for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU + 0.26; oval(c, i % 2 ? '#6cd05a' : RUBY[1], Math.cos(a) * 0.36, Math.sin(a) * 0.36, 0.045); } },
   pendulum: (c) => { rod(c, GOLD[0]); ball(c, GOLD[1], 0, 0.48, 0.07, 0.07, 0.025); gem(c, 0, 0.7, 0.21, ...RUBY, 0.035); star(c, '#ffffff', -0.07, 0.62, 0.07, 4, 0.28); },
   mote: (c) => gem(c, 0, 0, 0.13, ...RUBY, 0.018),
-  show: { aura: 0xff8a9c, shine: 0.44, rim: '#fff0c0', motes: { frame: 'star', colours: [0xffffff, 0xffd97a, 0xff8a9c], every: 4, rise: 0.5, life: 48, size: 0.48 }, burst: { frame: 'art-mote', colours: [0xffffff], count: 10, speed: 6, emblem: 0xffd35a } },
+  show: {
+    aura: 0xff8a9c, shine: 0.62, rim: '#ffffff', crisp: false, rimCycle: { colours: REGAL, speed: 0.03 }, echo: [0xffd35a, 0xff5a7c, 0xffffff], ring: [0xffffff, 0xffd35a, 0xf0284c],
+    // The jewels keep between him and the lamps.
+    orbit: { frame: 'art-orbit', colours: [0xffffff], count: 4, rx: 0.92, ry: 0.24, y: 0.6, size: 0.42, speed: 0.045, spin: 0.2 },
+    fx: [rays(REGAL, 5, 0.75, 0.007), rays([0xffe9a0, 0xffd35a], 3.4, 0.7, -0.012, -0.1, 1), heart(0.08, -0.2, 1.5, [0xff5a7c, 0xffb0c0], 0.75), ...twinkles([0xffffff, 0xfff0b0], [[-0.38, -1.02, 1], [0.4, -1.05, 1.1], [0.08, -0.22, 1]])],
+    fountain: { frame: 'star', x: 0.03, y: -0.9, every: 140, long: 32, speed: 6.5, wide: 7, life: 46, size: 0.75, colours: [0xffffff, 0xffd35a, 0xff5a7c] },
+    motes: { frame: 'star', colours: [0xffffff, 0xffd97a, 0xff8a9c], every: 4, rise: 0.5, life: 48, size: 0.48 }, burst: { frame: 'art-mote', colours: [0xffffff], count: 10, speed: 6, emblem: 0xffd35a },
+  },
 });
 
 export const owlSkins = { cuckoo, nightowl, captain, blacktie, crownjewel } as const;

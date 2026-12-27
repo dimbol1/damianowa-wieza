@@ -1,6 +1,7 @@
 import { ball, cut, down, facet, oval, scaleOf, solid, stroke, type Ctx } from '../kit';
 import { GOLEM, makeGolem, type GolemLook } from '../golem';
 import { bead, crystal, drips, flag, star } from './bits';
+import { heart, rays, RAYS, RING, twinkles } from './light';
 
 const LEDGE = { width: 1.75, height: 1.5, x: 0.85, y: 1.1 } as const, TALL = { width: 1.5, height: 1.6, x: 0.72, y: 1.3 } as const;
 
@@ -71,7 +72,9 @@ const rocky = makeGolem({
 
 /** Not quite cold yet. */
 const lava = (c: Ctx, width: number, points: readonly number[]): void => { c.save(); c.shadowColor = '#ff5a1e'; c.shadowBlur = 0.14 * scaleOf(c); stroke(c, '#ff7a24', width, points); c.restore(); stroke(c, '#ffe27a', width * 0.45, points); };
+const EMBER = [0xff5a1f, 0xff9a2a, 0xffd23d, 0xff9a2a] as const;
 const hothead = makeGolem({
+  extra: [RAYS, RING],
   ...GOLEM, light: '#c9b0b4', stone: '#8d727c', mid: '#6a5260', dark: '#5f4856', deep: '#3a2838', belly: '#a2868e', brow: '#2a1420', rune: '#ffb03a', runeGlow: '#ff5a1e', runeCore: '#fff0a8', eye: '#fff6c8', heart: ['#ff5a1e', '#ff8a24', '#ffe98a'],
   tuft: (c, x, y, wide, tall) => { c.save(); c.shadowColor = '#ff5a1e'; c.shadowBlur = 0.14 * scaleOf(c); drips(c, x, y, wide, tall * 1.1, '#ffe27a', '#ff4a1e'); c.restore(); stroke(c, '#fff6c0', 0.03, [x - wide * 0.45, y - tall * 0.5, x + wide * 0.35, y - tall * 0.55]); },
   top: (c) => {
@@ -88,7 +91,10 @@ const hothead = makeGolem({
   overTorso: (c) => { lava(c, 0.036, [0.2, -0.36, 0.34, -0.4, 0.4, -0.52]); lava(c, 0.034, [-0.26, -0.3, -0.18, -0.16, -0.24, -0.04]); },
   overOrbit: (c) => { lava(c, 0.036, [-0.15, 0.06, -0.02, -0.02, 0.05, 0.1, 0.15, 0.04]); },
   show: {
-    aura: 0xff6a24, shine: 0.46, rim: '#ffcf9a', crown: { colours: [0xff7a24, 0xffb03d, 0xffe27a, 0xffb03d, 0xff7a24], count: 5, size: 0.72 },
+    aura: 0xff6a24, shine: 0.62, rim: '#ffffff', crisp: false, rimCycle: { colours: EMBER, speed: 0.045 }, crown: { colours: [0xff5a1f, 0xff8a24, 0xffc23d, 0xff8a24, 0xff5a1f], count: 5, size: 1.25 }, ring: [0xffe27a, 0xff8a2a, 0xff3d1f],
+    // The volcano is awake.
+    fountain: { frame: 'show-flame', x: 0.06, y: -1.15, every: 100, long: 36, speed: 9, wide: 5, life: 40, size: 0.75, colours: [0xfff0a8, 0xffb03d, 0xff5a1f] },
+    fx: [rays([0xff5a1f, 0xff9a2a], 4.6, 0.55, 0.005), heart(0.05, -0.2, 1.5, EMBER, 0.8, 0.13), heart(0.05, -1, 1, EMBER, 0.7, 0.17), { frame: 'show-flame', x: -0.42, y: -0.5, width: 0.7, height: 1.15, move: 'flare', colours: EMBER, speed: 0.33, alpha: 0.75 }, { frame: 'show-flame', x: 0.42, y: -0.45, width: 0.6, height: 0.95, move: 'flare', colours: EMBER, speed: 0.37, alpha: 0.7, phase: 2 }],
     motes: { frame: 'show-flame', colours: [0xffd97a, 0xff8a2a, 0xff5a1f], every: 4, rise: 2, life: 40, size: 0.36 }, burst: { frame: 'art-mote', colours: [0xffffff], count: 10, speed: 7, emblem: 0xff7a24 },
   },
 });
@@ -98,6 +104,7 @@ type Trio = readonly [string, string, string];
 const VIOLET: Trio = ['#f6dcff', '#b56af0', '#6a2cb0'], BLUSH: Trio = ['#ffe3f4', '#ff7ac8', '#a82c88'], VEIN = '#ffd35a';
 const tint = (v: number): Trio => (v ? BLUSH : VIOLET);
 const bunch = (c: Ctx, x: number, y: number, s: number): void => { for (const [dx, tall, wide, turn, v] of [[-0.6, 0.62, 0.2, -0.75, 1], [0.6, 0.6, 0.2, 0.7, 1], [-0.3, 0.92, 0.22, -0.32, 0], [0.34, 0.86, 0.22, 0.34, 0], [0, 1.1, 0.25, 0.02, 1]] as const) crystal(c, x + dx * s * 0.6, y, tall * s, wide * s, turn, ...tint(v), 0.022); };
+const PRISM = [0xff7ac8, 0xffd35a, 0xd080ff, 0xa050f0] as const;
 const geodeLook: GolemLook = {
   ...GOLEM, light: '#ffffff', stone: '#ddd2e8', mid: '#a99cba', dark: '#9e8fb2', deep: '#5c4a78', belly: '#efe6f6', brow: '#38205a', rune: VEIN, runeGlow: '#ffb03a', runeCore: '#fff6d0', eye: '#ffffff', heart: ['#ff7ac8', '#ff8ad4', '#ffe3f4'],
   tuft: (c, x, y, wide, tall) => bunch(c, x, y + tall * 0.6, wide * (wide > 0.22 ? 1.45 : 1.25)),
@@ -116,7 +123,17 @@ const geodeLook: GolemLook = {
   overOrbit: (c) => { oval(c, VEIN, 0, 0, 0.145, 0.13); oval(c, '#4a1c80', 0, 0, 0.115, 0.1); for (const a of [0.3, 1.6, 2.9, 4.1, 5.3]) crystal(c, Math.cos(a) * 0.1, Math.sin(a) * 0.09, 0.09, 0.028, a - Math.PI / 2, ...tint(+(a > 2)), 0.005); oval(c, '#ffffff', 0, 0, 0.025); },
   leaf: (c) => crystal(c, 0, 0.13, 0.27, 0.06, 0, ...BLUSH, 0.018),
   mote: (c) => crystal(c, 0, 0.13, 0.27, 0.07, 0, ...VIOLET, 0.018),
-  show: { aura: 0xd080ff, shine: 0.46, rim: '#ffe6ff', motes: { frame: 'star', colours: [0xffffff, 0xff9ae0, 0xffd97a, 0xd0a0ff], every: 4, rise: 0.6, life: 50, size: 0.46 }, burst: { frame: 'art-mote', colours: [0xffffff], count: 11, speed: 6.5, emblem: 0xff9ae0 } },
+  // A crown of crystals as tall as he is.
+  extra: [RAYS, RING, { name: 'art-halo', width: 2.6, height: 2.6, draw: (c) => {
+    for (let i = 0; i < 18; i++) { const a = (i / 18) * Math.PI * 2, r = 0.72, tall = [0.52, 0.3, 0.4][i % 3]!; crystal(c, Math.cos(a) * r, Math.sin(a) * r, tall, 0.075 + (i % 3 ? 0 : 0.025), a + Math.PI / 2, ...tint(i % 2), 0.022); }
+    c.strokeStyle = '#150a2c'; c.lineWidth = 0.11; c.beginPath(); c.arc(0, 0, 0.72, 0, Math.PI * 2); c.stroke(); c.strokeStyle = VEIN; c.lineWidth = 0.055; c.stroke();
+  } }],
+  show: {
+    aura: 0xd080ff, shine: 0.62, rim: '#ffffff', crisp: false, rimCycle: { colours: PRISM, speed: 0.028 }, echo: [0xff7ac8, 0xb56af0, 0xffd35a], ring: [0xffffff, 0xff9ae0, 0xa050f0],
+    fx: [rays(PRISM, 5.2, 0.8, 0.007), { frame: 'art-halo', x: 0, y: -0.2, width: 3.1, height: 3.1, move: 'turn', colours: [0xffffff], speed: -0.009, alpha: 1 }, heart(0.1, -0.2, 1.4, PRISM, 0.75), ...twinkles([0xffffff, 0xffd0f4], [[0.02, -1.35, 1.3], [-0.45, -0.75, 1], [0.35, -0.95, 0.9], [-0.95, -0.9, 0.9], [0.9, 0.2, 0.9]])],
+    fountain: { frame: 'star', x: 0, y: -1.2, every: 140, long: 30, speed: 6.5, wide: 6, life: 46, size: 0.7, colours: [0xffffff, 0xff9ae0, 0xffd97a, 0xd0a0ff] },
+    motes: { frame: 'star', colours: [0xffffff, 0xff9ae0, 0xffd97a, 0xd0a0ff], every: 4, rise: 0.6, life: 50, size: 0.46 }, burst: { frame: 'art-mote', colours: [0xffffff], count: 11, speed: 6.5, emblem: 0xff9ae0 },
+  },
 };
 const geode = makeGolem(geodeLook);
 

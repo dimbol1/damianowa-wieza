@@ -1,6 +1,7 @@
 import { across, ball, cut, down, facet, oval, scaleOf, solid, stroke, TAU, type Ctx, type Limb } from '../kit';
 import { DRAGON, makeDragon } from '../dragon';
 import { bead, star } from './bits';
+import { GALAXY, heart, rays, RAYS, RING, twinkles } from './light';
 
 const WRIST = [0.42, -0.72] as const, TIPS = [[-1.22, -0.86], [-1.2, -0.12], [-0.82, 0.5], [-0.2, 0.92]] as const;
 /** Both horns, the far one first. */
@@ -102,7 +103,9 @@ const bone = (c: Ctx, long: number, half: number, back: boolean): void => {
   const fill = back ? '#a08a78' : across(c, half * 1.6, OLD, '#ffffff'), k = half * 0.75;
   solid(c, fill, () => { c.beginPath(); for (const [x, y] of [[-k, 0], [k, 0], [-k, long], [k, long]] as const) { c.moveTo(x + half * 0.95, y); c.arc(x, y, half * 0.95, 0, TAU); } c.moveTo(-half * 0.62, 0); c.lineTo(half * 0.62, 0); c.lineTo(half * 0.62, long); c.lineTo(-half * 0.62, long); c.closePath(); }, 0.036);
 };
+const COAL = [0xff5a1f, 0xff9a2a, 0xffe27a, 0xff9a2a] as const;
 const fossil = makeDragon({
+  extra: [RAYS, RING],
   ...DRAGON, pale: '#ffffff', scale: '#f0dcb8', deep: '#c4a67c', night: '#5a4048', gold: '#fff0c8', amber: OLD, ivory: '#ffffff', bone: '#b89c78', red: '#e0b070', mouth: '#ff7a24', dark: '#fff0b0', eye: FIRE, eyeGlow: '#ff6a1e',
   mark: 'rgba(0,0,0,0)', markDeep: 'rgba(0,0,0,0)', markHead: 'rgba(0,0,0,0)', skin: ['#ffd88a', '#ff9a4a', '#c04a3c', '#5e1c40'], crease: 'rgba(94,28,64,.6)',
   limb: (c, limb, back, long) => {
@@ -133,11 +136,21 @@ const fossil = makeDragon({
     c.globalCompositeOperation = 'source-over';
   },
   link: (c) => { cut(c, BONE, [-0.05, -0.06, -0.27, -0.12, -0.08, 0.08], 0.028); solid(c, across(c, 0.2, OLD, '#ffffff'), () => { c.beginPath(); c.moveTo(-0.15, -0.2); c.quadraticCurveTo(0, -0.27, 0.15, -0.2); c.quadraticCurveTo(0.06, 0, 0.15, 0.2); c.quadraticCurveTo(0, 0.27, -0.15, 0.2); c.quadraticCurveTo(-0.06, 0, -0.15, -0.2); }, 0.034); },
-  show: { aura: 0xff7a2a, shine: 0.46, rim: '#fff0d0', breath: { x: 0.78, y: -0.7, colours: [0xffffff, 0xffb03d, 0xff5a1f], count: 11 } },
+  // Small skulls follow him, each in its own fire.
+  orbit: (c) => { c.scale(0.44, 0.44); c.translate(-0.12, 0.32); solid(c, across(c, 0.6, OLD, '#ffffff'), () => { c.beginPath(); c.moveTo(-0.3, -0.1); c.quadraticCurveTo(-0.34, -0.6, 0.06, -0.6); c.quadraticCurveTo(0.3, -0.58, 0.36, -0.38); c.quadraticCurveTo(0.66, -0.34, 0.62, -0.1); c.lineTo(0.2, -0.02); c.lineTo(-0.1, 0.06); c.closePath(); }, 0.07); oval(c, PIT, 0.1, -0.32, 0.13, 0.12); oval(c, FIRE, 0.12, -0.32, 0.07); oval(c, PIT, 0.52, -0.24, 0.045); },
+  show: {
+    aura: 0xff7a2a, shine: 0.64, rim: '#ffffff', crisp: false, rimCycle: { colours: COAL, speed: 0.045 }, foil: { colours: [0xffffff, 0xffc070, 0xffffff, 0xff9a70], speed: 0.035 }, ring: [0xfff0a8, 0xff8a2a, 0xff3d1f],
+    crown: { colours: [0xff5a1f, 0xff8a2a, 0xffc23d, 0xff8a2a, 0xff5a1f], count: 5, size: 1.3 }, breath: { x: 0.78, y: -0.7, colours: [0xffffff, 0xffb03d, 0xff5a1f], count: 14 },
+    orbit: { frame: 'art-orbit', colours: [0xffffff], count: 3, rx: 1.3, ry: 0.36, y: 0.8, size: 0.7, speed: 0.045, spin: 0.001 },
+    fx: [rays([0xff5a1f, 0xffa03a], 4.8, 0.55, 0.006), heart(0.05, -0.15, 1.6, COAL, 0.95, 0.12), heart(0.32, -0.66, 0.85, COAL, 0.95, 0.16), ...([[-0.3, -0.35, 1.1], [-0.36, -0.02, 0.95], [-0.12, 0.25, 0.75]] as const).map(([x, y, tall], i) => ({ frame: 'show-flame', x, y, width: tall * 0.62, height: tall, move: 'flare', colours: COAL, speed: 0.31 + i * 0.04, alpha: 0.7, phase: i * 1.9 }) as const)],
+    fountain: { frame: 'show-flame', x: 0, y: -0.2, every: 120, long: 30, speed: 7, wide: 6, life: 42, size: 0.7, colours: [0xfff0a8, 0xffb03d, 0xff5a1f] },
+  },
 });
 
 /** Made of the same night he flies through. */
+const NEBULA = [0xff7ac8, 0xffd97a, 0xd88aff, 0x9a5aff] as const;
 const starborn = makeDragon({
+  extra: [RING, GALAXY],
   ...DRAGON, pale: '#ffeaff', scale: '#c79af5', deep: '#7a4cc8', night: '#3a2080', gold: '#fff2b8', amber: '#ffb868', ivory: '#fff6d0', bone: '#d8a050', red: '#ff9ad8', mouth: '#ff9ad8', dark: '#3a1060', eye: '#fff6c0', eyeGlow: '#ffe27a',
   mark: 'rgba(90,40,160,.45)', markDeep: 'rgba(90,40,160,.5)', markHead: 'rgba(90,40,160,.4)', skin: ['#ffd0a0', '#ff5ab0', '#8a34c8', '#2c1468'], crease: 'rgba(255,200,240,.28)',
   horns: (c) => { for (const [dx, dy, back] of [[0.1, -0.03, true], [0, 0, false]] as const) { cut(c, back ? '#c08838' : down(c, -0.9, -0.3, '#ffffff', '#ffc84a'), [-0.02 + dx, -0.4 + dy, -0.24 + dx, -0.62 + dy, -0.42 + dx, -0.66 + dy, -0.6 + dx, -0.9 + dy, -0.46 + dx, -0.52 + dy, -0.14 + dx, -0.24 + dy], 0.034); if (!back) { facet(c, 'rgba(255,255,255,.75)', [-0.04, -0.4, -0.24, -0.6, -0.42, -0.64, -0.28, -0.52]); star(c, '#ffffff', -0.6, -0.86, 0.12, 4, 0.26); } } },
@@ -155,7 +168,10 @@ const starborn = makeDragon({
   // Small planets, as many as fit between his wings.
   orbit: (c) => { const ring = (a: number, b: number): void => { for (const [col, w] of [['#150a2c', 0.095], ['#ffe27a', 0.045]] as const) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.ellipse(0, 0, 0.28, 0.085, -0.35, a, b); c.stroke(); } }; ring(Math.PI, TAU); ball(c, down(c, -0.16, 0.16, '#ffc2e4', '#c03aa0'), 0, 0, 0.155, 0.155, 0.03); oval(c, 'rgba(255,255,255,.6)', 0.05, -0.06, 0.045); ring(0, Math.PI); },
   show: {
-    aura: 0xd88aff, shine: 0.55, rim: '#fff0ff', breath: { x: 0.78, y: -0.7, colours: [0xffffff, 0xff9ad8, 0xb86aff], count: 12 },
+    aura: 0xd88aff, shine: 0.6, rim: '#ffffff', crisp: false, rimCycle: { colours: NEBULA, speed: 0.028 }, foil: { colours: [0xffffff, 0xffc0e8, 0xffe9b0, 0xd0b0ff], speed: 0.025 }, echo: [0xff7ac8, 0xb86aff, 0xffd97a], ring: [0xffffff, 0xff9ad8, 0x9a5aff],
+    // He carries a galaxy of his own.
+    fx: [{ frame: 'show-galaxy', x: 0, y: -0.15, width: 5.2, height: 5.2, move: 'turn', colours: NEBULA, speed: -0.012, alpha: 0.95 }, { frame: 'show-galaxy', x: 0, y: -0.15, width: 3.6, height: 3.6, move: 'turn', colours: [0xffffff, 0xffd97a, 0xff9ad8], speed: -0.02, alpha: 0.6, phase: 2 }, heart(0.12, -0.15, 1.3, NEBULA, 0.6), ...twinkles([0xffffff, 0xfff0b0], [[-0.52, -1.25, 1.3], [0.35, -0.6, 0.9], [-0.95, -1.0, 1.1], [-0.2, 0.05, 0.9], [-1.25, -0.6, 1]])],
+    fountain: { frame: 'star', x: -0.2, y: -0.5, every: 130, long: 34, speed: 7.5, wide: 9, life: 46, size: 0.85, colours: [0xffffff, 0xffe27a, 0xff9ad8, 0xb86aff] }, breath: { x: 0.78, y: -0.7, colours: [0xffffff, 0xff9ad8, 0xb86aff], count: 12 },
     orbit: { frame: 'art-orbit', colours: [0xffffff], count: 3, rx: 1.35, ry: 0.36, y: 0.75, size: 0.62, speed: 0.035, spin: 0.15 },
     motes: { frame: 'show-flame', colours: [0xffffff, 0xff9ad8, 0xffe27a, 0xb86aff], every: 3, rise: 0.8, life: 46, size: 0.3 }, burst: { frame: 'star', colours: [0xffffff, 0xff9ad8, 0xffe27a, 0xb86aff], count: 11, speed: 6.5, emblem: 0xffe27a },
   },
