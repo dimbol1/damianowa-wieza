@@ -122,6 +122,8 @@ export const pl = {
     jumps: 'Skocz w jednej grze: $', sumFloors: 'Przejdź łącznie $ pięter', sumPoints: 'Zbierz łącznie $ pkt', sumJumps: 'Skocz łącznie $ razy', sumRuns: 'Zagraj $ gier',
   },
   achievementText: { zone: 'Strefa: $', combo: 'Combo $', floor: '$. piętro' },
+  /** An ability and whose it is. */
+  forHero: '$ (#)',
   tabs: { hero: 'Postacie', perk: 'Umiejętności', skin: 'Skórki', trail: 'Ślady' },
   boostOn: 'Umiejętności: wł.',
   boostOff: 'Umiejętności: wył.',
@@ -135,7 +137,12 @@ export const pl = {
   needPoints: 'Suma punktów: $',
   needZone: 'Strefa: $',
   needCombo: 'Combo: $',
-  takeOff: 'Zdejmij',
+  choose: 'Wybierz',
+  chosen: 'Wybrana',
+  basicHero: 'Bez własnych mocy. Tylko ona nosi skórki.',
+  perkFor: 'Kupujesz dla',
+  perkEach: 'Każda postać ma własne umiejętności.',
+  perkCheaper: 'Tu są o 20% tańsze.',
   heroHint: 'Umiejętności postaci łączą się z kupionymi. W wyzwaniach postać to sam wygląd.',
   perkText: {
     combo: ['Pasek combo dłuższy o 0,4 s', 'Pasek combo dłuższy o 0,8 s', 'Pasek combo dłuższy o 1,2 s'],
@@ -148,7 +155,7 @@ export const pl = {
   powers: {
     paper: [[NAMES.powerNames.paper[0]!, 'przytrzymaj skok, aby opadać powoli'], [NAMES.powerNames.paper[1]!, 'w locie zawraca dużo szybciej'], [NAMES.powerNames.paper[2]!, 'skok działa jeszcze chwilę za krawędzią']],
     golem: [[NAMES.powerNames.golem[0]!, 'nic się pod nim nie kruszy, a lód nie ślizga'], [NAMES.powerNames.golem[1]!, 'odbicie od ściany nie zabiera prędkości'], [NAMES.powerNames.golem[2]!, 'jedno potknięcie nie kończy combo']],
-    owl: [[NAMES.powerNames.owl[0]!, 'w locie pasek combo ubywa 2 razy wolniej'], [NAMES.powerNames.owl[1]!, 'cofa upadek, nakręca się co 150 pięter'], [NAMES.powerNames.owl[2]!, 'z miejsca skacze o 2 piętra']],
+    owl: [[NAMES.powerNames.owl[0]!, 'w locie pasek combo ubywa 2 razy wolniej'], [NAMES.powerNames.owl[1]!, 'z co 12. skokiem w combo bije zegar i wyrzuca ją dużo wyżej'], [NAMES.powerNames.owl[2]!, 'z miejsca skacze o 2 piętra']],
     dragon: [[NAMES.powerNames.dragon[0]!, 'drugi skok w locie, od combo 50 także trzeci'], [NAMES.powerNames.dragon[1]!, 'każde machnięcie odnawia pasek combo'], [NAMES.powerNames.dragon[2]!, 'w powietrzu rozpędza się prawie 2 razy szybciej']],
   },
   clean: 'bez umiejętności',

@@ -4,7 +4,7 @@ import { isPainted, WING, type ShowFrame, type ShowLook } from '../art/shows';
 /** One picture of light. Tower units, y up. `held`: it moves with the climber between two steps. */
 export interface Glow { frame: ShowFrame; x: number; y: number; width: number; height: number; turn: number; alpha: number; colour: number; flip: boolean; held: boolean; front: boolean; on: boolean }
 /** Where the climber is and what he does. `ground`: 1 with firm feet, 0 in the air. `energy`: 0 to 1, how long the combo is. */
-export interface Body { x: number; y: number; vx: number; vy: number; facing: number; angle: number; ground: number; energy: number; /** Characters: falling slowly on open wings, and whether the clock runs. */ gliding?: boolean; wound?: boolean }
+export interface Body { x: number; y: number; vx: number; vy: number; facing: number; angle: number; ground: number; energy: number; /** Characters: falling slowly on open wings, and how near the strike of the clock is, 0 to 1. */ gliding?: boolean; strike?: number }
 
 const TAU = Math.PI * 2;
 export const MOTES = 26;
@@ -31,8 +31,11 @@ export class ShowModel {
   private readonly jets: Glow[] = [];
   private readonly things: Glow[] = [];
   private readonly turns: Float64Array;
-  /** 1 while the clock runs, 0 when it stands. */
-  private runs = 1;
+  /** Where the counting hand is, 0 to 1 of the way round, and what is left of the light of the last strike. */
+  private hand = 0;
+  /** The same, softly: for the light and the wheels. */
+  private near = 0;
+  private struck = 0;
   private readonly motes: Glow[] = [];
   private readonly emblems: Glow[] = [];
   /** x, y, old x, old y of the knots of the tail. */
@@ -94,6 +97,8 @@ export class ShowModel {
     const { x, y } = this.at;
     for (let i = 0; i < count; i++) this.mote(x, y, b.vx * 0.5 + b.facing * (3 + i * 0.9), (this.random() - 0.4) * (1 + i * 0.35), 20 + i, 0.4 + i * 0.05, breath.colours[Math.floor((i / count) * breath.colours.length)]!, 'show-flame');
   }
+  /** The clock strikes: the hand is at the top, the face grows and fades back softly. */
+  strike(): void { this.hand = 1; this.struck = 1; }
   landed(b: Body): void {
     this.throwOut(b, 1);
     if (!this.emblems.length) return;
@@ -146,21 +151,38 @@ export class ShowModel {
     g.x = x; g.y = y; g.width = size; g.height = tall; g.alpha = Math.min(1, alpha); g.colour = colour;
   }
 
-  /** Wheels, hands of a clock, a key and a pendulum. They stand still when the clock is not wound. */
+  /** Wheels, a key, a pendulum, and a face whose long hand counts: at the top it strikes. The nearer it is, the quicker the wheels. */
   private stepThings(b: Body, t: number): void {
     const { things } = this.look;
     if (!things) return;
-    this.runs += ((b.wound === false ? 0 : 1) - this.runs) * 0.06;
+    const near = b.strike ?? 0;
+    // Forward to the next hour, also over the top after the strike. Only when the combo is lost it falls back.
+    if (near < 0.5 && this.hand > 0.97) this.hand -= 1;
+    this.near += (near - this.near) * 0.07;
+    this.hand += (near - this.hand) * 0.16;
+    this.struck *= 0.955;
+    const swell = 1 + (this.calm ? 0 : 0.45 * this.struck), light = 0.5 + 0.5 * Math.max(this.near, this.struck);
     for (let i = 0; i < things.length; i++) {
       const x = things[i]!, g = this.things[i]!;
-      if (!this.calm) this.turns[i]! += x.speed * this.runs * (1 + b.energy * 1.5);
+      if (x.move === 'hour') {
+        // `turns` keeps how bright the lamp is.
+        const a = (x.x / 12) * TAU, far = x.y * swell, lit = (this.turns[i]! += ((near * 12 > x.x - 0.5 ? 1 : 0) - this.turns[i]!) * 0.12);
+        this.place(b, 0, -0.05);
+        this.set(g, this.at.x + Math.sin(a) * far, this.at.y + Math.cos(a) * far, x.width * (0.6 + 0.4 * lit) * swell, lit, 0xffffff);
+        continue;
+      }
+      if (!this.calm) this.turns[i]! += x.speed * (1 + b.energy * 1.5 + this.near * 1.5);
       const turn = this.turns[i]!;
       this.place(b, x.x, x.y);
-      this.set(g, this.at.x, this.at.y, x.width, x.alpha < 1 ? x.alpha * (0.45 + 0.55 * this.runs) : 1, 0xffffff, x.height);
+      const face = x.move === 'face' || x.move === 'count' ? swell : 1;
+      this.set(g, this.at.x, this.at.y, x.width * face, face === 1 && x.alpha === 1 ? 1 : x.alpha * light, 0xffffff, x.height * face);
       g.flip = b.facing < 0;
-      if (x.move === 'spin') g.turn = turn * b.facing;
+      // Upright and never mirrored, whatever he does: the hour must be readable in the middle of a jump.
+      if (x.move === 'face') { g.turn = 0; g.flip = false; }
+      else if (x.move === 'count') { g.turn = this.hand * TAU; g.flip = false; }
+      else if (x.move === 'spin') g.turn = turn * b.facing;
       else if (x.move === 'key') { g.turn = b.angle; g.height = x.height * (0.25 + 0.75 * Math.abs(Math.cos(turn))); }
-      else g.turn = b.angle * 0.4 + 0.5 * Math.sin(turn) * this.runs + Math.max(-0.5, Math.min(0.5, b.vx * 0.05)) * (t ? 1 : 0);
+      else g.turn = b.angle * 0.4 + 0.5 * Math.sin(turn) + Math.max(-0.5, Math.min(0.5, b.vx * 0.05)) * (t ? 1 : 0);
     }
   }
 

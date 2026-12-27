@@ -334,3 +334,11 @@
 - **Obrazy na szerokość, nie połówki:** pocięta platforma nie jest symetryczna, a kryształy rosną ku środkowi. Szerokości od 1500 są policzone (`DEEP_WIDTHS`), nieznana dostaje zwykłą płytę, pilnuje tego test.
 - **Klatki liczone w odświeżeniach:** czasy z przeglądarki są za nierówne. Od v0.8.2 także ruch gry liczy się w odświeżeniach, a częstotliwość przyciąga się do 60, 80, 90, 120 lub 144 Hz. Gdy telefon sam zejdzie do 80 Hz, rysuje się wszystko, bo co drugie dałoby 40.
 - **Pamięć:** wielka nazwa strefy tylko jedna naraz, nieba tylko dla obecnej, następnej i startowej strefy. Programy cieniowania zostają w karcie, więc ponowne zrobienie nieba nic nie kosztuje.
+
+## v0.9.0: bicie zegara, umiejętności osobno (zasady 14)
+- **Bot nauczony skrzydeł:** dotąd Smok był mierzony bez drugiego skoku i wychodził słabszy od Golema, więc warunek „Sowa między Golemem a Smokiem” nie miał sensu. Stary punkt wyjścia (Sowa 230, Smok 47) dotyczył przeciętnego bota z kompletem umiejętności.
+- **Siła wybicia 41,2 = `SPRING.most`:** już pierwsza próba dała miejsce między Golemem a Smokiem, więc bez zmiany kamery. Przy najdłuższym combo i pełnym biegu zwykły skok jest prawie tak samo wysoki, bicie pomaga najbardziej z krótkiego rozbiegu.
+- **Światła na obręczy, nie sama wskazówka:** wskazówkę zasłania ciało. Tarcza stoi prosto także w salcie. Światła działają też przy ograniczonym ruchu.
+- **Prezenty (`gifts`) zamiast poprawki w `gathered`:** kopia zapisu bierze wyższe z obu stron, a suma dopisana do Sparks mogłaby policzyć się dwa razy.
+- **Kropka przy sklepie i „Następny zakup” patrzą na wybraną postać.** Umiejętności pozostałych pojawiają się dopiero, gdy nie ma nic innego, bo przy pięciu postaciach zawsze byłoby coś taniego.
+- Podstawowa postać nazywa się Midnight, jak jej pierwsza skórka. W sklepie widać ją w założonej skórce, a „Wybierz” zakłada Midnight. Pamiętanie skórki osobno dla każdej postaci jest w 8D.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { checksum } from '../src/core/checksum';
-import { CRUMBLE, ICE, MOVE, STEP_HZ, TOWER } from '../src/core/config';
+import { CRUMBLE, ICE, MOVE, SPRING, STEP_HZ, TOWER } from '../src/core/config';
 import { Kind } from '../src/core/elements';
 import { AIR } from '../src/core/movement';
 import { comboTicks, isPerks, packPerks, perkLevel, PERKS, PERKS_MOST } from '../src/core/perks';
@@ -70,22 +70,47 @@ describe('characters', () => {
     expect([p.comboFloors, p.bonus, p.power]).toEqual([0, 144, 0]);
   });
 
-  it('owl: the bar runs slower in the air, a standing jump takes two floors, a fall is turned back every 150 floors', () => {
+  it('owl: the bar runs slower in the air, a standing jump takes two floors', () => {
     const bar = (hero: HeroId | null) => { const s = fly(hero, 0, 15), p = s.players[0]!; Object.assign(p, { comboFloors: 9, comboJumps: 3, comboTicks: 90 }); run(s, 0, 20); return p.comboTicks; };
     expect([bar('owl'), bar(null)]).toEqual([80, 70]);
     const up = (hero: HeroId | null) => { const s = start(hero), p = s.players[0]!; run(s, JUMP); let top = 0; while (p.floor === AIR) { run(s, 0); top = Math.max(top, p.y); } return Math.floor(top / TOWER.floorGap); };
     expect([up('owl'), up(null)]).toEqual([2, 1]);
-    const s = start('owl', 60), p = s.players[0]!, fall = () => { Object.assign(p, { floor: AIR, cameraY: 113, y: 111.7, vy: -5, comboFloors: 30, comboJumps: 8, comboTicks: 5 }); run(s, 0); };
-    fall();
-    expect([p.alive, p.floor >= 0, p.comboFloors, p.comboTicks, p.vx, p.vy]).toEqual([1, true, 30, comboTicks(0), 0, 0]);
-    expect(p.y - p.cameraY).toBeGreaterThan(OWL.above - 0.2);
-    expect(p.power).toBe(p.topFloor + OWL.every);
-    p.topFloor = p.power; // so many floors later the clock is wound again
-    fall();
-    expect(p.alive).toBe(1);
-    p.topFloor = 60;
-    fall();
-    expect(p.alive).toBe(0);
+  });
+  it('owl: the clock strikes with every 12th jump of a combo, and a lost combo sets it back', () => {
+    const take = (hero: HeroId | null, jumps: number, vx = 0, perks = 0) => {
+      const s = createSim(5, [0], 0, withHero(perks, hero)), p = s.players[0]!;
+      Object.assign(p, { vx, comboJumps: jumps, comboFloors: jumps * 2, comboTicks: jumps ? 100 : 0 });
+      run(s, JUMP);
+      return { s, p, speed: p.vy + MOVE.gravity / STEP_HZ };
+    };
+    for (let jumps = 0; jumps < 40; jumps++) {
+      const { p, speed } = take('owl', jumps), now = jumps % OWL.every === OWL.every - 1;
+      expect([p.power, speed > OWL.strike - 0.01], String(jumps)).toEqual([now ? 1 : 0, now]);
+      expect(take('dragon', jumps).p.power + take(null, jumps).p.power).toBe(0);
+    }
+    // Never faster than the picture has room for, also from a full run with all abilities.
+    expect(take('owl', 11, 12, PERKS_MOST).speed).toBeLessThanOrEqual(SPRING.most + 1e-9);
+    // One flight: the landing ends it, and the next jump is a usual one.
+    const { s, p } = take('owl', 11);
+    let top = 0;
+    while (p.floor === AIR) { run(s, 0); top = Math.max(top, p.y); }
+    expect(Math.floor(top / TOWER.floorGap)).toBe(9);
+    expect([p.power, p.comboJumps]).toEqual([0, 12]);
+    run(s, JUMP);
+    expect(p.power).toBe(0);
+    // A stumble ends the combo, and the hand goes back to the top.
+    const lost = start('owl', 30), q = lost.players[0]!;
+    Object.assign(q, { floor: AIR, y: q.lastFloor * TOWER.floorGap + 0.02, vy: -1, comboFloors: 25, comboJumps: 11, comboTicks: 100 });
+    run(lost, 0);
+    expect(q.comboJumps).toBe(0);
+    run(lost, JUMP);
+    expect([q.power, q.vy < 20]).toEqual([0, true]);
+  });
+  it('owl: a fall is a fall, only the rope and CTRL+Z help', () => {
+    const fall = (perks: number, more: object = {}) => { const s = createSim(5, [0], 60, withHero(perks, 'owl')), p = s.players[0]!; Object.assign(p, { floor: AIR, cameraY: 113, y: 111.7, vy: -5, comboFloors: 30, comboJumps: 8, comboTicks: 50, ...more }); run(s, 0); return [p.alive, p.rescues, p.undo]; };
+    expect(fall(0)).toEqual([0, 0, 0]);
+    expect(fall(packPerks({ rescue: 1 }))).toEqual([1, 1, 0]);
+    expect(fall(0, { undo: 1 })).toEqual([1, 0, 0]);
   });
 
   it('dragon: beats the wings once in a flight, twice from combo 50, and every beat fills the bar', () => {

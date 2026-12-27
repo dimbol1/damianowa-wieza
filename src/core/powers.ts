@@ -12,7 +12,7 @@ export const heroOf = (perks: number): HeroId | null => (perks < HERO ? null : H
 export const withHero = (perks: number, hero: HeroId | null): number => perks + HERO * (hero ? HEROES.indexOf(hero) + 1 : 0);
 export const is = (p: { perks: number }, hero: HeroId): boolean => p.perks >= HERO && heroOf(p.perks) === hero;
 
-/** What the numbers of `PlayerState.power` mean: golem 1 after a stumble in this combo, owl the floor from which the clock is wound again, dragon beats of the wings in this flight. */
+/** What the numbers of `PlayerState.power` mean: golem 1 after a stumble in this combo, owl 1 while the strike of the clock carries him, dragon beats of the wings in this flight. */
 export const PAPER = {
   /** Falling with a held jump, j./s. */
   glide: 7,
@@ -27,10 +27,10 @@ export const GOLEM = { wallKeep: 1 } as const;
 export const OWL = {
   /** Slowest take-off, j./s: from a standstill 2 floors. */
   jump: 19.2,
-  /** Floors until the clock can turn back the next fall. */
-  every: 150,
-  /** The platform he comes back to lies at least so high above the lower edge of the view. */
-  above: 4,
+  /** The clock strikes with every so many jumps of a combo, as often as its face has hours. */
+  every: 12,
+  /** Take-off speed of that jump, j./s, however fast he runs. Never above `SPRING.most`. */
+  strike: 41.2,
 } as const;
 
 export const DRAGON = {

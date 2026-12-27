@@ -63,18 +63,8 @@ function landsSoon(p: PlayerState, seed: number, tick: number): boolean {
   return false;
 }
 
-/** The owl turns back time: standing on a platform in the view again, with the combo as it was. */
-function turnBack(p: PlayerState, seed: number, tick: number): void {
-  const above = Math.floor((p.cameraY + OWL.above) / TOWER.floorGap) + 1, f = platformAt(seed, above).kind === Kind.Gap ? above + 1 : above, plat = platformAt(seed, f);
-  p.x = (plat.left + plat.right) / 2 + offsetAt(plat, tick + 1) + shiftNow(p, seed, f, plat);
-  p.y = floorY(f);
-  p.floor = p.lastFloor = f;
-  p.topFloor = Math.max(p.topFloor, f);
-  p.vx = p.vy = p.kicked = p.buffer = p.coyote = p.wallTicks = p.scrollV = p.crackTicks = 0;
-  p.crackFloor = AIR;
-  if (p.comboTicks > 0) p.comboTicks = comboTicks(p.perks);
-  p.power = p.topFloor + OWL.every;
-}
+/** Will the next jump off a platform be the one with which the clock strikes? A combo that ends sets the hand back to 0. */
+export const strikesNext = (p: PlayerState): boolean => is(p, 'owl') && p.comboJumps % OWL.every === OWL.every - 1;
 
 /** Distance the platform under the feet moves in this step. */
 function carried(p: PlayerState, seed: number, tick: number): number {
@@ -139,7 +129,7 @@ function moveUpDown(p: PlayerState, seed: number, tick: number): void {
     p.floor = f;
     p.coyote = 0;
     p.kicked = 0;
-    if (is(p, 'dragon')) p.power = 0;
+    if (is(p, 'dragon') || is(p, 'owl')) p.power = 0;
     // Landing again on a platform that is already breaking does not make it new.
     if (f !== p.crackFloor && platformAt(seed, f).kind === Kind.Crumble && !is(p, 'golem')) { p.crackFloor = f; p.crackTicks = 0; }
     hazardStarts(p, seed, p.topFloor, f);
@@ -208,6 +198,7 @@ export function stepPlayer(p: PlayerState, buttons: number, seed: number, tick: 
     if (charged && --p.boostLeft <= 0) endBoost(p);
     if (p.perks > 0) p.vy = Math.min(SPRING.most, p.vy + PERK.jump[perkLevel(p.perks, 'jump')]!);
     if (is(p, 'owl')) p.vy = Math.max(OWL.jump, p.vy);
+    if (strikesNext(p)) { p.vy = Math.max(OWL.strike, p.vy); p.power = 1; }
     // The last floor stood on: also right for a late jump after leaving an edge.
     if (platformAt(seed, p.lastFloor).kind === Kind.Spring) p.vy = Math.min(SPRING.most, p.vy + SPRING.add);
     // Somebody standing on a moving platform keeps moving with it in the air. A runner feels nothing.
@@ -241,7 +232,6 @@ export function stepPlayer(p: PlayerState, buttons: number, seed: number, tick: 
   takeBoost(p, seed, tick + 1);
   moveCamera(p, tick);
   if (p.y + BODY.height >= p.cameraY) return;
-  if (is(p, 'owl') && p.topFloor >= p.power) { turnBack(p, seed, tick); return; }
   if (p.undo > 0 || p.rescues < PERK.rescue[perkLevel(p.perks, 'rescue')]!) {
     // The rope throws the player up from the lower edge, and the camera takes a breath.
     if (p.undo > 0) p.undo = 0; else p.rescues++;

@@ -68,12 +68,21 @@ describe('light around a skin', () => {
     }
     expect(artOf('fox')).toBeNull();
   });
-  it('the wheels of the owl stop when the clock is not wound: not only the colour says so', () => {
-    const m = new ShowModel(SHOWS.owl!, false), b = body(), wheel = () => m.glows.find((g) => g.frame === 'art-gear')!.turn;
-    m.reset(b);
-    const turned = (wound: boolean) => { b.wound = wound; for (let i = 0; i < 200; i++) m.step(b); const from = wheel(); m.step(b); return Math.abs(wheel() - from); };
-    expect(turned(true)).toBeGreaterThan(0.03);
-    expect(turned(false)).toBeLessThan(0.001);
+  it('the long hand of the owl shows how near the strike is, upright and also in a calm game: not only the colour says so', () => {
+    for (const calm of [false, true]) {
+      const m = new ShowModel(SHOWS.owl!, calm), b = body(), hands = () => m.glows.filter((g) => g.frame === 'art-hand');
+      m.reset(b);
+      const at = (strike: number, angle = 0) => { Object.assign(b, { strike, angle }); for (let i = 0; i < 120; i++) m.step(b); return hands().map((g) => Math.round((g.turn / Math.PI) * 6)); };
+      expect([at(0), at(3 / 12), at(11 / 12), at(11 / 12, 2)]).toEqual([[0, 0], [0, 3], [0, 11], [0, 11]]);
+      expect(m.glows.filter((g) => g.frame === 'art-hour' && g.on && g.alpha > 0.9).length).toBe(11);
+      const dial = m.glows.find((g) => g.frame === 'art-dial')!, usual = dial.width;
+      b.strike = 1;
+      m.strike();
+      // Softly there and softly gone: from one step to the next nothing jumps, so nothing flashes.
+      let last = dial.alpha, most = 0;
+      for (let i = 0; i < 150; i++) { m.step(b); most = Math.max(most, dial.width); if (i > 100) b.strike = 0; if (i) expect(Math.abs(dial.alpha - last)).toBeLessThan(0.05); last = dial.alpha; }
+      expect([most > usual * 1.3, Math.abs(dial.width - usual) < 0.01]).toEqual([!calm, true]);
+    }
   });
   it('a calm game has no small lights flying around, and nothing trembles', () => {
     for (const s of paid) {

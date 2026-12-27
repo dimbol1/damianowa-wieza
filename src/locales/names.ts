@@ -12,7 +12,7 @@ export const NAMES = {
   powerNames: {
     paper: ['Glide', 'Hairpin', 'Air Step'],
     golem: ['Heavyweight', 'Full Send', 'Stubborn'],
-    owl: ['Slow Clock', 'Rewind', 'Wind-Up'],
+    owl: ['Slow Clock', 'Strike Twelve', 'Wind-Up'],
     dragon: ['Wings', 'Afterburn', 'Thrust'],
   },
   skins: { night: 'Midnight', fox: 'Neon Fox', bones: 'Bonez', cat: 'Alley Cat', astro: 'Astro', gold: 'Goldrush' },

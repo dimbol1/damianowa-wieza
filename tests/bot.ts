@@ -1,5 +1,6 @@
 import { TOWER } from '../src/core/config';
-import { stepPlayer, AIR } from '../src/core/movement';
+import { canBeat, stepPlayer, AIR } from '../src/core/movement';
+import { is } from '../src/core/powers';
 import { Button } from '../src/core/input';
 import { Rng } from '../src/core/rng';
 import { createSim, stepSim, type PlayerState, type SimState } from '../src/core/simulation';
@@ -10,7 +11,7 @@ import { platformAt } from '../src/core/tower';
 const { Left, Right, Jump } = Button;
 
 /** A plan for one jump: run this way for some steps, jump, then steer to a floor. */
-interface Plan { run: number; wait: number; target: number }
+interface Plan { run: number; wait: number; target: number; /** Dragon: beats the wings once he rises slower than this. */ beat?: number }
 export interface Skill {
   /** Steps of random error in the moment of the jump. */
   jitter: number;
@@ -37,19 +38,24 @@ function steer(p: PlayerState, seed: number, target: number, tick: number): numb
   return off > 0 ? Left : Right;
 }
 
+/** When the dragon beats his wings: not at all, on the way up, at the top, on the way down. Without them he is measured as somebody else. */
+const BEATS = [-Infinity, 8, 0, -8], WING_REACH = 3;
+const flap = (p: PlayerState, beat: number): number => (p.vy < beat && (p.buttons & Jump) === 0 && canBeat(p) ? Jump : 0);
+
 const WAITS = [0, 2, 5, 9, 14, 20, 28, 38];
 
 /** Tries plans in a private copy of the player, using the real rules. */
-function choose(p: PlayerState, seed: number, tick: number, reach: number): Plan {
+function choose(p: PlayerState, seed: number, tick: number, usual: number): Plan {
+  const wings = is(p, 'dragon'), reach = wings ? usual + WING_REACH : usual;
   let best: Plan = { run: p.x > TOWER.width / 2 ? Left : Right, wait: 0, target: p.floor + 1 }, bestValue = -1e9;
   for (const run of [Left, Right])
     for (const wait of WAITS)
-      for (let up = 1; up <= reach; up++) {
+      for (let up = 1; up <= reach; up++) for (const beat of wings ? BEATS : [-Infinity]) {
         const c = clone(p), target = p.floor + up;
         c.buttons = 0;
         let t = 0, left = 0;
         for (; t < wait + 110 && c.alive; t++) {
-          const b = t < wait ? run : t === wait ? run | Jump : steer(c, seed, target, tick + t);
+          const b = t < wait ? run : t === wait ? run | Jump : steer(c, seed, target, tick + t) | flap(c, beat);
           stepPlayer(c, b, seed, tick + t);
           if (t < wait && c.floor === AIR) { left = 1; break; }
           if (t > wait && c.floor !== AIR) break;
@@ -60,7 +66,7 @@ function choose(p: PlayerState, seed: number, tick: number, reach: number): Plan
         const plat = edges(c, seed, c.floor, tick + t);
         const edge = Math.min(c.x - plat.left, plat.right - c.x);
         const value = (gain >= 2 ? 3 + gain : gain) / (t + 25) * 60 + Math.abs(c.vx) * 0.12 + Math.min(edge, 0.8);
-        if (gain > 0 && value > bestValue) { bestValue = value; best = { run, wait, target: c.floor }; }
+        if (gain > 0 && value > bestValue) { bestValue = value; best = { run, wait, target: c.floor, beat }; }
       }
   return best;
 }
@@ -84,7 +90,7 @@ export function play(seed: number, skill: Skill, maxTicks: number, onInput?: (bu
       age++;
       if (p.floor === AIR) jumped = true;
     } else if (plan) {
-      lagged.push(steer(p, sim.seed, plan.target, sim.tick));
+      lagged.push(steer(p, sim.seed, plan.target, sim.tick) | flap(p, plan.beat ?? -Infinity));
       buttons = lagged.shift() ?? 0;
     }
     stepSim(sim, [{ tick: sim.tick, playerId: 0, buttons }]);

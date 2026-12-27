@@ -153,6 +153,7 @@ describe('shop', () => {
     expect(sparks(save)).toBe(before - terms.price);
     expect([save.skin, hasAbilities(save), heroOf(packedPerks(save))]).toEqual(['owl', true, 'owl']);
     save.perks.jump = 2;
+    save.heroPerks.owl = { jump: 2 };
     expect(packedPerks(save)).toBe(withHero(packPerks({ jump: 2 }), 'owl'));
     // Challenges are for everybody alike, whoever climbs.
     expect([dailyPlan(0).perks, duelPlan({ seed: 1, target: 1 }).perks]).toEqual([0, 0]);
@@ -232,8 +233,8 @@ describe('save', () => {
   it('a save of v0.6.1 keeps records, sparks, missions and purchases; only runs with the old rules go', async () => {
     const old = JSON.parse(SAVE_V061), store = memory({ 'damianowa-wieza': SAVE_V061, 'damianowa-wieza-ranking': RUNS_V061 }), save = loadSave(store, 'pl');
     expect([old.daily.replay.rules, old.duel.replay.rules, JSON.parse(RUNS_V061).length]).toEqual([8, 8, 3]);
-    // Everything but the two ghosts is exactly as it was.
-    const kept = { ...old, daily: { ...old.daily, replay: null }, duel: { ...old.duel, replay: null } };
+    // Everything but the two ghosts is exactly as it was, and the character that was owned keeps the abilities.
+    const kept = { ...old, heroPerks: { paper: old.perks }, gifts: { paper: old.perks }, daily: { ...old.daily, replay: null }, duel: { ...old.duel, replay: null } };
     expect(save).toEqual(kept);
     expect(sparks(save)).toBe(SPARKS_V061);
     const board = new LocalLeaderboard(store);

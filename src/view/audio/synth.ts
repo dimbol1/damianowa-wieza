@@ -117,10 +117,17 @@ export class Synth {
     this.tone(120, 0.18, 'sine', 60, 0, 0.26);
     this.air(420, 0.24, 0.3, 1500);
   }
-  /** The clock runs back: quick ticks that get lower, then one bell. */
-  turnBack(): void {
-    for (let i = 0; i < 6; i++) this.tone(1500 - i * 170, 0.035, 'square', undefined, i * 0.05, 0.05);
-    this.tone(scaleNote(4, 1), 0.7, 'triangle', undefined, 0.32, 0.16);
+  /** The clock is about to strike. `n`: 0 to 2, the last one is the highest. */
+  tick(n: number): void {
+    this.tone(1250 + n * 330, 0.035, 'square', undefined, 0, 0.05);
+    this.tone(900 + n * 240, 0.035, 'square', undefined, 0.11, 0.04);
+  }
+  /** The clock strikes: one big bell, with the tones a bell has beside its own. */
+  strike(): void {
+    const f = scaleNote(0, 0);
+    for (const [times, loud, long] of [[1, 0.2, 1.6], [2, 0.14, 1.2], [2.4, 0.09, 0.9], [3, 0.07, 0.7], [4.5, 0.04, 0.4]] as const) this.tone(f * times, long, 'sine', undefined, 0, loud);
+    this.tone(70, 0.35, 'sine', 38, 0, 0.32);
+    this.air(900, 0.5, 0.2, 6500);
   }
   /** Stone on stone: the combo still holds. */
   stumble(): void { this.tone(95, 0.16, 'square', 60, 0, 0.09); }

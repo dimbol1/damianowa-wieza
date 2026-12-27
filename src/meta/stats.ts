@@ -1,5 +1,6 @@
 import { Kind } from '../core/elements';
 import { AIR } from '../core/movement';
+import { is } from '../core/powers';
 import type { PlayerState } from '../core/simulation';
 import { platformAt } from '../core/tower';
 
@@ -24,8 +25,8 @@ export class RunStats {
   /** After every step of the simulation. */
   step(p: PlayerState): void {
     if (p.alive === 0) return;
-    // A beat of the wings or a fall turned back: that is no jump either.
-    if (p.power > this.power) { this.remember(p); return; }
+    // A beat of the wings is no jump. The strike of the clock is one.
+    if (p.power > this.power && !is(p, 'owl')) { this.remember(p); return; }
     if (p.wallTicks > this.wallTicks) this.bounces++;
     if (p.kicked > this.kicked) this.kicks++;
     // Pulled up by the rope: that is no jump.

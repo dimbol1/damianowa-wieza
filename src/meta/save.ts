@@ -1,6 +1,7 @@
 import type { RunResult } from '../core/combo';
 import { RULES_VERSION } from '../core/config';
 import { PERK_LEVELS, PERKS, type Perk } from '../core/perks';
+import { HEROES, type HeroId } from '../core/powers';
 import { isInputLog, MAX_TICKS, type Replay } from '../services/replay';
 import { daySeed } from './day';
 import { freshMissions, parseMissions, type MissionState } from './missions';
@@ -40,7 +41,9 @@ export interface TowerBest { best: RunResult; replay: Replay | null }
 export interface DayBest extends TowerBest { day: number }
 export interface DuelBest extends TowerBest { seed: number; target: number }
 
-export interface Early { trails: TrailLook[]; perks: Partial<Record<Perk, number>> }
+/** Levels of abilities. What is not there is level 0. */
+export type Levels = Partial<Record<Perk, number>>;
+export interface Early { trails: TrailLook[]; perks: Levels }
 
 export interface SaveData {
   version: 2;
@@ -61,8 +64,13 @@ export interface SaveData {
   trails: TrailLook[];
   skin: Skin;
   trail: TrailLook;
-  /** Levels of abilities, and whether the next climb uses them. */
-  perks: Partial<Record<Perk, number>>;
+  /** Levels of abilities of the basic character, whatever he wears. */
+  perks: Levels;
+  /** The same for every character that is owned. */
+  heroPerks: Partial<Record<HeroId, Levels>>;
+  /** What each of them got for nothing when abilities stopped being common to all (v0.9.0): it never costs any sparks. */
+  gifts: Partial<Record<HeroId, Levels>>;
+  /** Does the next climb use abilities? */
   boost: boolean;
   /** What was bought before the prices went up in v0.5.1: it counts at the old ones. */
   early: Early;
@@ -105,6 +113,12 @@ function parseSettings(raw: Partial<Settings> | null | undefined): Settings {
   return s;
 }
 
+/** Known abilities up to their highest level, or up to those of `most`. */
+function parseLevels(raw: unknown, most?: Levels): Levels {
+  const out: Levels = {}, from = (raw && typeof raw === 'object' ? raw : {}) as Levels;
+  for (const p of PERKS) { const level = Math.min(most ? most[p] ?? 0 : PERK_LEVELS, count(from[p])); if (level) out[p] = level; }
+  return out;
+}
 /** Only the shape. Whether it is true is checked where it comes from outside. */
 function parseTower(raw: Partial<TowerBest> | null | undefined, seed: (r: Replay) => boolean): TowerBest {
   const r = raw?.replay;
@@ -115,7 +129,7 @@ function parseTower(raw: Partial<TowerBest> | null | undefined, seed: (r: Replay
 export function freshSave(lang: Lang): SaveData {
   return {
     version: 2, lang, controls: 'slide', leftHanded: false, records: noRecords(), boosted: noRecords(), settings: { ...DEFAULT_SETTINGS },
-    total: 0, gathered: 0, missions: freshMissions(), skins: [], trails: [], skin: SKINS[0], trail: TRAILS[0], perks: {}, boost: false, early: { trails: [], perks: {} }, daily: null, duel: null, tips: true,
+    total: 0, gathered: 0, missions: freshMissions(), skins: [], trails: [], skin: SKINS[0], trail: TRAILS[0], perks: {}, heroPerks: {}, gifts: {}, boost: false, early: { trails: [], perks: {} }, daily: null, duel: null, tips: true,
   };
 }
 
@@ -145,11 +159,18 @@ export function parseSave(text: string | null, fallbackLang: Lang): SaveData {
     if (Array.isArray(raw.trails)) clean.trails = [...new Set(raw.trails.filter((s) => isTrail(s) && s !== TRAILS[0]))];
     if (isSkin(raw.skin) && clean.skins.includes(raw.skin)) clean.skin = raw.skin;
     if (isTrail(raw.trail) && clean.trails.includes(raw.trail)) clean.trail = raw.trail;
-    for (const p of PERKS) { const level = Math.min(PERK_LEVELS, count(raw.perks?.[p])); if (level) clean.perks[p] = level; }
+    clean.perks = parseLevels(raw.perks);
     // A save without the list is older than the new prices, so everything in it was bought at the old ones.
     const early = raw.early ?? { trails: clean.trails, perks: clean.perks };
     clean.early.trails = clean.trails.filter((s) => Array.isArray(early.trails) && early.trails.includes(s));
-    for (const p of PERKS) { const level = Math.min(clean.perks[p] ?? 0, count(early.perks?.[p])); if (level) clean.early.perks[p] = level; }
+    clean.early.perks = parseLevels(early.perks, clean.perks);
+    // A save without this list is from the time when everybody shared the abilities: whoever is owned keeps them. Every save
+    // written since then has the list, even an empty one, so this happens once.
+    for (const h of HEROES) if (clean.skins.includes(h)) {
+      const shared = raw.heroPerks === undefined, levels = shared ? { ...clean.perks } : parseLevels(raw.heroPerks?.[h]), gift = shared ? { ...clean.perks } : parseLevels(raw.gifts?.[h], levels);
+      if (Object.keys(levels).length) clean.heroPerks[h] = levels;
+      if (Object.keys(gift).length) clean.gifts[h] = gift;
+    }
     clean.boost = raw.boost === true;
     clean.tips = raw.tips !== false;
     if (raw.bonus && typeof raw.bonus === 'object') clean.bonus = { day: count(raw.bonus.day), challenge: count(raw.bonus.challenge) };

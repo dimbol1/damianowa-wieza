@@ -39,6 +39,7 @@ export class SkinShow {
   }
   jumped(b: Body): void { this.model?.jumped(b); }
   landed(b: Body): void { this.model?.landed(b); }
+  strike(): void { this.model?.strike(); }
   step(b: Body): void {
     if (!this.model) return;
     this.model.step(b);

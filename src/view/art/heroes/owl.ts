@@ -80,15 +80,18 @@ export const owl: HeroArt = {
       for (let n = 0; n < 60; n++) { const a = (n / 60) * TAU, big = n % 5 === 0; stroke(c, big ? PALE : BRASS, big ? 0.055 : 0.02, [Math.cos(a) * (big ? 1.18 : 1.28), Math.sin(a) * (big ? 1.18 : 1.28), Math.cos(a) * 1.34, Math.sin(a) * 1.34]); }
     } },
     { name: 'art-hand', width: 0.4, height: 2.6, draw: (c) => { cut(c, PALE, [-0.045, 0.3, 0.045, 0.3, 0.03, -0.75, 0.1, -0.8, 0, -1.2, -0.1, -0.8, -0.03, -0.75], 0.02); } },
+    { name: 'art-hour', width: 0.5, height: 0.5, draw: (c) => { ball(c, BRASS, 0, 0, 0.2, 0.2, 0.05); oval(c, FACE, 0, 0, 0.13); } },
     { name: 'art-mote', width: 0.42, height: 0.42, draw: (c) => cog(c, 0.16, 7, PALE, BRASS, 0.018) },
     { name: 'show-emblem', width: 1.3, height: 1.3, draw: (c) => { c.strokeStyle = '#ffffff'; c.lineWidth = 0.05; c.beginPath(); c.arc(0, 0, 0.5, 0, TAU); c.stroke(); for (let n = 0; n < 12; n++) { const a = (n / 12) * TAU; stroke(c, '#ffffff', 0.045, [Math.cos(a) * 0.38, Math.sin(a) * 0.38, Math.cos(a) * 0.45, Math.sin(a) * 0.45]); } stroke(c, '#ffffff', 0.05, [0, -0.32, 0, 0, 0.2, 0.12]); } },
   ],
   show: {
     rim: '#fff0c8', crisp: true, aura: 0xffc868, shine: 0.26,
     things: [
-      { frame: 'art-dial', x: 0, y: -0.05, width: 3, height: 3, move: 'spin', speed: 0.004, alpha: 0.6 },
-      { frame: 'art-hand', x: 0, y: -0.05, width: 0.4, height: 2.6, move: 'spin', speed: 0.05, alpha: 0.75 },
-      { frame: 'art-hand', x: 0, y: -0.05, width: 0.46, height: 1.7, move: 'spin', speed: 0.05 / 12, alpha: 0.75 },
+      { frame: 'art-dial', x: 0, y: -0.05, width: 3, height: 3, move: 'face', speed: 0, alpha: 0.9 },
+      { frame: 'art-hand', x: 0, y: -0.05, width: 0.46, height: 1.7, move: 'face', speed: 0, alpha: 0.9 },
+      { frame: 'art-hand', x: 0, y: -0.05, width: 0.4, height: 2.6, move: 'count', speed: 0, alpha: 1 },
+      // The hand is often behind him, the lamps never are.
+      ...Array.from({ length: 12 }, (_, i) => ({ frame: 'art-hour', x: i + 1, y: 1.4, width: 0.4, height: 0.4, move: 'hour', speed: 0, alpha: 1 }) as const),
       { frame: 'art-gear', x: -0.5, y: -0.42, width: 1.2, height: 1.2, move: 'spin', speed: 0.045, alpha: 1 },
       { frame: 'art-cog', x: -0.72, y: 0.12, width: 0.9, height: 0.9, move: 'spin', speed: -0.06, alpha: 1 },
       { frame: 'art-key', x: -0.92, y: -0.4, width: 0.8, height: 0.9, move: 'key', speed: 0.05, alpha: 1 },

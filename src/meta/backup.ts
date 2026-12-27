@@ -1,7 +1,8 @@
 import { PERKS } from '../core/perks';
+import { HEROES } from '../core/powers';
 import type { Entry, LeaderboardService } from '../services/leaderboard';
 import { verifyReplay } from '../services/replay';
-import { betterRecords, parseSave, type SaveData, type TowerBest } from './save';
+import { betterRecords, parseSave, type Levels, type SaveData, type TowerBest } from './save';
 
 /** The first name of the game, kept for good: files exported before v0.7.0 carry it. */
 const GAME = 'damianowa-wieza';
@@ -25,9 +26,14 @@ function joined<T extends TowerBest>(a: T | null, b: T | null, same: (a: T, b: T
 
 /** The settings of the file, and of everything gathered the better of both: nothing is lost and nothing counts twice. */
 export function mergeSaves(file: SaveData, here: SaveData): SaveData {
-  const higher = (a: SaveData['perks'], b: SaveData['perks']): SaveData['perks'] => {
-    const out: SaveData['perks'] = {};
+  const higher = (a: Levels = {}, b: Levels = {}): Levels => {
+    const out: Levels = {};
     for (const p of PERKS) { const level = Math.max(a[p] ?? 0, b[p] ?? 0); if (level) out[p] = level; }
+    return out;
+  };
+  const each = (a: SaveData['heroPerks'], b: SaveData['heroPerks']): SaveData['heroPerks'] => {
+    const out: SaveData['heroPerks'] = {};
+    for (const h of HEROES) if (a[h] || b[h]) out[h] = higher(a[h], b[h]);
     return out;
   };
   return {
@@ -40,6 +46,8 @@ export function mergeSaves(file: SaveData, here: SaveData): SaveData {
     skins: [...new Set([...file.skins, ...here.skins])],
     trails: [...new Set([...file.trails, ...here.trails])],
     perks: higher(file.perks, here.perks),
+    heroPerks: each(file.heroPerks, here.heroPerks),
+    gifts: each(file.gifts, here.gifts),
     early: { trails: [...new Set([...file.early.trails, ...here.early.trails])], perks: higher(file.early.perks, here.early.perks) },
     daily: joined(checked(file.daily), here.daily, (a, b) => a.day === b.day, (a, b) => (a.day > b.day ? a : b)),
     duel: joined(checked(file.duel), here.duel, (a, b) => a.seed === b.seed, (_, b) => b),

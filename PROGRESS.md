@@ -1,27 +1,28 @@
 # Stan prac
 
-**Hopvolt** (do v0.6.6 „Damianowa Wieża”). **Etapy 0-6** zatwierdzone (v0.6.6, 26.12.2026). **Etap 7 (v0.7.1)** zatwierdzony 26.12.2026. **Etap 8A (v0.8.0, zasady 13)** sprawdzony przez Damiana 27.12.2026. **Etap 8B (v0.8.1 i v0.8.2, zasady 13)** opublikowany 27.12.2026, strefy i płynność zaakceptowane przez Damiana 27.12.2026. **Następny: Etap 8C** w nowej rozmowie z plikiem `PROMPT_Etap_8C.md`, potem 8D, plan w `PLAN.md`.
+**Hopvolt** (do v0.6.6 „Damianowa Wieża”). **Etapy 0-6** zatwierdzone (v0.6.6, 26.12.2026). **Etap 7 (v0.7.1)** zatwierdzony 26.12.2026. **Etap 8A (v0.8.0, zasady 13)** sprawdzony przez Damiana 27.12.2026. **Etap 8B (v0.8.1 i v0.8.2, zasady 13)** opublikowany 27.12.2026, strefy i płynność zaakceptowane przez Damiana 27.12.2026. **Etap 8C (v0.9.0, zasady 14)** opublikowany 27.12.2026, czeka na sprawdzenie przez Damiana. **Następny: 8D** (skórki postaci) po jego akceptacji, plan w `PLAN.md`.
 
 Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` na `main`). Rekordy Damiana: 654 piętra, combo 632, z umiejętnościami 1684 piętra, combo 1443, wynik 2 096 679.
 
-## Nowe w v0.8.2 (zasady bez zmian, 13)
-- **Damian o v0.8.1:** przy 60 płynniej, ale widać „spowolnienia”, przy 120 telefon może trochę chłodniejszy. Bateria przy 120 i wysokiej jakości: 77% → 73% w 10 minut, czyli jak wcześniej.
-- **Panel z v0.8.1, 60 klatek:** 62-63 klatki/s, 31-33 spóźnione na 1000, ekran odczytany jako 144 Hz zamiast 120. Odświeżenia: <7 ms 7361, 8 ms 14 439, 12 ms 2981, 17 ms 863, 25 ms 174. Czasy z Safari są więc nierówne o ok. 2 ms, a ok. 3-4% odświeżeń przepada.
-- **Poprawka (`pace.ts`):** jedno wywołanie to jedno odświeżenie, czas liczy się tylko przy długiej przerwie. Gra przesuwa się o pełne odświeżenia (`Pace.span`), a nie o czas podany przez przeglądarkę. Symulacja z takimi czasami: złe przesunięcie w 25% → 3% klatek przy 60 i 39% → 2% przy 120, za wczesne klatki 17% → 1%. Zgubionych odświeżeń (ok. 4% klatek przy 60) gra nie naprawi.
-- **Potwierdzone na iPhonie (Safari, 27.12.2026), Damian: „gra się lepiej”.** Ekran odczytany jako 120 Hz. Oszczędzanie baterii (60): 4971 z 5128 klatek po 2 odświeżenia, 0 za wcześnie, 157 spóźnionych (3%). Pełne 120: 11 542 z 11 753 po 1, reszta po 2, najdłuższa klatka 20 ms.
-- Safari i gra z ikony mają u Damiana osobne zapisy: w Safari rekord 1180 pięter, w ikonie 1684. Aktualny jest ten z ikony.
-- Panel: linijka `refreshes`, ile odświeżeń trwała każda klatka. Przy 60 na ekranie 120 Hz prawie wszystko ma być w `2`.
+## Nowe w v0.9.0 (zasady 14)
+- **Sowa, „Strike Twelve”:** co 12. skok w combo bije zegar i wyrzuca ją z prędkością 41,2 j./s (`OWL.every`, `OWL.strike`), z miejsca 9 pięter. Liczy się z `comboJumps`, a `power` = 1 trwa tylko w tym locie. Cofania upadku nie ma. Na obręczy tarczy zapala się 12 świateł, po jednym na skok, trzy ostatnie skoki tykają, potem dzwon.
+- **Umiejętności osobno dla każdej postaci:** `save.perks` to podstawowa, `save.heroPerks` pozostałe (80% ceny), `save.gifts` to poziomy przeniesione za darmo. Przenosiny robi `parseSave`, gdy zapis nie ma pola `heroPerks`. `tests/abilities.test.ts` sprawdza wszystkie 16 384 zestawy postaci i poziomów.
+- **Sklep:** Midnight pierwsza na liście postaci, „Wybierz” i „Wybrana”. W umiejętnościach wybór, dla kogo się kupuje. „Następny zakup” podaje postać w nawiasie.
+- **Bot macha skrzydłami Smoka** (`tests/bot.ts`). Wcześniej tego nie robił, więc stare wyniki Smoka (np. 1500 w 47 z 300 gier) są zaniżone i nie można ich porównywać.
+- Mediana pięter, 300 ziaren, w nawiasie gry, które doszły do 1500:
 
-## Nowe w v0.8.1 (zasady bez zmian, 13)
-- **Glitch** według projektu A „Pocięte wspomnienia” (wybór Damiana): platformy ośmiu niższych stref pocięte na 6 pasów, które się rozsuwają (`art/deepPlatforms.ts`, `slipOf`). Krawędź do lądowania stoi. Niebo to siatka wpadająca w dziurę, obiekty z niższych stref wracają pocięte (`art/glitchArt.ts`). Duży moment: siatka się zapada, a pasy rozjeżdżają.
-- **Infinity:** kryształy w złocie, kalejdoskop na niebie, znak nieskończoności (`art/infinityArt.ts`). Obie strefy mają własne filary, bramy (`gateStyle`) i utwory (`phrases`, `chop`, `roll` w `score.ts`).
-- **Eclipse** ciemnieje do samego dołu ekranu.
-- **Równe 60 (`pace.ts`):** gra rozpoznaje odświeżanie ekranu i liczy odświeżenia zamiast czasu, przy 120 Hz rysuje dokładnie co drugie. 80 i 90 Hz rysuje w całości. Panel pokazuje rozkład wszystkich odświeżeń (`screen`) i rozpoznaną częstotliwość. Domyślnie zostaje 120. Na telefonie nie wystarczyło, patrz v0.8.2.
-- **Taniej (Chrome, jakość wysoka):** tekstury na piętrze 30: 125 → 86 MB, od 320 do 2480: ok. 108 → 74 MB, w Infinity 101 → 64 MB. Od strefy 3 rysuje się 9-14% mniej pikseli warstw przed niebem: szyba między ścianami była niewidoczna, a zajmowała cały ekran.
-- **Dwie gry bota, razem 43,7 min** (7651 i 7015 pięter): najwyżej 40 draw calls, 75 MB tekstur, pamięć JS 12,6 → 14,5 MB (zapis ruchów).
-- **Test Damiana na v0.8.0, 120 klatek, jakość średnia, 10 min:** 118-119 klatek/s, 0-1 spóźnionych na 1000, telefon ciepły, bateria 90% → 86%. Przy jakości wysokiej było tyle samo (80% → 76%), więc grzeje raczej liczba klatek niż liczba punktów.
+| Bot | Umiejętności | Golem | Sowa | Smok |
+|---|---|---|---|---|
+| przeciętny | bez | 333 (0) | 515 (0) | 649 (25) |
+| przeciętny | wszystkie | 1195 (91) | 1457 (138) | 2836 (255) |
+| prawie bezbłędny | bez | 5131 (286) | 5497 (282) | 6035 (292) |
+| prawie bezbłędny | wszystkie | 7421 (300) | 7584 (300) | 7614 (300) |
+
+- Bez Sowy gra daje co do kroku to samo co na zasadach 13: porównane 1920 gier bota ze starym kodem i na stałe `tests/rules13.test.ts`.
 
 ## Wcześniej w Etapie 8
+- **v0.8.2, płynność (`pace.ts`):** jedno wywołanie to jedno odświeżenie, gra przesuwa się o pełne odświeżenia. iPhone, 60 klatek: 4971 z 5128 po 2 odświeżenia, 0 za wcześnie; 120: 11 542 z 11 753 po 1. Damian: „gra się lepiej”. Safari i gra z ikony mają u niego osobne zapisy, aktualny jest ten z ikony. W panelu linijka `refreshes`.
+- **v0.8.1:** wygląd Glitch (projekt A „Pocięte wspomnienia”) i Infinity (kryształy), równe 60, tekstury 108 → 74 MB. Dwie gry bota po 7000 pięter: najwyżej 40 draw calls, 75 MB tekstur, pamięć nie rośnie. Przy 120 klatkach telefon ciepły, bateria ok. 4% na 10 minut, przy 60 ok. 2%.
 - **v0.8.0:** strefy Glitch (1500) i Infinity (2500), trudność od 1500 (`DEEP`). Piętra 0-1499 takie jak w v0.7.1 (`tests/oldTower.ts`). Bot, 300 ziaren: prawie bezbłędny ze Smokiem i wszystkim gra 18,4-23,3 min, przeciętny dochodzi do 1500 w 47 grach, a z Sową w 230. Dlatego cofanie upadku u Sowy znika w 8C.
 - **v0.7.2:** dźwięk w trybie cichym (`audio/audioSession.ts`), osobny przełącznik 120 klatek, gra z ikony na cały ekran. **Decyzja Damiana: 60 klatek nie będzie ustawieniem domyślnym dla graczy.** Oszczędzanie baterii: 63% → 61% w 10 minut, telefon chłodniejszy.
 

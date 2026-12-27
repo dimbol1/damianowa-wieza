@@ -1,10 +1,10 @@
 import { ZONES } from '../core/config';
 import { PERK_LEVELS, PERKS } from '../core/perks';
 import type { Texts } from '../locales/pl';
-import { HEROES } from '../core/powers';
+import { HEROES, type HeroId } from '../core/powers';
 import { isHero, SKINS, TRAILS } from '../meta/looks';
 import { bestOf, type SaveData } from '../meta/save';
-import { canBuy, hasAbilities, sparks, termsOf, type Item, type Terms } from '../meta/shop';
+import { canBuy, hasAbilities, levelsOf, ownedHeroes, sparks, termsOf, wornHero, type Item, type Terms } from '../meta/shop';
 import { drawDressed, drawHero, drawTrail, RUN_POSE } from './art/heroPicture';
 import { arrowTabs } from './dialogs';
 import { count, el } from './dom';
@@ -14,7 +14,9 @@ type Tab = (typeof TABS)[number];
 /** Screen points. */
 const PICTURE = { skin: { width: 156, height: 146 }, trail: { width: 132, height: 96 }, hero: { width: 150, height: 170 } } as const;
 
-export const itemName = (item: Item, t: Texts): string => (item.kind === 'perk' ? t.perkNames[item.id] : item.kind === 'trail' ? t.trails[item.id] : isHero(item.id) ? t.heroes[item.id] : t.skins[item.id]);
+/** The basic character is called like the clothes everybody starts in. */
+export const heroName = (hero: HeroId | null | undefined, t: Texts): string => (hero ? t.heroes[hero] : t.skins[SKINS[0]]);
+export const itemName = (item: Item, t: Texts): string => (item.kind === 'perk' ? t.forHero.replace('$', t.perkNames[item.id]).replace('#', heroName(item.hero, t)) : item.kind === 'trail' ? t.trails[item.id] : isHero(item.id) ? t.heroes[item.id] : t.skins[item.id]);
 
 /** Abilities, skins and trails. It only shows the save and says what was pressed. */
 export class ShopPanel {
@@ -28,6 +30,9 @@ export class ShopPanel {
   private readonly tabs = {} as Record<Tab, HTMLButtonElement>;
   private readonly list: HTMLElement;
   private tab: Tab = 'hero';
+  /** Whose abilities are shown, and who was worn then: whoever is put on is shown next. */
+  private who: HeroId | null = null;
+  private worn: HeroId | null = null;
   private save!: SaveData;
   private texts!: Texts;
 
@@ -51,11 +56,14 @@ export class ShopPanel {
     this.veil.hidden = true;
   }
 
-  open(save: SaveData, t: Texts): void { this.veil.hidden = false; this.fill(save, t); this.list.scrollTop = 0; }
+  open(save: SaveData, t: Texts): void { this.veil.hidden = false; this.who = wornHero(save); this.fill(save, t); this.list.scrollTop = 0; }
 
   fill(save: SaveData, t: Texts): void {
     // The list is made anew. Whoever uses a keyboard stays on the same button.
     const active = this.list.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.key : undefined;
+    const worn = wornHero(save);
+    if (worn !== this.worn) this.who = this.worn = worn;
+    if (this.who && !save.skins.includes(this.who)) this.who = worn;
     this.save = save;
     this.texts = t;
     this.title.textContent = t.shop;
@@ -92,29 +100,32 @@ export class ShopPanel {
     const { save, texts: t, list } = this;
     this.boostSwitch();
     el('p', 'hint', list).textContent = `${t.heroHint} ${t.totalPoints}: ${count(save.total)}.`;
-    for (const id of HEROES) {
-      const item: Item = { kind: 'skin', id }, worn = save.skin === id, terms = termsOf(save, item);
+    for (const id of [null, ...HEROES]) {
+      // The basic character is shown in the clothes that are worn, and chosen in those everybody has.
+      const mine = wornHero(save), worn = mine === id, item: Item = { kind: 'skin', id: id ?? (worn ? save.skin : SKINS[0]) }, name = heroName(id, t), terms = termsOf(save, item);
       const card = el('div', worn ? 'card hero worn' : 'card hero', list), top = el('div', 'hero-top', card), side = el('div', '', top);
       this.picture(top, item);
-      el('strong', '', side).textContent = t.heroes[id];
+      el('strong', '', side).textContent = name;
+      if (!id) el('p', '', side).textContent = t.basicHero;
       const powers = el('ul', 'powers', side);
-      for (const [name, text] of t.powers[id]) { const li = el('li', '', powers); el('b', '', li).textContent = name!; li.append(`: ${text}`); }
+      if (id) for (const [power, text] of t.powers[id]) { const li = el('li', '', powers); el('b', '', li).textContent = power!; li.append(`: ${text}`); }
       if (terms) { const row = el('div', 'card-row', card); this.needs(el('div', '', row), terms); this.buyButton(row, item, terms.price); continue; }
       const b = el('button', '', card);
-      b.dataset.key = id;
-      b.textContent = worn ? t.takeOff : t.wear;
-      b.setAttribute('aria-label', `${b.textContent}: ${t.heroes[id]}`);
-      // Without a character the night climber comes back.
-      b.addEventListener('click', () => this.onWear(worn ? { kind: 'skin', id: SKINS[0] } : item));
+      b.dataset.key = item.id;
+      b.textContent = worn ? `✓ ${t.chosen}` : t.choose;
+      b.setAttribute('aria-label', `${b.textContent}: ${name}`);
+      b.disabled = worn;
+      b.addEventListener('click', () => this.onWear(item));
     }
   }
 
   private fillPerks(): void {
     const { save, texts: t, list } = this;
+    this.whoFor();
     this.boostSwitch();
-    el('p', 'hint', list).textContent = `${t.boostHint} ${t.totalPoints}: ${count(save.total)}.`;
+    el('p', 'hint', list).textContent = `${this.who ? `${t.perkCheaper} ` : ''}${t.boostHint} ${t.totalPoints}: ${count(save.total)}.`;
     for (const id of PERKS) {
-      const level = save.perks[id] ?? 0, item: Item = { kind: 'perk', id }, terms = termsOf(save, item);
+      const level = levelsOf(save, this.who)[id] ?? 0, item: Item = { kind: 'perk', id, ...(this.who ? { hero: this.who } : {}) }, terms = termsOf(save, item);
       const card = el('div', 'card', list), top = el('div', 'card-row', card);
       el('strong', '', top).textContent = t.perkNames[id];
       const pips = el('span', 'pips', top);
@@ -126,6 +137,24 @@ export class ShopPanel {
       el('p', '', what).textContent = level ? `${t.level.replace('$', String(level + 1))}: ${t.perkText[id][level]!}` : t.perkText[id][level]!;
       this.needs(what, terms);
       this.buyButton(next, item, terms.price);
+    }
+  }
+  /** Whose abilities these are: one button for everybody who is owned. */
+  private whoFor(): void {
+    const { save, texts: t } = this, box = el('div', 'who', this.list), row = el('div', '', box);
+    el('strong', '', box).textContent = `${t.perkFor}: ${heroName(this.who, t)}`;
+    el('p', 'hint', box).textContent = t.perkEach;
+    box.append(row);
+    row.setAttribute('role', 'group');
+    row.setAttribute('aria-label', t.perkFor);
+    const all = [null, ...ownedHeroes(save)];
+    row.hidden = all.length < 2;
+    for (const hero of all) {
+      const b = el('button', '', row);
+      b.dataset.key = `who-${hero ?? SKINS[0]}`;
+      b.textContent = heroName(hero, t);
+      b.setAttribute('aria-pressed', String(hero === this.who));
+      b.addEventListener('click', () => { this.who = hero; this.fill(this.save, this.texts); });
     }
   }
   /** What else than sparks it takes, and whether it is there. */

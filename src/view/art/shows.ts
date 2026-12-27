@@ -5,7 +5,7 @@ import { gradient, TAU, type Ctx } from './paint';
 
 /** Pictures of light a show is made of. Those with `show` in the name are baked only for the skin that is worn. */
 export type ShowFrame = 'glow' | 'spark' | 'star' | 'show-flame' | 'show-wing' | 'show-emblem' | 'show-planet'
-  | 'art-wing' | 'art-orbit' | 'art-mote' | 'art-leaf' | 'art-gear' | 'art-cog' | 'art-key' | 'art-pendulum' | 'art-dial' | 'art-hand' | 'art-link' | 'art-tip';
+  | 'art-wing' | 'art-orbit' | 'art-mote' | 'art-leaf' | 'art-gear' | 'art-cog' | 'art-key' | 'art-pendulum' | 'art-dial' | 'art-hand' | 'art-hour' | 'art-link' | 'art-tip';
 /** Painted things of the characters keep their own colours. Everything else is light: white, tinted, added to what lies behind. */
 export const isPainted = (frame: ShowFrame): boolean => frame.startsWith('art-');
 
@@ -27,8 +27,9 @@ export interface ShowLook {
   crown?: { colours: readonly number[]; count: number; size: number };
   /** `beat`: how far painted ones swing, radians. */
   wings?: { frame?: ShowFrame; beat?: number; colours: readonly [number, number]; size: number };
-  /** Painted things fixed to the body, their places from its middle, y down. They stop while the clock is not wound. */
-  things?: readonly { frame: ShowFrame; x: number; y: number; width: number; height: number; move: 'spin' | 'swing' | 'key'; speed: number; alpha: number }[];
+  /** Painted things fixed to the body, their places from its middle, y down. `face`: stays upright, `count`: a hand that shows how near the strike of the clock is,
+   *  `hour`: a lamp on the rim that lights up with its jump, `x`: which one, 1 to 12, `y`: how far from the middle. */
+  things?: readonly { frame: ShowFrame; x: number; y: number; width: number; height: number; move: 'spin' | 'swing' | 'key' | 'face' | 'count' | 'hour'; speed: number; alpha: number }[];
   /** Fire from the mouth at every jump. */
   breath?: { x: number; y: number; colours: readonly number[]; count: number };
   /** Lights that go around the body, half of the time in front of it. `y`: height above the feet. */

@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { BODY, COMBO, MOVE } from '../../core/config';
 import { Button } from '../../core/input';
 import { AIR } from '../../core/movement';
-import { is } from '../../core/powers';
+import { is, OWL } from '../../core/powers';
 import type { PlayerState } from '../../core/simulation';
 import { platformAt } from '../../core/tower';
 import type { Dress } from '../art/baseArt';
@@ -125,7 +125,8 @@ export class Hero {
     body.facing = this.facing; body.angle = this.spin.angle; body.ground = this.ground;
     // What only characters do.
     body.gliding = (p.buttons & Button.Jump) !== 0 && p.vy < 0 && is(p, 'paper');
-    body.wound = !is(p, 'owl') || p.topFloor >= p.power;
+    // During the strike itself the hand stays at the top.
+    body.strike = !is(p, 'owl') ? 0 : p.power ? 1 : (p.comboJumps % OWL.every) / OWL.every;
     body.energy += (tier / COMBO.tiers.length - body.energy) * 0.08;
     return body;
   }
@@ -151,15 +152,8 @@ export class Hero {
   }
   /** Wings instead of legs: he stays upright and rises. */
   beat(): void { this.stretchV = 4; this.show.jumped(this.body); }
-  /** Time went back: he simply stands there again. */
-  turnedBack(p: PlayerState): void {
-    this.spin.reset();
-    this.stretchV = 5;
-    this.x = p.x; this.y = p.y;
-    this.trail.reset(p.x, p.y + 1.2);
-    this.show.reset(this.bodyOf(p, 0));
-    this.show.landed(this.body);
-  }
+  /** The clock strikes and throws him up: one long flight with all the light of the face. */
+  struck(p: PlayerState, tier: number): void { this.jumped(p, tier); this.stretchV = 7; this.show.strike(); }
   landed(fall: number, p: PlayerState): void {
     this.stretchV = -Math.min(6, 1.5 + fall * 0.17);
     this.crouch = CROUCH_STEPS;

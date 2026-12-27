@@ -3,7 +3,7 @@ import { comboTier } from '../../core/combo';
 import { DEEP, COMBO, CRUMBLE, MOVE, STEP_HZ, TOWER } from '../../core/config';
 import { AIR } from '../../core/movement';
 import { wallsLit } from '../../core/perks';
-import { is } from '../../core/powers';
+import { is, OWL } from '../../core/powers';
 import type { PlayerState, SimState } from '../../core/simulation';
 import { Boost, BOLT_WARN, boltFloor, BUG_WARN, bugFloor, FROST, GUST_WARN, Hazard, hazardNow, HOLE_WARN, isFrozen, METEOR_END, METEOR_WARN, shiftNow } from '../../core/events';
 import { Kind, moves, offsetAt, type Platform } from '../../core/elements';
@@ -44,6 +44,8 @@ const TOP_TIER = COMBO.tiers[COMBO.tiers.length - 1]!;
 /** Above the last threshold its title comes back every so many floors. */
 const TOP_AGAIN = 50;
 /** Steps a crumbling platform holds. */
+/** So many jumps before the strike the clock starts to tick. */
+const TICKS = 3;
 const HOLD = CRUMBLE.holdS * STEP_HZ;
 /** What plays while the game waits. */
 const QUIET: Mix = { pad: 0.7, beat: 0, bass: 0, arp: 0, lead: 0 };
@@ -248,12 +250,10 @@ export class GameScene extends BaseScene {
     const oldTier = comboTier(comboFloors);
     const used = p.power > power, taken = p.boostFloor > boostFloor;
     if (used && is(p, 'owl')) {
-      audio.turnBack();
-      this.hero.turnedBack(p);
+      audio.strike();
+      this.track.jumped(lastFloor, p.x, platformAt(this.sim.seed, lastFloor).kind);
+      this.hero.struck(p, oldTier);
       this.fx.rescue(p.x, p.y);
-      // He is there at once: nothing to draw between the two places.
-      this.old.x = p.x;
-      this.old.y = p.y;
     } else if (used && is(p, 'dragon')) {
       audio.beat();
       this.hero.beat();
@@ -288,6 +288,9 @@ export class GameScene extends BaseScene {
       frameLog.mark('land');
       if (p.comboFloors > 0) this.path.land(p.floor);
       if (used) audio.stumble();
+      // The clock is heard before it strikes: three jumps, each tick higher than the one before.
+      const left = OWL.every - (p.comboJumps % OWL.every);
+      if (is(p, 'owl') && p.comboJumps > 0 && left <= TICKS) audio.tick(TICKS - left);
     }
     if (taken) {
       if (p.boost !== Boost.Chimney) { audio.points(); this.fx.takeOff(4, p.x, p.y + 0.6, p.vx); }
