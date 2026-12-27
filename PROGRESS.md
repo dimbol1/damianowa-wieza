@@ -1,6 +1,6 @@
 # Stan prac
 
-**Hopvolt** (do v0.6.6 „Damianowa Wieża”). **Etapy 0-6** zatwierdzone (v0.6.6, 26.12.2026). **Etap 7 (v0.7.1)** zatwierdzony 26.12.2026. **Etap 8A (v0.8.0, zasady 13)** sprawdzony przez Damiana 27.12.2026. **Etap 8B (v0.8.1 i v0.8.2, zasady 13)** opublikowany 27.12.2026, strefy i płynność zaakceptowane przez Damiana 27.12.2026. **Etap 8C (v0.9.0, zasady 14)** opublikowany 27.12.2026, czeka na sprawdzenie przez Damiana. **Następny: 8D** (skórki postaci) po jego akceptacji, plan w `PLAN.md`.
+**Hopvolt** (do v0.6.6 „Damianowa Wieża”). **Etapy 0-6** zatwierdzone (v0.6.6, 26.12.2026). **Etap 7 (v0.7.1)** zatwierdzony 26.12.2026. **Etap 8A (v0.8.0, zasady 13)** sprawdzony przez Damiana 27.12.2026. **Etap 8B (v0.8.1 i v0.8.2, zasady 13)** opublikowany 27.12.2026, strefy i płynność zaakceptowane przez Damiana 27.12.2026. **Etap 8C (v0.9.0, zasady 14)** zatwierdzony przez Damiana 27.12.2026. **W toku: 8D (v0.9.1)**, 20 skórek postaci, na gałęzi `etap-8d`: część A (szkice) czeka na wybór Damiana.
 
 Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` na `main`). Rekordy Damiana: 654 piętra, combo 632, z umiejętnościami 1684 piętra, combo 1443, wynik 2 096 679.
 
