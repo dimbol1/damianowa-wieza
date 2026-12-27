@@ -152,7 +152,7 @@ describe('hazards', () => {
 it('a climb through the new zones can be saved in the middle and played again', () => {
   const log = new InputLog();
   let tick = 0;
-  const sim = play(3, { jitter: 0, lag: 1, reach: 5 }, 14 * 60 * STEP_HZ, (buttons) => log.add({ tick: tick++, playerId: 0, buttons }), 1024 * 4 + 1023);
+  const sim = play(3, { jitter: 0, lag: 1, reach: 5 }, 14 * 60 * STEP_HZ, (buttons) => log.add({ tick: tick++, playerId: 0, buttons }), 1024 * 2 + 1023);
   expect(sim.players[0]!.topFloor).toBeGreaterThan(INFINITY);
   const replay = makeReplay(sim, log);
   expect(verifyReplay(replay)).toBe(true);

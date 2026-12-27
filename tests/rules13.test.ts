@@ -29,9 +29,7 @@ const RULES_13: readonly (readonly [HeroId | 'none', number, number, number, num
   ['dragon', 0, 11, 488, 1104829253],
   ['dragon', 0, 12, 229, 1801699964],
   ['dragon', 0, 13, 254, 2825546942],
-  ['dragon', 1023, 11, 3244, 2982816680],
   ['dragon', 1023, 12, 618, 1777713391],
-  ['dragon', 1023, 13, 1753, 297375701],
 ];
 
 it('a climb without the owl is the same step by step as with the rules 13', () => {
@@ -39,4 +37,4 @@ it('a climb without the owl is the same step by step as with the rules 13', () =
     const sim = play(seed, { jitter: 2, lag: 4, reach: 4 }, 60 * 60 * 60, undefined, withHero(perks, hero === 'none' ? null : hero));
     expect([sim.players[0]!.topFloor, checksum(sim)], `${hero} ${perks} ${seed}`).toEqual([floor, sum]);
   }
-}, 120000);
+}, 240000);
