@@ -4,6 +4,11 @@
 
 Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` na `main`). Rekordy Damiana: 654 piętra, combo 632, z umiejętnościami 1684 piętra, combo 1443, wynik 2 096 679.
 
+## W toku: 8D, gałąź `etap-8d`
+- Część A gotowa: 20 skórek w `src/view/art/heroes/skins/`, gra ich jeszcze nie używa. Pliki postaci to teraz `makePaper`, `makeGolem`, `makeOwl`, `makeDragon`, oryginały są co do piksela takie same.
+- Arkusze: `tools/szkice-8d/`. Nowe robi `npx vite` i `/tools/skins.html`, a `check()` w konsoli mierzy, co wystaje i ile lamp Sowy jest zasłoniętych. Test: `tests/heroSkins.test.ts`.
+- Nazwy, ceny i wymogi to na razie **propozycja** (`ROWS` w `tools/skins.ts`): trzy pierwsze za same Sparks, czwarta wymaga combo, piąta piętra. Czekają na decyzję Damiana, potem część B.
+
 ## Nowe w v0.9.0 (zasady 14)
 - **Sowa, „Strike Twelve”:** co 12. skok w combo bije zegar i wyrzuca ją z prędkością 41,2 j./s (`OWL.every`, `OWL.strike`), z miejsca 9 pięter. Liczy się z `comboJumps`, a `power` = 1 trwa tylko w tym locie. Cofania upadku nie ma. Na obręczy tarczy zapala się 12 świateł, po jednym na skok, trzy ostatnie skoki tykają, potem dzwon.
 - **Umiejętności osobno dla każdej postaci:** `save.perks` to podstawowa, `save.heroPerks` pozostałe (80% ceny), `save.gifts` to poziomy przeniesione za darmo. Przenosiny robi `parseSave`, gdy zapis nie ma pola `heroPerks`. `tests/abilities.test.ts` sprawdza wszystkie 16 384 zestawy postaci i poziomów.
