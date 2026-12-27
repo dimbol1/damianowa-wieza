@@ -54,8 +54,8 @@ export class EventView {
   private turn = 0;
   /** The marked platform of a bug and the place where it will be: a frame of four lines for each. */
   private readonly frames: Image[] = [];
-  /** Eclipse: darkness over everything but the climber, and the edges to land on above it. */
-  private dark!: Image;
+  /** Eclipse: darkness over everything but the climber, also below the line of no return, and the edges to land on above it. */
+  dark!: Image;
   private readonly edges: Image[] = [];
   private edge = 0;
   private night = 0;
@@ -68,8 +68,8 @@ export class EventView {
   }
   /** `slots`: platforms in one view. */
   buildFront(scene: Phaser.Scene, slots: number): void {
-    const part = (frame: string): Image => scene.add.image(0, 0, 'base', frame).setVisible(false), { play } = this.layout;
-    this.dark = part('solid').setOrigin(0).setPosition(0, play.y).setDisplaySize(scene.scale.width, play.height);
+    const part = (frame: string): Image => scene.add.image(0, 0, 'base', frame).setVisible(false);
+    this.dark = part('solid').setOrigin(0).setDisplaySize(scene.scale.width, scene.scale.height);
     for (let i = 0; i < slots; i++) this.edges.push(part('white').setTint(EDGE));
     for (let i = 0; i < 8; i++) this.frames.push(part('white').setTint(BUG));
     for (let i = 0; i < ITEMS; i++) this.halos.push(scene.add.image(0, 0, 'light', 'glow').setBlendMode(Phaser.BlendModes.ADD).setVisible(false));

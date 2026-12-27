@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import { zoneIndex } from '../../core/tower';
 import { shed } from '../art/bake';
+import { dropBench } from '../art/glitchArt';
 import { describeFor } from '../art/sceneryArt';
 import type { ViewSize } from '../app';
 import type { Music } from '../audio/music';
@@ -8,6 +9,8 @@ import type { Quality } from '../quality';
 import { SkyPainter } from '../sky/SkyPainter';
 import { PictureStore } from './store';
 import { ZONE_SPECS, zoneArts } from './zones';
+
+const skyOf = (zone: number): string[] => (ZONE_SPECS[zone]?.beats[0]!.layers ?? []).flatMap((l) => (l?.mode === 'sky' ? [l.art] : []));
 
 /** Everything a zone needs before it may be seen and heard: pictures, computed skies, music. */
 export class Stock {
@@ -17,7 +20,7 @@ export class Stock {
 
   constructor(game: Phaser.Game, private readonly music: Music, private readonly startFloor: () => number) {
     this.skies = new SkyPainter(game);
-    this.pictures = new PictureStore({ put: (key, canvas) => { game.textures.addCanvas(key, canvas); shed(canvas); }, drop: (key) => { game.textures.remove(key); } }, describeFor({ width: 1, unit: 1, tall: 1, foot: 0 }));
+    this.pictures = new PictureStore({ put: (key, canvas) => { game.textures.addCanvas(key, canvas); shed(canvas); dropBench(); }, drop: (key) => { game.textures.remove(key); } }, describeFor({ width: 1, unit: 1, tall: 1, foot: 0 }));
   }
 
   /** Called before anything is drawn. Another size of the screen makes everything old useless. */
@@ -38,11 +41,16 @@ export class Stock {
   want(zone: number, onScreen?: (art: string) => boolean, soon = false): void {
     const next = soon ? [] : zoneArts(zone + 1);
     this.pictures.want([...zoneArts(zone), ...next], onScreen);
+    if (!soon) this.keepSkies(zone, onScreen);
     const songs = [ZONE_SPECS[zone]!.song];
     if (ZONE_SPECS[zone + 1]) songs.push(ZONE_SPECS[zone + 1]!.song);
     // The next run starts there again.
     songs.push(ZONE_SPECS[zoneIndex(this.startFloor())]!.song);
     this.music.want(songs);
+  }
+  /** The skies of this zone, the next one and the one where the next run starts. */
+  private keepSkies(zone: number, onScreen?: (art: string) => boolean): void {
+    this.skies.keep([...new Set([zone, zone + 1, zoneIndex(this.startFloor())].flatMap((z) => skyOf(z)))], onScreen);
   }
   /** Behind the start screen: this zone, then the first one, because a run may begin any moment. */
   menu(zone: number): void { this.pictures.want([...(zone >= 0 ? zoneArts(zone) : []), ...zoneArts(0)]); }
@@ -52,11 +60,12 @@ export class Stock {
     this.want(zone);
     this.pictures.finish(zoneArts(zone));
     this.skies.prepareAll();
+    this.keepSkies(zone);
   }
   /** The same without waiting, for a screen that stands still: whatever comes later fades in. */
   later(zone: number): void {
     this.pictures.want([...zoneArts(zone), ...zoneArts(zoneIndex(this.startFloor()))]);
-    for (const l of ZONE_SPECS[zone]!.beats[0]!.layers) if (l?.mode === 'sky') this.skies.prepare(l.art);
+    for (const name of skyOf(zone)) this.skies.prepare(name);
   }
   portion(): boolean { return this.pictures.portion(); }
 }

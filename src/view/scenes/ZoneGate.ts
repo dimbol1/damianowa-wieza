@@ -3,7 +3,7 @@ import { TOWER, ZONES } from '../../core/config';
 import { floorY, zoneIndex } from '../../core/tower';
 import type { Texts } from '../../locales/pl';
 import { bake } from '../art/bake';
-import { drawZoneName, drawZoneTower, ZONE_NAME, ZONE_TOWER, type LetterBox } from '../art/zoneArt';
+import { drawZoneName, drawZoneTower, gateStyle, ZONE_NAME, ZONE_TOWER, type GateStyle, type LetterBox } from '../art/zoneArt';
 import type { Layout } from '../layout';
 import type { FlashGuard } from '../scenery/flash';
 
@@ -45,7 +45,8 @@ export class ZoneGate {
   /** The highest zone whose name is already lit. */
   private lit = 0;
   private shown = 0;
-  private giantZone = 1;
+  /** The zone whose giant name is painted, 0: none. One is enough, all of them would take 15 MB. */
+  private giantZone = 0;
   private t = SHOW;
   private age = 0;
   /** Where the player broke through. */
@@ -56,14 +57,13 @@ export class ZoneGate {
   /** 1 when this gate may flash, less when there were too many flashes or the player turned them off. */
   bright = 1;
 
-  constructor(scene: Phaser.Scene, private readonly layout: Layout, texts: Texts, private readonly calm: boolean, private readonly guard: FlashGuard, particles: number) {
+  constructor(private readonly scene: Phaser.Scene, private readonly layout: Layout, private readonly texts: Texts, private readonly calm: boolean, private readonly guard: FlashGuard, particles: number) {
     this.count = Math.round(SPARKS * particles);
     const { unit: u, tower } = layout, x = tower.x + tower.width / 2;
     for (let zone = 1; zone < ZONES.length; zone++) {
       const name = texts.zones[zone]!;
       let boxes: LetterBox[] = [];
-      bake(scene, `zone-${zone}`, ZONE_NAME.width * u, ZONE_NAME.height * u, (c) => { boxes = drawZoneName(c, u, name); });
-      bake(scene, `zone-tower-${zone}`, ZONE_TOWER.width * u * GIANT_DETAIL, ZONE_TOWER.height * u * GIANT_DETAIL, (c) => drawZoneTower(c, u * GIANT_DETAIL, name));
+      bake(scene, `zone-${zone}`, ZONE_NAME.width * u, ZONE_NAME.height * u, (c) => { boxes = drawZoneName(c, u, name, gateStyle(zone)); });
       // One picture, but every letter can move on its own.
       const texture = scene.textures.get(`zone-${zone}`);
       boxes.forEach((b, i) => texture.add(String(i), 0, b.left, 0, b.width, Math.round(ZONE_NAME.height * u)));
@@ -71,7 +71,8 @@ export class ZoneGate {
     }
     const light = (key: string, frame?: string): Image => scene.add.image(x, 0, key, frame).setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
     this.curtain = light('light', 'curtain').setOrigin(0.5, 1);
-    this.giant = light('zone-tower-1').setOrigin(0.5, 1).setScale(1 / GIANT_DETAIL);
+    // The light atlas until the first name is needed.
+    this.giant = light('light', 'spark').setOrigin(0.5, 1).setScale(1 / GIANT_DETAIL);
     const most = Math.max(...this.boxes.map((b) => b.length));
     for (let i = 0; i < most; i++) this.letters.push(scene.add.image(x, 0, 'zone-1', '0').setVisible(false));
     for (let i = 0; i < most; i++) this.flashes.push(light('zone-1'));
@@ -85,6 +86,17 @@ export class ZoneGate {
     this.lit = zoneIndex(Math.floor(y / TOWER.floorGap));
     this.t = SHOW;
     this.data.fill(0);
+    this.paintGiant(this.lit + 1);
+  }
+  /** Paints the giant name of a zone and gives the one before back. */
+  private paintGiant(zone: number): void {
+    const name = this.texts.zones[zone], u = this.layout.unit * GIANT_DETAIL, { textures } = this.scene;
+    if (zone === this.giantZone || name === undefined) return;
+    this.giant.setTexture('light', 'spark').setVisible(false);
+    for (let i = 1; i < ZONES.length; i++) if (textures.exists(`zone-tower-${i}`)) textures.remove(`zone-tower-${i}`);
+    bake(this.scene, `zone-tower-${zone}`, ZONE_TOWER.width * u, ZONE_TOWER.height * u, (c) => drawZoneTower(c, u, name, gateStyle(zone)));
+    this.giant.setTexture(`zone-tower-${zone}`).setCrop();
+    this.giantZone = zone;
   }
   /** Once per simulation step. Returns the number of letters in the step in which a gate lights up, otherwise 0. `titleOn`: a combo title is on screen. */
   step(x: number, y: number, titleOn: boolean): number {
@@ -120,7 +132,9 @@ export class ZoneGate {
   private rest(y: number, lit: boolean): void {
     this.boxes[this.shown]!.forEach((_, i) => {
       const wave = this.calm ? 0 : Math.sin(this.age * (lit ? 0.07 : 0.05 + (i % 3) * 0.02) - i * (lit ? 0.7 : 2.1));
-      this.letter(this.letters[i]!, i, y).setAlpha(lit ? LIT + wave * 0.08 : UNLIT + wave * 0.07);
+      const image = this.letter(this.letters[i]!, i, y).setAlpha(lit ? LIT + wave * 0.08 : UNLIT + wave * 0.07);
+      // Torn letters slide a little beside their place and back, one after another.
+      if (this.style === 'torn' && !this.calm) image.x += Math.max(0, Math.sin(this.age * 0.045 - i * 1.3) - 0.7) * (i % 2 ? 1 : -1) * 0.7 * this.layout.unit;
     });
   }
 
@@ -138,6 +152,22 @@ export class ZoneGate {
       // Every letter jumps out of the tower and falls into its place, a little too deep at first.
       const k = Math.min(1, at / SLAM), size = 1 + 1.7 * (1 - k) ** 3 - 0.16 * Math.sin(Math.PI * k) * k;
       const swing = (i % 2 ? 1 : -1) * 0.3 * (1 - k) ** 2;
+      if (this.style === 'torn') {
+        // They come from the sides, every second one from the other wall, and overshoot.
+        const from = (i % 2 ? 1 : -1) * ((1 - k) ** 2 * 5 - Math.sin(Math.PI * k) * k * 0.4) * u;
+        image.setAlpha(alpha * k).x += from;
+        const light = Math.max(0, 1 - at / 34);
+        if (light > 0) this.letter(this.flashes[i]!, i, y).setAlpha(light * 0.8 * this.bright).x += from * 1.5;
+        return;
+      }
+      if (this.style === 'glass') {
+        // They unfold like pieces of a kaleidoscope.
+        const open = Math.min(1, at / (SLAM * 2)), wide = Math.sin((open * Math.PI) / 2) * Math.cos((1 - open) * Math.PI * 1.5);
+        image.setAlpha(alpha).setScale(wide || 0.01, 1 + 0.5 * (1 - open) ** 2);
+        const light = Math.max(0, 1 - at / 44);
+        if (light > 0) this.letter(this.flashes[i]!, i, y).setAlpha(light * 0.8 * this.bright).setScale((wide || 0.01) * (1 + (1 - light) * 0.12), 1 + (1 - light) * 0.12);
+        return;
+      }
       image.setAlpha(alpha).setScale(size).setRotation(swing);
       const flash = Math.max(0, 1 - at / 34);
       if (flash > 0) this.letter(this.flashes[i]!, i, y).setAlpha(flash * 0.9 * this.bright).setScale(size * (1 + (1 - flash) * 0.18)).setRotation(swing);
@@ -161,15 +191,17 @@ export class ZoneGate {
   private drawGiant(cameraY: number, toY: (y: number) => number): void {
     const bottom = floorY(ZONES[this.lit]!) + 0.3, t = this.t - GIANT_FROM;
     const visible = this.lit > 0 && t > 0 && bottom + ZONE_TOWER.height > cameraY;
-    this.giant.setVisible(visible);
-    if (!visible) return;
-    if (this.giantZone !== this.lit) this.giant.setTexture(`zone-tower-${(this.giantZone = this.lit)}`);
+    this.giant.setVisible(visible && this.giantZone === this.lit);
+    // When the name has left the screen, there is time for the next one.
+    if (!visible && this.t >= SHOW) this.paintGiant(this.lit + 1);
+    if (!this.giant.visible) return;
     const { width, height } = this.giant.frame, up = this.calm ? 1 : Math.min(1, t / GIANT_RISE);
     const settle = Math.min(1, Math.max(0, (t - GIANT_RISE) / 50)), breath = this.calm ? 0 : Math.sin(this.age * 0.05) * 0.04;
     this.giant.setCrop(0, height * (1 - up), width, height * up).setY(toY(bottom))
       .setAlpha(Math.min(1, t / 12) * (this.calm ? 0.3 : 0.85 - 0.5 * settle + breath) * this.room);
   }
 
+  private get style(): GateStyle { return gateStyle(this.shown); }
   private letter(image: Image, i: number, y: number): Image {
     const { tower, unit } = this.layout, box = this.boxes[this.shown]![i]!;
     return image.setVisible(true).setScale(1).setRotation(0)

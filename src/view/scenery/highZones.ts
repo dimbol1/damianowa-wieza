@@ -46,6 +46,20 @@ const L = {
   dialLow: layer('time-dial', 'hang', 0, 0.7, { at: [-3.4, 15], spin: -0.003, glow: true }),
   stairs: layer('time-stairs', 'tile', 0.32, 1),
   cube: cross('time-cube', 1.4, { spin: 0.012, glow: true }),
+  glitch: sky('glitch'),
+  tornBlocks: layer('glitch-blocks', 'tile', 0.2, 0.62),
+  tornMoon: layer('glitch-moon', 'hang', 0.03, 0.8, { at: [-3, 4.4] }),
+  tornDial: layer('glitch-dial', 'hang', 0.02, 0.55, { at: [3.2, 6.4], glow: true }),
+  tornGalleon: cross('glitch-galleon', 1.5, { alpha: 0.85 }),
+  tornWhale: cross('glitch-whale', 1.3, { ...GLOW, alpha: 0.6 }),
+  tornStation: cross('glitch-station', 1.1, { alpha: 0.85 }),
+  tornRinged: layer('glitch-ringed', 'hang', 0.02, 0.85, { at: [2.2, 5.4] }),
+  infinity: sky('infinity'),
+  rose: layer('infinity-rose', 'hang', 0, 0.46, { at: [0, 8.9], spin: 0.0016, glow: true }),
+  roseLow: layer('infinity-rose', 'hang', 0, 0.42, { at: [-3.2, 17], spin: -0.0022, glow: true }),
+  sign: layer('infinity-sign', 'hang', 0, 0.56, { at: [0, 8.9], glow: true }),
+  shards: layer('infinity-shards', 'tile', 0.28, 0.9),
+  jewel: cross('infinity-jewel', 1.1, { spin: 0.006, alpha: 0.75 }),
 } as const;
 
 const mix = (pad: number, beat: number, bass: number, arp: number, lead: number): Mix => ({ pad, beat, bass, arp, lead });
@@ -58,10 +72,10 @@ const from = (a: number, b: number, k: number): number => a + (b - a) * k;
  * A long zone: the painted layers come back in other company, while the sky changes in one direction all the way up.
  * `k` goes from 0 at the entrance to 1 at the end.
  */
-function long(back: LayerSpec, step: number, count: number, fronts: readonly Front[], params: (k: number, i: number) => Sky, music: (k: number) => Mix, palettes: readonly Partial<Palette>[]): Beat[] {
+function long(back: LayerSpec, step: number, count: number, fronts: readonly Front[], params: (k: number, i: number) => Sky, music: (k: number, i: number) => Mix, palettes: readonly Partial<Palette>[]): Beat[] {
   return Array.from({ length: count }, (_, i) => {
     const k = i / (count - 1);
-    return beat(i * step, back, params(k, i), fronts[i % fronts.length]!, from(0.4, 1, k), music(k), { palette: palettes[Math.floor(k * (palettes.length - 0.01))]! });
+    return beat(i * step, back, params(k, i), fronts[i % fronts.length]!, from(0.4, 1, k), music(k, i), { palette: palettes[Math.floor(k * (palettes.length - 0.01))]! });
   });
 }
 
@@ -77,6 +91,19 @@ export function endless(part: number): { palette: Palette; sky: Sky } {
   return {
     palette: { main: colour(main, 1, 0.74), accent: colour(accent, 0.95, 0.7), night: colour(accent, 0.6, 0.08) },
     sky: [3 + ((part * 3.3) % 7), 0.2 + 0.1 * (0.5 + 0.5 * Math.sin(part * 1.7)), 0.5 + 0.5 * Math.sin(part * 1.1), 0.75 + 0.25 * Math.sin(part * 2.3)],
+  };
+}
+
+/** A program that hangs: voices drop out and come back. */
+const GLITCH_MIX = [mix(0.8, 0.7, 0.9, 0.5, 0.3), mix(0.5, 0.9, 0.95, 0.8, 0), mix(1, 0.35, 0.6, 0.9, 0.6), mix(0.7, 0.95, 1, 0.4, 0.7), mix(0.4, 0.9, 1, 0.95, 0.2), mix(1, 0.2, 0.5, 0.7, 0.8), mix(0.9, 0.95, 1, 0.9, 0.8)];
+/** Solemn, with quiet places, so nobody gets tired of it in a long climb. */
+const INFINITY_MIX = [mix(0.7, 0.3, 0.6, 0.5, 0.7), mix(0.7, 0.55, 0.75, 0.7, 0.3), mix(0.7, 0.7, 0.85, 0.8, 0), mix(0.7, 0.75, 0.9, 0.75, 0.8), mix(0.7, 0, 0.4, 0.6, 0.5), mix(0.7, 0.6, 0.8, 0.9, 0.2), mix(0.7, 0.8, 0.95, 0.9, 0.9)];
+/** Infinity stays golden, only the second colour walks through the prism, from violet over red to green and back. Blue is left out. */
+function prism(part: number): { palette: Palette; sky: Sky } {
+  const { palette } = endless(part * 1.7 + 4), warm = Math.round(12 * Math.sin(part * 1.9));
+  return {
+    palette: { main: ((0xff << 16) | ((0xcc + warm) << 8) | (0x5e + 2 * warm)), accent: part ? palette.accent : 0xc9a2ff, night: 0x100a26 },
+    sky: [6 + 2.2 * Math.sin(part * 1.3), 1 + 0.6 * Math.sin(part * 0.7), 0.95 + 0.3 * Math.sin(part * 2.1 + 1), 0.7 + 0.3 * Math.sin(part * 1.6)],
   };
 }
 
@@ -155,24 +182,25 @@ export const HIGH_ZONES: readonly ZoneSpec[] = [
     climax: { floor: 50, again: 100 },
     endless,
   },
-  // Both on ready pictures for now. The glitch brings back things of the zones below.
   {
     id: 'glitch', song: 'glitch',
     palette: { main: 0xc6ff3d, accent: 0xff3df0, night: 0x100a24 },
-    beats: long(L.nebula, 14, 7,
-      [[L.rods, null, null], [L.wings, L.satellites, null], [L.cube, L.rods, null], [L.ice, L.cube, null], [L.stag, L.ice, null], [L.rocks2, L.stag, null], [L.wings, L.rocks2, null]],
-      (k) => [from(0.4, 0.8, k), 0.3, 0.2, k], () => mix(0.9, 0.85, 0.95, 0.9, 0.7), [{}, { main: 0xff5fc0, accent: 0xc6ff3d }, { main: 0xe8ff6a, accent: 0xff6a5a }]),
+    // Things of the zones below come back, cut into rows.
+    beats: long(L.glitch, 14, 7,
+      [[L.tornBlocks, L.tornMoon, null], [L.tornGalleon, L.tornBlocks, null], [L.tornDial, L.tornWhale, null], [L.tornStation, L.tornDial, null], [L.tornBlocks, L.tornRinged, null], [L.tornWhale, L.tornRinged, null], [L.tornMoon, L.tornGalleon, L.tornBlocks]],
+      (k, i) => [from(0.35, 1, k), 0.55 + 0.45 * Math.abs(Math.sin(i * 1.9)), from(0.4, 1, k), i % 2 ? 1 : 0.5],
+      (_k, i) => GLITCH_MIX[i]!, [{}, { main: 0xe8ff6a, accent: 0xff5fc0 }, { main: 0xffb03d, accent: 0xff3df0, night: 0x180a26 }, { main: 0xc6ff3d, accent: 0xff6a5a, night: 0x140a2c }]),
     loop: { beat: 0, floors: 98 },
     climax: { floor: 50, again: 100 },
   },
   {
     id: 'infinity', song: 'infinity',
-    palette: { main: 0xfff3c4, accent: 0xc9a2ff, night: 0x100a26 },
-    beats: long(L.beyond, 14, 7,
-      [[L.dial, null, null], [L.ringed, L.dial, null], [L.dialLow, L.ringed, null], [L.comet, L.dialLow, null], [L.dial, L.comet, null], [L.jelly, L.dial, null], [L.dialLow, L.jelly, null]],
-      () => [8, 0.22, 0.6, 0.8], () => mix(1, 0.85, 0.95, 0.95, 0.9), [{}]),
+    palette: { main: 0xffd25e, accent: 0xc9a2ff, night: 0x100a26 },
+    beats: long(L.infinity, 14, 7,
+      [[L.rose, null, null], [L.shards, L.rose, null], [L.jewel, L.shards, null], [L.sign, L.jewel, null], [L.shards, L.sign, null], [L.roseLow, L.jewel, null], [L.jewel, L.shards, null]],
+      () => [6, 1, 1, 0.8], (_k, i) => INFINITY_MIX[i]!, [{}]),
     loop: { beat: 0, floors: 98 },
     climax: { floor: 50, again: 100 },
-    endless: (part) => endless(part * 1.7 + 4),
+    endless: prism,
   },
 ];

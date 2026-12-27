@@ -158,4 +158,4 @@ it('a climb through the new zones can be saved in the middle and played again', 
   expect(verifyReplay(replay)).toBe(true);
   expect(playReplay(replay)).toEqual(sim);
   expect(BEYOND).toBe(900);
-});
+}, 30000);

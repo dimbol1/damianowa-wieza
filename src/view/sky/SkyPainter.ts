@@ -36,6 +36,8 @@ const vec3 = (out: number[], hex: number): number[] => { out[0] = (hex >> 16) / 
 /** Draws the skies of the high zones into small textures named like their shaders. Lives as long as the game. */
 export class SkyPainter {
   private readonly shaders = new Map<string, Shader>();
+  /** Compiled once since the page was opened. The graphics card keeps the program, so making such a sky again takes no time. */
+  private readonly known = new Set<string>();
   private width = 0;
   private height = 0;
   private quality: Quality | null = null;
@@ -69,9 +71,14 @@ export class SkyPainter {
 
   /** Builds one missing sky. Compiling takes a moment, so it is never done during a climb. False: all are ready. */
   prepareNext(): boolean {
-    const name = SKY_NAMES.find((k) => !this.shaders.has(k));
+    const name = SKY_NAMES.find((k) => !this.known.has(k));
     if (!name) return false;
     return this.make(name);
+  }
+  /** Only these skies keep their textures, 2 MB each. Missing ones are made. */
+  keep(names: readonly string[], onScreen: (name: string) => boolean = () => false): void {
+    for (const [name, shader] of this.shaders) if (!names.includes(name) && !onScreen(name)) { shader.destroy(); this.shaders.delete(name); this.painted.delete(name); }
+    for (const name of names) this.prepare(name);
   }
   private make(name: string): boolean {
     if (!this.quality) return false;
@@ -86,6 +93,7 @@ export class SkyPainter {
     }, w / 2, h / 2, w, h, [NOISE]);
     shader.setRenderToTexture(name);
     this.shaders.set(name, shader);
+    this.known.add(name);
     return true;
   }
   /** This one first. Used outside a climb. */

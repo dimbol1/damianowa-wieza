@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import { DEEP, TOWER } from '../../core/config';
 import { Kind, moves, type Platform } from '../../core/elements';
 import type { Drawing } from './atlas';
+import { bareDrawings, bareName, cutRows, dropHelpers, gemDrawings, gemName, GLITCH, hasDeepWidth, INFINITY, pieceOf, rayDrawings, rayName, rowDrawings, rowName, ROWS, slipOf } from './deepPlatforms';
 import { MARKS, RAIL_UNDER, WHEEL } from './elementArt';
 import { GLOW } from './gameArt';
 import { glow, gradient, TAU, type Ctx } from './paint';
@@ -121,8 +122,9 @@ const DRAWN_LOOKS: readonly Look[] = [
     },
   },
 ];
-/** Glitch and infinity borrow theirs for now. */
-const LOOKS: readonly Look[] = [...DRAWN_LOOKS, DRAWN_LOOKS[3]!, DRAWN_LOOKS[6]!];
+/** Under special platforms and gates of the two highest zones. Their plain platforms are in `deepPlatforms.ts`. */
+const SLAB: Look['body'] = (c, t) => { c.fillStyle = vertical(c, 0, 0.36, t.light, t.deep); slab(c, 0.34, 0.08); c.fill(); };
+const BODIES: readonly Look['body'][] = [...DRAWN_LOOKS.map((l) => l.body), SLAB, SLAB];
 function icicle(i: number): number { return 0.42 + 0.34 * Math.abs(Math.sin(i * 2.2 + 1)); }
 function rgbOf(color: string): string { return [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16)).join(','); }
 function lamp(c: Ctx, x: number, y: number, r: number, color: string): void {
@@ -147,17 +149,24 @@ function inUnits(c: Ctx, u: number, draw: () => void): void {
 
 /** Solid part. The landing edge is the same bright line in every zone, only its halo has the colour of the zone. */
 export function platformDrawings(u: number): Drawing[] {
-  return LOOKS.map((look, i) => ({ name: `platform-${i}`, ...frameSize(u), draw: (c) => {
-    const t = TRACKS[i]!;
-    inUnits(c, u, () => look.body(c, t));
-    // A thin shadow between the line and the shape keeps the line sharp.
-    c.fillStyle = 'rgba(6,4,20,.6)';
-    c.fillRect(GLOW * u, (GLOW + 0.13) * u, (HALF + GLOW) * u, 0.05 * u);
-    c.shadowColor = t.a;
-    c.shadowBlur = GLOW * 0.85 * u;
-    c.fillStyle = '#ffeed0';
-    for (let n = 0; n < 2; n++) c.fillRect(GLOW * u, GLOW * u, (HALF + 2 * GLOW) * u, Math.max(2, u * 0.13));
-  } }));
+  const plain = (name: string, zone: number, halo: string): Drawing => ({ name, ...frameSize(u), draw: (c) => {
+    inUnits(c, u, () => BODIES[zone]!(c, TRACKS[zone]!));
+    landingEdge(c, u, HALF + 2 * GLOW, halo);
+  } });
+  return [...BODIES.map((_, i) => plain(`platform-${i}`, i, TRACKS[i]!.a)), ...bareDrawings(u, (c, from, to, color) => landingEdge(c, u, to - from, color, from)),
+    ...rowDrawings(u, (c, zone) => { const t = TRACKS[zone]!, look = DRAWN_LOOKS[zone]!; look.body(c, t); c.globalCompositeOperation = 'lighter'; look.neon(c, u, t.a, t.b); }),
+    ...gemDrawings(u, (c, w) => landingEdge(c, u, w, TRACKS[INFINITY]!.a))];
+}
+function landingEdge(c: Ctx, u: number, wide: number, halo: string, from = 0): void {
+  c.save();
+  c.translate(from * u, 0);
+  // A thin shadow between the line and the shape keeps the line sharp.
+  c.fillStyle = 'rgba(6,4,20,.6)';
+  c.fillRect(GLOW * u, (GLOW + 0.13) * u, wide * u, 0.05 * u);
+  if (halo) { c.shadowColor = halo; c.shadowBlur = GLOW * 0.85 * u; }
+  c.fillStyle = '#ffeed0';
+  for (let n = 0; n < 2; n++) c.fillRect(GLOW * u, GLOW * u, wide * u, Math.max(2, u * 0.13));
+  c.restore();
 }
 /** What makes a platform special, drawn over its solid part. */
 export function markDrawings(u: number): Drawing[] {
@@ -165,12 +174,12 @@ export function markDrawings(u: number): Drawing[] {
 }
 /** Glass tubes alone, for the atlas of lights: they can be off, breathe and flare up. */
 export function neonDrawings(u: number): Drawing[] {
-  return LOOKS.flatMap((look, i) => [0, 1].map((swap) => ({ name: `neon-${i}-${swap}`, ...frameSize(u), draw: (c: Ctx) => {
+  return [...DRAWN_LOOKS.flatMap((look, i) => [0, 1].map((swap) => ({ name: `neon-${i}-${swap}`, ...frameSize(u), draw: (c: Ctx) => {
     const { a, b } = TRACKS[i]!;
     // Never over the landing edge: it needs no help.
     c.beginPath(); c.rect(0, (GLOW + 0.15) * u, 99 * u, 9 * u); c.clip();
     inUnits(c, u, () => look.neon(c, u, swap ? b : a, swap ? a : b));
-  } })));
+  } }))), ...rayDrawings(u)];
 }
 
 /** Thickness of the landing edge with high contrast. */
@@ -183,7 +192,8 @@ const cut = (name: string, width: number, shallow = false): string => `${name}-$
 /** Cuts the halves of all widths out of the drawings: they share the same pixels. */
 export function cutPlatforms(scene: Phaser.Scene, u: number, atlas: 'base' | 'light'): void {
   const texture = scene.textures.get(atlas);
-  const names = [...LOOKS.flatMap((_, i) => (atlas === 'base' ? [`platform-${i}`] : [`neon-${i}-0`, `neon-${i}-1`])), ...(atlas === 'base' ? MARKS.map((_, i) => `mark-${i + 1}`) : [])];
+  const names = atlas === 'base' ? [...BODIES.map((_, i) => `platform-${i}`), ...MARKS.map((_, i) => `mark-${i + 1}`)] : DRAWN_LOOKS.flatMap((_, i) => [`neon-${i}-0`, `neon-${i}-1`]);
+  if (atlas === 'base') { cutRows(texture, u); dropHelpers(); }
   for (const name of names) {
     const f = texture.get(name);
     for (let w: number = DEEP.narrowest; w <= TOWER.width; w += 0.5) {
@@ -200,7 +210,7 @@ type Image = Phaser.GameObjects.Image;
 export const PUSH_STEPS = 16;
 
 /** Pictures of one platform: two mirrored halves of everything, and what only moving ones need. */
-export interface PlatformParts { shade: Image; solid: Image[]; marks: Image[]; neon: Image[]; under: Image; wheels: Image[]; rail: Image; stops: Image[]; /** Only with high contrast: a dark frame, a white line, a post at each end. */ strong: Image[] }
+export interface PlatformParts { shade: Image; solid: Image[]; marks: Image[]; neon: Image[]; /** Glitch: the rows it fell into. */ rows: Image[]; under: Image; wheels: Image[]; rail: Image; stops: Image[]; /** Only with high contrast: a dark frame, a white line, a post at each end. */ strong: Image[] }
 
 /** One platform on the screen. */
 export class PlatformView {
@@ -211,10 +221,17 @@ export class PlatformView {
   private gate = false;
   private kind: number = Kind.Plain;
   private moving = false;
+  /** One picture for the whole platform instead of halves. */
+  private single = false;
+  /** Infinity: crystals, and the light that comes out of them. */
+  private gems = false;
+  /** Glitch: the platform is cut into rows. */
+  private torn = false;
+  private tubes = true;
   private readonly all: Image[];
 
   constructor(private readonly parts: PlatformParts, private readonly u: number) {
-    this.all = [parts.shade, ...parts.solid, ...parts.marks, ...parts.neon, parts.under, ...parts.wheels, parts.rail, ...parts.stops, ...parts.strong];
+    this.all = [parts.shade, ...parts.solid, ...parts.marks, ...parts.neon, ...parts.rows, parts.under, ...parts.wheels, parts.rail, ...parts.stops, ...parts.strong];
   }
 
   hide(): void { for (const i of this.all) i.setVisible(false); }
@@ -231,8 +248,20 @@ export class PlatformView {
     this.moving = moves(p);
     const shallow = gate && width === TOWER.width, swap = floor >= HALFWAY[zone]! ? 1 : 0;
     const size = (i: Image, name: string) => { i.setFrame(cut(name, width, shallow)); i.setRotation(0).setAlpha(1).setDisplaySize((width / 2 + GLOW) * u, i.frame.height); };
-    for (const i of solid) size(i, `platform-${zone}`);
-    for (const i of neon) size(i, `neon-${zone}-${swap}`);
+    const own = !this.kind && !gate && hasDeepWidth(width);
+    this.gems = own && zone === INFINITY;
+    this.torn = own && zone === GLITCH && width !== 3.5;
+    this.tubes = !this.kind && zone < GLITCH;
+    this.single = this.gems || this.torn;
+    if (this.single) {
+      const all = (i: Image, name: string): void => { i.setFrame(name).setRotation(0).setAlpha(1).setDisplaySize((width + 2 * GLOW) * u, i.frame.height); };
+      all(solid[0]!, this.gems ? gemName(floor, width) : bareName(width));
+      if (this.gems) all(neon[0]!, rayName(floor, width));
+    } else {
+      for (const i of solid) size(i, `platform-${zone}`);
+      if (this.tubes) for (const i of neon) size(i, `neon-${zone}-${swap}`);
+    }
+    if (this.torn) this.parts.rows.forEach((i, n) => i.setFrame(rowName(pieceOf(floor, width), width, n)));
     if (this.kind) for (const i of marks) size(i, `mark-${this.kind}`);
     if (!this.moving) return;
     rail.setDisplaySize((width + p.hi - p.lo) * u, 0.12 * u).setAlpha(0.5);
@@ -256,7 +285,7 @@ export class PlatformView {
     const { u } = this, { shade, solid, marks, neon, under } = this.parts, top = y - GLOW * u, special = this.kind !== Kind.Plain;
     const pair = (images: Image[], on: boolean): void => {
       images[0]!.setVisible(on).setPosition(left - GLOW * u, top);
-      images[1]!.setVisible(on).setPosition(middle, top);
+      images[1]!.setVisible(on && !this.single).setPosition(middle, top);
     };
     if (this.kind === Kind.Gap) {
       pair(marks, true);
@@ -280,10 +309,16 @@ export class PlatformView {
       const k = push / PUSH_STEPS, stretch = k < 1 ? 1 + 0.55 * Math.sin(k * Math.PI) * (1 - k * 0.4) : 1;
       for (const m of marks) m.setScale(m.scaleX, stretch).setY(top - GLOW * u * (stretch - 1));
     }
-    pair(neon, lit > 0.02 && !special);
+    pair(neon, lit > 0.02 && (this.tubes || this.gems));
     for (const n of neon) n.setAlpha(Math.min(1, lit * 0.78));
     const light = this.gate ? 0 : Math.min(0.8, (0.2 + this.zone * 0.045) * lit * lit);
     under.setVisible(light > 0.01).setPosition(middle, y + 0.8 * u).setAlpha(light).setDisplaySize((this.wide + 1) * u, (1.9 + 0.5 * Math.max(0, lit - 1)) * u);
+  }
+  /** Glitch: moves the rows apart. `lit` as in `place`, `push`: 0-1, a landing or the big moment of the zone. The landing edge never moves. */
+  tear(middle: number, y: number, lit: number, age: number, push: number): void {
+    if (!this.torn) return;
+    const { u } = this, light = Math.round(255 * Math.min(1, 0.34 + 0.66 * lit)), tint = (light << 16) | (light << 8) | light;
+    this.parts.rows.forEach((row, i) => row.setVisible(true).setPosition(middle + slipOf(i, this.floor, age, push) * u, y + ROWS[i]! * u).setTint(tint));
   }
   /** The rail stands still while the platform runs along it. `from`, `to`: its ends, `way`: which way the platform is going. */
   placeRail(from: number, to: number, left: number, y: number, way: number): void {

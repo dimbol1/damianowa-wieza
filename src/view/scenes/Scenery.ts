@@ -8,7 +8,7 @@ import { drawCreep, drawLogo, CHARGE, LOGO } from '../art/logoArt';
 import type { Layout } from '../layout';
 import { TIER_COLORS } from '../palette';
 import type { Quality } from '../quality';
-import { MAX_LAYERS, type Director } from '../scenery/director';
+import { MAX_LAYERS, swell, type Director } from '../scenery/director';
 import { SIGN_FLICKER, type FlashGuard } from '../scenery/flash';
 import type { PictureStore } from '../scenery/store';
 import type { LayerSpec } from '../scenery/zones';
@@ -241,7 +241,9 @@ export class Scenery {
     sky.time = (this.calm || !this.quality.live ? 30 : this.age / STEP_HZ) % 4000;
     sky.rise = RISE_MOST * (1 - RISE_SOFT / (RISE_SOFT + start / TOWER.floorGap));
     sky.energy = look.energy;
-    sky.climax = look.climax;
+    // What moves the picture, and not only its light, begins softly, and not at all for those who want it calm.
+    const deep = name === 'sky-glitch' || name === 'sky-infinity';
+    sky.climax = !deep ? look.climax : this.calm ? 0 : swell(look.climax);
     sky.main = look.main;
     sky.accent = look.accent;
     sky.night = look.night;

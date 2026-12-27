@@ -58,7 +58,11 @@ const PLAY: Readonly<Record<Voice, (ctx: Ctx, score: Score) => (bar: number) => 
       g.gain.linearRampToValueAtTime(loud, at + 0.35);
       g.gain.setValueAtTime(loud, at + BAR_S - 0.1);
       g.gain.linearRampToValueAtTime(0, end);
-      g.connect(low);
+      if (score.chop && bar % 2) {
+        const cuts = ctx.createGain();
+        for (const i of score.chop) { const t = at + i * STEP; cuts.gain.setValueAtTime(1, t); cuts.gain.linearRampToValueAtTime(0.12, t + 0.008); cuts.gain.setValueAtTime(0.12, t + STEP - 0.02); cuts.gain.linearRampToValueAtTime(1, t + STEP - 0.008); }
+        g.connect(cuts).connect(low);
+      } else g.connect(low);
       for (const n of chord.notes) for (const d of [-7, 6]) osc(ctx, g, score.wave, note(n, 0), at, end, d);
       osc(ctx, g, 'triangle', note(chord.root, -1), at, end);
     };
@@ -81,6 +85,7 @@ const PLAY: Readonly<Record<Voice, (ctx: Ctx, score: Score) => (bar: number) => 
           s.start(at, (i * 0.053 + bar * 0.017) % 0.6, end);
         };
         if (score.snare.includes(i)) drum('bandpass', 1700, 0.42, 0.17);
+        else if (i > 11 && score.roll?.includes(bar)) drum('bandpass', 1500 + 260 * (i - 11), 0.24, 0.08);
         if (i % 4 === 2) drum('highpass', 7000, 0.16, 0.09);
         else if (i % 2 === 1 && (i + bar) % 3 === 0) drum('highpass', 8500, 0.07, 0.04);
       }
@@ -112,10 +117,11 @@ const PLAY: Readonly<Record<Voice, (ctx: Ctx, score: Score) => (bar: number) => 
     const out = echo(ctx, ctx.destination, STEP * 6, 0.38);
     return (bar) => {
       if (bar % 2) return;
-      for (const [i, step, long] of score.melody) {
+      const own = score.phrases?.[bar / 2];
+      for (const [i, step, long] of own ?? score.melody) {
         const at = bar * BAR_S + i * STEP, end = long * STEP * 0.95;
         // Every second phrase answers a little lower.
-        const f = scaleNote(step - ((bar / 2) % 2), 1), g = envelope(ctx, at, 0.015, score.leadWave === 'square' ? 0.08 : 0.13, end), low = filter(ctx, g, 'lowpass', 2600);
+        const f = scaleNote(step - (own ? 0 : (bar / 2) % 2), 1), g = envelope(ctx, at, 0.015, score.leadWave === 'square' ? 0.08 : 0.13, end), low = filter(ctx, g, 'lowpass', 2600);
         g.connect(out);
         osc(ctx, low, score.leadWave, f, at, at + end, 6);
         osc(ctx, low, 'triangle', f, at, at + end, -6);

@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { comboTier } from '../../core/combo';
-import { COMBO, CRUMBLE, MOVE, STEP_HZ, TOWER } from '../../core/config';
+import { DEEP, COMBO, CRUMBLE, MOVE, STEP_HZ, TOWER } from '../../core/config';
 import { AIR } from '../../core/movement';
 import { wallsLit } from '../../core/perks';
 import { is } from '../../core/powers';
@@ -12,7 +12,7 @@ import { ghostFor } from '../../meta/plans';
 import { Ghost } from '../hero/Ghost';
 import { Hero } from '../hero/Hero';
 import { TIER_COLORS, ZONE_LIGHT } from '../palette';
-import { Director } from '../scenery/director';
+import { Director, swell } from '../scenery/director';
 import { FlashGuard } from '../scenery/flash';
 import { ZONE_SPECS, type Mix } from '../scenery/zones';
 import { Announcer } from './Announcer';
@@ -32,6 +32,8 @@ import { Track } from './Track';
 import { ZoneGate } from './ZoneGate';
 
 /** Middle of a floor number below the edge, under the deepest platform. */
+/** Below the rows and crystals of the two highest zones. */
+const LABEL_UNDER_DEEP = 1.62;
 const LABEL_UNDER = 1.22;
 /** The same below the rail of a moving platform. */
 const LABEL_UNDER_RAIL = 1.56;
@@ -161,7 +163,7 @@ export class GameScene extends BaseScene {
     this.numbers = new Numbers(this, this.app.view);
     if (foot > 0) {
       // A window of its own onto the same scenery: the tower goes on behind the bar, platforms end at the line of no return.
-      const shade = dark('solid', 0, bottom, width, foot).setAlpha(FOOT_DARK), seen = new Set<unknown>([...behind, ...this.fx.walls, shade]);
+      const shade = dark('solid', 0, bottom, width, foot).setAlpha(FOOT_DARK), seen = new Set<unknown>([...behind, ...this.fx.walls, this.extras.dark, shade]);
       this.cameras.main.setSize(width, bottom);
       this.cameras.add(0, bottom, width, foot).setScroll(0, bottom).ignore(this.children.list.filter((o) => !seen.has(o)));
     }
@@ -378,6 +380,7 @@ export class GameScene extends BaseScene {
     this.cameraY = old.cameraY + (p.cameraY - old.cameraY) * k;
 
     this.track.tone(this.look.night, this.look.main, this.look.accent);
+    this.track.crash = swell(this.look.climax);
     this.extras.begin();
     const first = Math.max(0, Math.floor(this.cameraY / TOWER.floorGap));
     for (let floor = first; floor < first + this.slots; floor++) this.placePlatform(floor);
@@ -394,7 +397,7 @@ export class GameScene extends BaseScene {
         slot.floor = floor;
         slot.text.set(String(floor));
       }
-      const x = tower.x + ((plat.left + plat.right) / 2 + moved) * unit, y = this.toY(floorY(floor) - (moves(plat) ? LABEL_UNDER_RAIL : LABEL_UNDER));
+      const x = tower.x + ((plat.left + plat.right) / 2 + moved) * unit, y = this.toY(floorY(floor) - (moves(plat) ? LABEL_UNDER_RAIL : floor >= DEEP.from && plat.kind === Kind.Plain ? LABEL_UNDER_DEEP : LABEL_UNDER));
       slot.text.place(x, y, 1, gate ? 0 : 1);
       slot.shade.setVisible(!gate).setPosition(x, y).setDisplaySize(3 * unit, 1.5 * unit).setTint(this.look.night).setAlpha(0.55);
     }

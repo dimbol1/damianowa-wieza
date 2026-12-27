@@ -20,6 +20,8 @@ const SEEN: Readonly<Record<string, Seen>> = {
   },
   'sky-nebula': () => 0.85,
   'sky-beyond': (x, y, { params: p, rise }) => smooth(p[1]! * 0.75, p[1]! * 1.5, Math.hypot(x, (y - 0.24 + rise * 0.003) * 1.8)),
+  'sky-glitch': (x, y, { params: p, rise }) => 0.6 * smooth(0.12 + p[0]! * 0.05, 0.3, Math.hypot(x - 0.05, y - 0.13 + rise * 0.006)),
+  'sky-infinity': () => 0.8,
 };
 export const starsSeen = (sky: string, x: number, y: number, s: SkyNumbers): number => SEEN[sky]?.(x, y, s) ?? 0;
 

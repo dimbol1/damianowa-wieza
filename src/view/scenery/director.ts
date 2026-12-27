@@ -20,6 +20,9 @@ type Rgb = [number, number, number];
 const rgb = (hex: number): Rgb => [hex >> 16, (hex >> 8) & 255, hex & 255];
 const hex = (c: Rgb): number => (Math.round(c[0]) << 16) | (Math.round(c[1]) << 8) | Math.round(c[2]);
 
+/** The big moment for things that move: it grows in a quarter of a second, then goes down as `climax` does. */
+export const swell = (climax: number): number => climax * Math.min(1, (1 - climax) * 10);
+
 /** Index of the beat for a floor counted from the start of its zone. */
 export function beatAt(zone: number, inside: number): number {
   const { beats, loop } = ZONE_SPECS[zone]!, first = beats[loop.beat]!.from;

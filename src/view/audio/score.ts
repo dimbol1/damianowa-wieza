@@ -26,6 +26,8 @@ export interface Score {
   readonly harmony: readonly Harmony[];
   /** [step in sixteenths of a two-bar phrase, step of the scale, length in sixteenths] */
   readonly melody: readonly Note[];
+  /** Instead of one melody that answers itself: one for every two bars. */
+  readonly phrases?: readonly (readonly Note[])[];
   /** Sixteenths of a bar with a bass note. */
   readonly bass: readonly number[];
   /** Order in which the arpeggio walks over the chord, and how many sixteenths lie between two notes. */
@@ -41,6 +43,10 @@ export interface Score {
   readonly kick: readonly number[];
   readonly snare: readonly number[];
   readonly fill: boolean;
+  /** Sixteenths in which the pad is cut off, in every second bar, like a tape that skips. */
+  readonly chop?: readonly number[];
+  /** Bars that end with the snare caught in a loop. */
+  readonly roll?: readonly number[];
 }
 const FOUR = [0, 4, 8, 12], BACK = [4, 12];
 const make = (harmony: readonly Harmony[], melody: readonly Note[], more: Partial<Score>): Score => ({
@@ -63,9 +69,26 @@ export const SCORES: Readonly<Record<Song, Score>> = {
   nebula: make([Dm, F, G, Am, Dm, F, C, G], [[0, 7, 3], [3, 8, 3], [6, 9, 4], [10, 10, 6], [16, 12, 6], [22, 10, 4], [26, 9, 6]], { bass: [0, 2, 3, 5, 6, 8, 10, 11, 13, 14], arp: [0, 2, 1, 3, 2, 3], high: 2, pad: 1900, fill: true }),
   // The melody of the street, twice as high and turned around: the way comes back to its beginning.
   beyond: make([Am, G, F, Em, Dm, Em, F, G], [[0, 9, 6], [6, 8, 3], [9, 7, 3], [12, 5, 4], [16, 7, 4], [20, 8, 3], [23, 9, 9]], { bass: [0, 3, 6, 9, 12, 14], arp: [3, 2, 1, 0, 1, 2], high: 2, pad: 2200, kick: [0, 3, 6, 9, 12], fill: true }),
-  // Both for now: known songs over other chords and drums.
-  glitch: make([Am, Am, F, F, Am, Am, Em, Em], [[0, 5, 2], [2, 5, 2], [4, 5, 2], [8, 7, 3], [16, 5, 2], [18, 5, 2], [20, 5, 2], [24, 3, 5]], { bass: [0, 1, 2, 6, 8, 9, 10, 14], arp: [0, 0, 3, 3], high: 2, pad: 900, leadWave: 'square', kick: [0, 2, 8, 10], fill: true }),
-  infinity: make([F, G, Am, C, F, G, Em, Am], [[0, 9, 6], [6, 8, 3], [9, 7, 3], [12, 5, 4], [16, 7, 4], [20, 8, 3], [23, 9, 9]], { bass: [0, 4, 6, 8, 12, 14], arp: [0, 1, 2, 3, 2, 1], high: 2, pad: 2000, wave: 'triangle' }),
+  // The first bars of the street, the storm, the aurora and the nebula, each caught in a loop before it can go on.
+  glitch: make([Am, Am, Dm, Dm, F, C, Em, Em], [], {
+    phrases: [
+      [[0, 4, 2], [2, 3, 2], [4, 4, 2], [6, 3, 2], [8, 4, 1], [9, 4, 1], [10, 4, 1], [11, 4, 1], [16, 4, 3], [19, 3, 3], [22, 2, 4], [28, 0, 4]],
+      [[0, 5, 2], [2, 5, 2], [4, 5, 2], [6, 4, 3], [12, 5, 1], [13, 5, 1], [14, 5, 1], [16, 5, 2], [18, 5, 2], [22, 4, 3], [26, 3, 6]],
+      [[0, 7, 6], [6, 8, 2], [8, 7, 6], [14, 8, 2], [16, 7, 3], [19, 8, 1], [20, 7, 1], [21, 8, 1], [22, 9, 4], [26, 11, 6]],
+      [[0, 7, 3], [3, 8, 3], [6, 9, 2], [8, 9, 2], [10, 9, 1], [11, 9, 1], [12, 9, 1], [13, 9, 1], [16, 12, 6], [24, 2, 2], [26, 2, 2], [28, 2, 4]],
+    ],
+    bass: [0, 1, 2, 6, 8, 9, 10, 14], arp: [0, 0, 3, 3, 1, 1, 2, 2], high: 2, pad: 950, leadWave: 'square', kick: [0, 2, 8, 10], fill: true, chop: [3, 6, 7, 11, 13, 14], roll: [3, 7],
+  }),
+  // A hymn: long notes over chords that only turn home at the very end, so the loop does not feel like one.
+  infinity: make([F, G, Am, C, Dm, F, G, Am], [], {
+    phrases: [
+      [[0, 7, 8], [8, 9, 8], [16, 10, 12]],
+      [[0, 9, 6], [6, 10, 6], [12, 12, 10], [24, 10, 8]],
+      [[0, 7, 12], [14, 8, 4], [18, 9, 12]],
+      [[0, 12, 8], [8, 10, 4], [12, 9, 6], [20, 7, 12]],
+    ],
+    bass: [0, 6, 8, 14], arp: [0, 2, 1, 3, 2, 3, 1, 2], high: 2, pad: 2100, wave: 'triangle', leadWave: 'triangle', kick: [0, 8], snare: [12], fill: true,
+  }),
 };
 /** A minor pentatonic: any of these notes fits any chord above. */
 export const PENTATONIC = [0, 3, 5, 7, 10] as const;

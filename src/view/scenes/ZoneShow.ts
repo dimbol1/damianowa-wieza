@@ -34,6 +34,7 @@ export class ZoneShow {
   private readonly idle = createSim(0, [0]);
   private readonly first: number;
   private climbed: number;
+  private age = 0;
   private readonly tall: number;
 
   /** `climber`: he waits at the bottom on a platform of this zone. */
@@ -67,6 +68,8 @@ export class ZoneShow {
     const p = this.idle.players[0]!, ground = base - 7.2 * u, left = width / 2 - (WIDE / 2) * u;
     this.platform.tone(look.night, mixed(0xffffff, look.main, 0.38), mixed(look.main, look.accent, 0.4));
     this.platform.place(left, width / 2, ground, 1);
+    this.age += this.app.look.calm ? 0 : steps;
+    this.platform.tear(width / 2, ground, 1, this.age, 0);
     for (let i = steps; i > 0; i--) this.hero.step(p, 0, 0);
     this.hero.draw(p, 0, p.x, p.y, 1, (x) => width / 2 - u + (x - p.x) * u, (at) => ground - (at - p.y) * u);
   }

@@ -1,4 +1,9 @@
 import { TOWER } from '../../core/config';
+import { tear } from './glitchArt';
+
+/** Two gates look like their zones: a name cut into rows, and one folded from golden glass. */
+export type GateStyle = 'plain' | 'torn' | 'glass';
+export const gateStyle = (zone: number): GateStyle => (zone === 8 ? 'torn' : zone === 9 ? 'glass' : 'plain');
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -38,11 +43,30 @@ function spread(c: Ctx, u: number, name: string, size: number, draw: (letter: st
 }
 
 /** The name on the gate: white tubes with a cold glow. */
-export function drawZoneName(c: Ctx, u: number, name: string): LetterBox[] {
+export function drawZoneName(c: Ctx, u: number, name: string, style: GateStyle = 'plain'): LetterBox[] {
+  const boxes = drawName(c, u, name, style);
+  if (style === 'torn') tear(c, ZONE_NAME.width * u, ZONE_NAME.height * u, 0.2 * u, 0.16 * u, Math.max(1, Math.round(0.06 * u)));
+  return boxes;
+}
+/** Triangles of golden and violet glass, for letters filled with them. */
+function facets(c: Ctx, size: number): CanvasPattern | string {
+  const canvas = document.createElement('canvas'), q = canvas.getContext('2d')!, s = Math.max(4, Math.round(size)), colors = ['#fff3c4', '#ffd25e', '#ffffff', '#ffb0d8', '#d9c0ff', '#ffe9a8'];
+  canvas.width = canvas.height = s * 2;
+  for (let x = 0; x < 2; x++) for (let y = 0; y < 2; y++) for (let k = 0; k < 2; k++) {
+    q.fillStyle = colors[(x * 3 + y * 2 + k * 3) % 6]!;
+    q.beginPath();
+    if ((x + y) % 2) { q.moveTo(x * s, y * s); q.lineTo((x + 1) * s, (y + 1) * s); q.lineTo((x + (k ? 1 : 0)) * s, (y + (k ? 0 : 1)) * s); }
+    else { q.moveTo((x + 1) * s, y * s); q.lineTo(x * s, (y + 1) * s); q.lineTo((x + k) * s, (y + k) * s); }
+    q.fill();
+  }
+  return c.createPattern(canvas, 'repeat') ?? '#fff3c4';
+}
+function drawName(c: Ctx, u: number, name: string, style: GateStyle): LetterBox[] {
   const size = 1.6 * u, y = ZONE_NAME.height * u * 0.52;
   const fill = c.createLinearGradient(0, -size / 2, 0, size / 2);
   fill.addColorStop(0.1, '#ffffff');
   fill.addColorStop(0.9, '#8fe6ff');
+  const glass = style === 'glass';
   const each = (paint: (letter: string) => void) => spread(c, u, name, size, (letter, x, stretch) => {
     c.save();
     c.translate(x, y);
@@ -53,11 +77,11 @@ export function drawZoneName(c: Ctx, u: number, name: string): LetterBox[] {
   each((letter) => {
     c.shadowColor = '#2fb8ff';
     c.shadowBlur = 0.42 * u;
-    c.strokeStyle = COLD;
-    c.lineWidth = 0.07 * u;
+    c.strokeStyle = glass ? '#ffd25e' : COLD;
+    c.lineWidth = (glass ? 0.1 : 0.07) * u;
     c.strokeText(letter, 0, 0);
   });
-  return each((letter) => { c.fillStyle = fill; c.fillText(letter, 0, 0); });
+  return each((letter) => { c.fillStyle = glass ? facets(c, 0.36 * u) : fill; c.fillText(letter, 0, 0); });
 }
 
 /** Two lines at most, as even as possible. */
@@ -72,7 +96,7 @@ function lines(name: string): string[] {
 }
 
 /** The same name as a giant neon running up the tower, read from the bottom to the top. */
-export function drawZoneTower(c: Ctx, u: number, name: string): void {
+export function drawZoneTower(c: Ctx, u: number, name: string, style: GateStyle = 'plain'): void {
   const w = ZONE_TOWER.width * u, h = ZONE_TOWER.height * u, rows = lines(name), band = (w * 0.94) / rows.length, size = 4 * u;
   c.textAlign = 'center';
   c.textBaseline = 'middle';
@@ -103,6 +127,12 @@ export function drawZoneTower(c: Ctx, u: number, name: string): void {
     c.fillText(text, 0, size * 0.04);
     c.restore();
   });
+  if (style === 'torn') tear(c, w, h, 0.8 * u, 1 * u, Math.max(1, Math.round(0.12 * u)));
+  if (style !== 'glass') return;
+  c.globalCompositeOperation = 'source-atop';
+  c.globalAlpha = 0.5;
+  c.fillStyle = facets(c, 1.5 * u);
+  c.fillRect(0, 0, w, h);
 }
 
 export function drawSpark(c: Ctx, size: number): void {

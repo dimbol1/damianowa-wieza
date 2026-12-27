@@ -1,5 +1,5 @@
 /**
- * The skies of the six high zones. They are drawn small and stretched, so they cost little, and they need no pictures
+ * The skies of the high zones. They are drawn small and stretched, so they cost little, and they need no pictures
  * except one of noise. Every sky gets four numbers (`uP`) from the zone data and changes softly with them.
  * No line may be brighter than the edges to land on: `done` keeps everything below that.
  */
@@ -259,6 +259,67 @@ void main() {
   done(col);
 }`;
 
+/** Glitch: a net that falls into itself. uP: pull of the hole, how far whole rows slide aside, dead cells, warmth of the ground. */
+const GLITCH = `
+float aside(float row, float n) { return step(.68, hash(vec2(row, n))) * (hash(vec2(n + 3.1, row)) - .5); }
+void main() {
+  vec2 p = place();
+  /* rows of the picture slide aside, each at its own time, and stay there: never a flash */
+  float row = floor(p.y * 15. + 40.), t = uTime * .22 + hash(vec2(row, 1.7)) * 3., n = floor(t), e = smoothstep(0., .14, fract(t));
+  float off = mix(aside(row, n), aside(row, n + 1.), e) * (.34 + .5 * uClimax) * uP.y;
+  p.x += off;
+  vec2 c = vec2(.05, .13 - uRise * .006), d = p - c;
+  float r = length(d), hole = .085 + .03 * uP.x + .16 * uClimax;
+  vec3 col = mix(uN * .75, uN * 1.3 + vec3(.11, .02, .2), smoothstep(.95, -.55, p.y));
+  col += mix(uB, uA, .22) * smoothstep(.1, -1.1, p.y) * .12 * uP.w;
+  col += mix(uB, vec3(.45, .12, .9), .45) * exp(-r * 3.1) * (.5 + .4 * uClimax);
+  /* where this point of the net came from, before the hole pulled it in */
+  float pull = .2 + .75 * uP.x + 1.6 * uClimax, far = sqrt(r * r + pull * r * .62), turn = (.75 + uP.x + 1.4 * uClimax) * exp(-far * 1.9), ct = cos(turn), st = sin(turn);
+  vec2 q = mat2(ct, -st, st, ct) * d / max(r, .001) * far * 10.5 + vec2(uTime * .035, uTime * .05), f = abs(fract(q) - .5), id = floor(q);
+  float thin = .03 * far / max(r, .05), near = smoothstep(hole * .8, hole * 3.4, r);
+  vec2 net = smoothstep(vec2(.5 - thin * 1.5), vec2(.5 - thin * .4), f);
+  col += (uA * net.x * .24 + uB * net.y * .34) * near * exp(-far * .45) * (1. + .5 * uEnergy);
+  /* cells that lost their picture */
+  float h = hash(id), dead = step(1. - .16 * uP.z, h) * (.5 + .5 * sin(uTime * .5 + h * 90.));
+  col += mix(uA, uB, step(.5, hash(id + 5.))) * dead * .16 * near;
+  /* a row that has moved shows its torn edge in both colours */
+  float torn = smoothstep(.02, .1, abs(off)), line = fract(p.y * 15.);
+  col += (uA * smoothstep(.1, 0., line) + uB * smoothstep(.9, 1., line)) * torn * .1;
+  col *= smoothstep(hole * .82, hole * 1.5, r);
+  done(col);
+}`;
+
+/** Infinity: a kaleidoscope. uP: size of the shards, how fast it turns, light of the shards, light of the golden rings. */
+const INFINITY = `
+vec3 glass(vec2 q, float seed) {
+  vec2 s = vec2(q.x + q.y * .57735, q.y * 1.1547), id = floor(s), f = fract(s);
+  float up = step(1., f.x + f.y), e = mix(min(min(f.x, f.y), 1. - f.x - f.y), min(min(1. - f.x, 1. - f.y), f.x + f.y - 1.), up);
+  float h = hash(id + up * 17.3 + seed), k = hash(id + up * 5.7 + seed + 9.);
+  float lit = h * h * (.62 + .38 * sin(uTime * .35 + h * 50.));
+  /* most of the glass is violet and of the second colour, gold is only where the light falls */
+  vec3 c = mix(mix(vec3(.4, .17, .95), uB, smoothstep(.4, .95, k)), uA, smoothstep(.8, .97, h));
+  return c * (lit * .42 * uP.z + smoothstep(.045, .012, e) * (.12 + .3 * lit));
+}
+void main() {
+  vec2 p = place(), d = p - vec2(0., .13 - uRise * .004);
+  float r = length(d), wedge = TAU / 12., turn = uTime * .018 * uP.y, a = abs(mod(atan(d.y, d.x) + turn, wedge) - wedge * .5);
+  vec2 q = r * vec2(cos(a), sin(a));
+  vec3 col = uN * (.55 + .5 * smoothstep(1., -.2, r));
+  float t = uTime * .02 * uP.y, open = 1. - .22 * uClimax;
+  /* shards move behind the mirrors, so the pattern is never the same again */
+  col += glass(q * uP.x * open + vec2(t, t * .6), 1.) * (.95 * exp(-r * .75));
+  col += glass(q.yx * uP.x * .52 * open + vec2(-t * .7, .4 + t * .5), 4.) * .62;
+  /* golden rings with six corners run slowly outwards */
+  float six = TAU / 6., b = abs(mod(atan(d.y, d.x) - turn * .5, six) - six * .5), ring = r * cos(b), at = fract(log(ring + .03) * 1.7 - uTime * .035 * uP.y - uClimax * .8);
+  col += uA * smoothstep(.018 / (ring + .1) * .35 + .012, 0., abs(at - .5)) * uP.w * .36 * smoothstep(.03, .2, r);
+  /* the light in the middle */
+  float rays = .5 + .5 * n2(vec2(a * 1.4, uTime * .012));
+  col += mix(uA, vec3(1., .9, .7), .4) * (exp(-r * 8.) * .75 + exp(-r * 3.4) * .2 * rays) * (1. + 1.1 * uClimax);
+  col += mix(uA, uB, smoothstep(.1, .7, r)) * uClimax * .24 * pow(rays, 2.) * exp(-r * 1.2);
+  col *= 1. - .28 * smoothstep(.25, 1.15, abs(p.y));
+  done(col);
+}`;
+
 /** By the index of the zone. The two lowest zones are painted, not computed. */
 export const SKIES: Readonly<Record<string, string>> = {
   'sky-clouds': HEAD + CLOUDS,
@@ -267,5 +328,7 @@ export const SKIES: Readonly<Record<string, string>> = {
   'sky-orbit': HEAD + ORBIT,
   'sky-nebula': HEAD + NEBULA,
   'sky-beyond': HEAD + BEYOND,
+  'sky-glitch': HEAD + GLITCH,
+  'sky-infinity': HEAD + INFINITY,
 };
 export const SKY_NAMES: readonly string[] = Object.keys(SKIES);

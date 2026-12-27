@@ -1,6 +1,6 @@
 
-/** One picture to be made: `draw` paints all of it, every time in the same way. */
-export interface Picture { width: number; height: number; draw: (c: CanvasRenderingContext2D) => void }
+/** One picture to be made: `draw` paints all of it, every time in the same way. `from`, `to`: only these rows of pixels are needed now. */
+export interface Picture { width: number; height: number; draw: (c: CanvasRenderingContext2D, from?: number, to?: number) => void }
 /** Where finished pictures go. In the game: textures of Phaser. */
 export interface Shelf { put(key: string, canvas: HTMLCanvasElement): void; drop(key: string): void }
 export type Describe = (key: string) => Picture;
@@ -62,7 +62,7 @@ export class PictureStore {
       c.beginPath();
       c.rect(0, job.row, canvas.width, height);
       c.clip();
-      picture.draw(c);
+      picture.draw(c, job.row, job.row + height);
       c.restore();
       // Drawings may leave the canvas turned or scaled.
       c.setTransform(1, 0, 0, 1, 0, 0);

@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { COMBO, ZONES } from '../src/core/config';
 import { comboTier } from '../src/core/combo';
 import { SCENERY_ARTS } from '../src/view/art/sceneryArt';
-import { Director, MAX_LAYERS, PART, beatAt } from '../src/view/scenery/director';
+import { Director, MAX_LAYERS, PART, beatAt, swell } from '../src/view/scenery/director';
 import { FlashGuard, MAX_FLASHES, SIGN_FLICKER } from '../src/view/scenery/flash';
-import { floorY, zoneIndex } from '../src/core/tower';
+import { Kind } from '../src/core/elements';
+import { floorY, platformAt, zoneIndex } from '../src/core/tower';
+import { hasDeepWidth, pieceOf, PIECES, ROW_COUNT, slipOf } from '../src/view/art/deepPlatforms';
 import { HALFWAY } from '../src/view/art/platformArt';
 import { PIECE } from '../src/view/art/trackArt';
 import { TRACKS } from '../src/view/art/trackColours';
@@ -33,8 +35,7 @@ describe('zones as data', () => {
     expect(new Set(ZONE_SPECS.map((z) => z.palette.main)).size).toBe(ZONES.length);
     // Only the rain falls in more than one zone.
     const seen = new Map<string, number>();
-    // Glitch and infinity live on borrowed pictures until they get their own.
-    ZONE_SPECS.slice(0, 8).forEach((_, i) => zoneArts(i).forEach((a) => seen.set(a, (seen.get(a) ?? 0) + 1)));
+    ZONE_SPECS.forEach((_, i) => zoneArts(i).forEach((a) => seen.set(a, (seen.get(a) ?? 0) + 1)));
     expect([...seen].filter(([, n]) => n > 1).map(([a]) => a)).toEqual(['rain']);
     for (const z of ZONE_SPECS) expect(z.climax.floor).toBeLessThan((ZONES[ZONE_SPECS.indexOf(z) + 1] ?? Infinity) - ZONES[ZONE_SPECS.indexOf(z)]!);
   });
@@ -75,6 +76,38 @@ describe('track', () => {
       const [r, , b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
       expect(b! > 180 && r! < 110, c).toBe(false);
     }
+  });
+});
+
+describe('platforms of the two highest zones', () => {
+  it('every plain platform there has a picture of its own width', () => {
+    for (let seed = 1; seed <= 6; seed++) for (let f = 1500; f < 6000; f++) {
+      const p = platformAt(seed, f), width = p.right - p.left;
+      if (p.kind !== Kind.Plain) continue;
+      expect(hasDeepWidth(width), `floor ${f}: ${width}`).toBe(true);
+      if (f < 2500) { expect(width).not.toBe(3.5); expect(pieceOf(f, width)).toBeLessThan(PIECES); }
+    }
+  });
+  it('the old platforms repeat together with the layout: four of them, three times', () => {
+    for (let step = 0; step < 4; step++) {
+      const all = [0, 4, 8].map((by) => pieceOf(1526 + step + by, 3));
+      expect(new Set(all).size).toBe(1);
+      expect(pieceOf(1538 + step, 3)).not.toBe(all[0]);
+    }
+  });
+  it('torn rows slide and never jump, and stay near their place', () => {
+    for (let row = 0; row < ROW_COUNT; row++) for (const floor of [1501, 1777, 2499]) {
+      let last = slipOf(row, floor, 0, 0);
+      for (let age = 1; age < 1500; age++) {
+        const now = slipOf(row, floor, age, 0);
+        expect(Math.abs(now - last)).toBeLessThan(0.06);
+        expect(Math.abs(now)).toBeLessThan(0.5);
+        last = now;
+      }
+    }
+  });
+  it('the big moment of a moving picture grows softly', () => {
+    for (let c = 1; c > 0; c -= 1 / 150) expect(Math.abs(swell(c) - swell(c - 1 / 150))).toBeLessThan(0.08);
   });
 });
 

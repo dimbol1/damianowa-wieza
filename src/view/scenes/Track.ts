@@ -3,8 +3,9 @@ import { CRUMBLE, STEP_HZ, TOWER, ZONES } from '../../core/config';
 import { isGone, Kind, moves, type Platform } from '../../core/elements';
 import { floorY, zoneIndex } from '../../core/tower';
 import { bake } from '../art/bake';
+import { ROW_COUNT } from '../art/deepPlatforms';
 import { PlatformView, PUSH_STEPS } from '../art/platformArt';
-import { drawGlass, PIECE, PILLAR, PILLAR_GLOW } from '../art/trackArt';
+import { CLEAR_FROM, drawGlass, drawWallLight, PIECE, PILLAR, PILLAR_GLOW, WALL_LIGHT } from '../art/trackArt';
 import { TRACKS } from '../art/trackColours';
 import type { Layout } from '../layout';
 import { mixed } from '../palette';
@@ -27,11 +28,14 @@ export function makePlatforms(scene: Phaser.Scene, count: number, unit: number, 
   const part = (frame: string): Image => scene.add.image(0, 0, 'base', frame).setVisible(false);
   const pair = (make: () => Image): Image[] => [make().setOrigin(0), make().setOrigin(0).setFlipX(true)];
   const row = <T>(make: () => T): T[] => Array.from({ length: count }, make);
-  const shade = row(() => part('shade')), under = row(() => light('lit')), solid = row(() => pair(() => part('solid')));
+  const shade = row(() => part('shade')), under = row(() => light('lit'));
+  // The rows of a torn platform are behind its landing edge.
+  const rows = row(() => Array.from({ length: ROW_COUNT }, () => part('solid').setOrigin(0.5, 0)));
+  const solid = row(() => pair(() => part('solid')));
   const rails = row(() => ({ rail: part('rail'), stops: [part('stop'), part('stop')], wheels: [part('wheel'), part('wheel').setFlipX(true)] }));
   const marks = row(() => pair(() => part('solid'))), neon = row(() => pair(() => light('spark')));
   const strong = row(() => (contrast ? ['solid', 'white', 'white', 'white'].map((f) => part(f).setOrigin(0)) : []));
-  return under.map((u, i) => new PlatformView({ strong: strong[i]!, shade: shade[i]!, under: u, solid: solid[i]!, marks: marks[i]!, neon: neon[i]!, ...rails[i]! }, unit));
+  return under.map((u, i) => new PlatformView({ strong: strong[i]!, shade: shade[i]!, under: u, solid: solid[i]!, marks: marks[i]!, neon: neon[i]!, rows: rows[i]!, ...rails[i]! }, unit));
 }
 
 /**
@@ -41,6 +45,8 @@ export function makePlatforms(scene: Phaser.Scene, count: number, unit: number, 
 export class Track {
   readonly platforms: PlatformView[] = [];
   private readonly glass: Image[] = [];
+  /** Light at the right wall, where the glass is clear. */
+  private readonly gleam: Image[] = [];
   private readonly pillars: Image[] = [];
   private readonly tubes: Image[] = [];
   private readonly bits: Image[] = [];
@@ -51,6 +57,8 @@ export class Track {
   /** The highest zone that is awake, and how high its light has climbed. */
   private awake = 0;
   private front = Infinity;
+  /** The big moment of the scenery, 1 to 0: whatever is torn comes further apart. */
+  crash = 0;
   private age = 0;
   /** Steps since the last landing on every platform of the pool. */
   private readonly touched: Float64Array;
@@ -73,9 +81,13 @@ export class Track {
     this.touchedFloor = new Int32Array(slots).fill(-1);
     // Whoever asks for high contrast gets a quiet background. Nobody else has anything in front of the view.
     if (contrast) scene.add.image(tower.x, 0, 'base', 'solid').setOrigin(0).setDisplaySize(tower.width, height).setAlpha(0.62);
-    ZONES.forEach((_, zone) => bake(scene, `glass-${zone}`, tower.width, PIECE * u, (c) => drawGlass(c, Math.round(tower.width), Math.round(PIECE * u), u, zone)));
+    ZONES.forEach((_, zone) => {
+      if (zone < CLEAR_FROM) bake(scene, `glass-${zone}`, tower.width, PIECE * u, (c) => drawGlass(c, Math.round(tower.width), Math.round(PIECE * u), u, zone));
+      else bake(scene, `glass-${zone}`, WALL_LIGHT * u, 4, (c) => drawWallLight(c, Math.round(WALL_LIGHT * u), 4, zone));
+    });
     const pieces = Math.ceil(height / (PIECE * u)) + 1;
     for (let i = 0; i < pieces; i++) this.glass.push(scene.add.image(tower.x, 0, 'glass-0').setOrigin(0, 1).setDisplaySize(tower.width, PIECE * u + 0.5));
+    for (let i = 0; i < pieces; i++) this.gleam.push(scene.add.image(tower.x + tower.width, 0, 'glass-2').setOrigin(1, 1).setFlipX(true).setVisible(false));
     for (let i = 0; i < pieces * 2; i++) this.pillars.push(scene.add.image(0, 0, 'base', 'pillar-0').setOrigin(0, 1).setFlipX(i % 2 === 1));
     for (let i = 0; i < pieces * 2; i++) this.tubes.push(scene.add.image(0, 0, 'light', 'pillar-neon-0').setOrigin(0, 1).setFlipX(i % 2 === 1).setBlendMode(Phaser.BlendModes.ADD));
   }
@@ -175,7 +187,9 @@ export class Track {
     view.tone(this.night, this.tubeTint, this.light);
     const flare = this.touchedFloor[i] === floor ? 1 - this.touched[i]! / FLARE_STEPS : 0;
     if (this.cracked === floor && crackFloor !== floor) { view.whole(); this.cracked = -1; }
-    view.place(toX(left), toX((left + right) / 2), y, this.lightAt(floorY(floor), view.zone) + flare * 0.7, floor === this.pushed ? this.push : PUSH_STEPS);
+    const middle = toX((left + right) / 2), light = this.lightAt(floorY(floor), view.zone);
+    view.place(toX(left), middle, y, light + flare * 0.7, floor === this.pushed ? this.push : PUSH_STEPS);
+    view.tear(middle, y, light, this.calm ? 0 : this.age, this.calm ? 0 : Math.max(flare * flare, this.crash));
     if (moves(p)) view.placeRail(toX(p.left + p.lo), toX(p.right + p.hi), toX(left), y, way);
     if (floor !== crackFloor) return;
     this.cracked = floor;
@@ -192,7 +206,9 @@ export class Track {
       // Whole pixels, and every piece begins just where the one below ends: half a pixel too much would be seen as a line.
       const y = Math.round(toY(bottom)), tall = y - Math.round(toY(bottom + PIECE)), key = `glass-${zone}`;
       if (g.texture.key !== key) g.setTexture(key);
-      g.setDisplaySize(tower.width, tall).setY(y);
+      const clear = zone >= CLEAR_FROM, other = this.gleam[n]!.setVisible(clear);
+      g.setDisplaySize(clear ? WALL_LIGHT * u : tower.width, tall).setY(y);
+      if (clear) { if (other.texture.key !== key) other.setTexture(key); other.setDisplaySize(WALL_LIGHT * u, tall).setY(y); }
       const light = Math.min(1, this.lightAt(bottom + PIECE / 2, zone) * (0.62 + 0.38 * energy));
       for (const side of [0, 1]) {
         this.pillars[n * 2 + side]!.setFrame(`pillar-${zone}`).setDisplaySize(PILLAR * u, tall).setPosition(side ? toX(TOWER.width) : toX(-PILLAR), y);

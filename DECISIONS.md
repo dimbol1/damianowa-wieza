@@ -328,3 +328,9 @@
 - **Eclipse** niczego nie zmienia w zasadach. Postać i dopalenia zostają widoczne, przyciemnienie wchodzi 0,4 s, więc to nie jest błysk.
 - Zwężenie zawsze o całe jednostki: środek platformy i odstępy zostają bez zmian.
 - Wieża na ekranie startowym ma niższe piętra (0,176 zamiast 0,197), żeby zmieściło się 10 stref.
+
+## v0.8.1: wygląd Glitch i Infinity, równe klatki (zasady 13)
+- **Projekt A** wybrał Damian (27.12.2026) spośród trzech. Platformy specjalne w obu strefach zostają takie jak wszędzie, pocięte i kryształowe są tylko zwykłe, więc psucia nie da się pomylić z kruchą platformą. Kontur Buga jest jedyną różową ramką.
+- **Obrazy na szerokość, nie połówki:** pocięta platforma nie jest symetryczna, a kryształy rosną ku środkowi. Szerokości od 1500 są policzone (`DEEP_WIDTHS`), nieznana dostaje zwykłą płytę, pilnuje tego test.
+- **Klatki liczone w odświeżeniach:** czasy z przeglądarki są za nierówne. Test: do ±2 ms rozrzutu ani jednego złego odstępu przy 60, 90 i 120 Hz. Gdy telefon sam zejdzie do 80 Hz, rysuje się wszystko, bo co drugie dałoby 40.
+- **Pamięć:** wielka nazwa strefy tylko jedna naraz, nieba tylko dla obecnej, następnej i startowej strefy. Programy cieniowania zostają w karcie, więc ponowne zrobienie nieba nic nie kosztuje.

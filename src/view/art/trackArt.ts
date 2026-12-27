@@ -81,8 +81,39 @@ const DRAWN_PILLARS: readonly Pillar[] = [
   },
 ];
 
-/** Glitch and infinity borrow theirs for now. */
-const PILLARS: readonly Pillar[] = [...DRAWN_PILLARS, DRAWN_PILLARS[3]!, DRAWN_PILLARS[4]!];
+/** Glitch: pieces of the pillars below, each a little beside its place. Zone and shift for every half of a unit. */
+const TORN = [[0, 0], [0, 0.05], [5, -0.05], [5, 0.04], [3, 0], [3, -0.06], [7, 0.05], [7, -0.03]] as const;
+const torn = (c: Ctx, draw: (p: Pillar, t: { a: string; b: string; light: string; deep: string }) => void): void => TORN.forEach(([zone, by], i) => {
+  c.save();
+  c.beginPath(); c.rect(-1, (i * H) / 8, 4, H / 8 - 0.03); c.clip();
+  c.translate(by, 0);
+  draw(DRAWN_PILLARS[zone]!, TRACKS[zone]!);
+  c.restore();
+});
+/** Infinity: long prisms of gold, one above the other. Upper end and height in a piece. */
+const PRISMS = [[0.08, 2.35], [2.55, 1.37]] as const;
+const prism = (p: Pick<Ctx, 'moveTo' | 'lineTo'>, y: number, h: number): void => {
+  p.moveTo(X, y); p.lineTo(X + R, y + 0.3); p.lineTo(X + R, y + h - 0.3); p.lineTo(X, y + h); p.lineTo(X - R, y + h - 0.3); p.lineTo(X - R, y + 0.3); p.lineTo(X, y);
+};
+const PILLARS: readonly Pillar[] = [...DRAWN_PILLARS,
+  { solid: (c) => torn(c, (p, t) => p.solid(c, t.light, t.deep)), neon: (c, u) => torn(c, (p, t) => p.neon(c, u, t.a, t.b)) },
+  {
+    solid: (c) => {
+      for (const [y, h] of PRISMS) {
+        c.fillStyle = gradient(c, X - R, y, X + R, y + h, [[0, '#fff3c4'], [0.35, '#d9962a'], [0.7, '#7a3f8a'], [1, '#3a1a6a']]);
+        c.beginPath(); prism(c, y, h); c.fill();
+        c.fillStyle = 'rgba(255,250,225,.5)';
+        c.beginPath(); c.moveTo(X, y); c.lineTo(X - R, y + 0.3); c.lineTo(X - R, y + h - 0.3); c.lineTo(X - 0.02, y + h - 0.5); c.fill();
+      }
+    },
+    neon: (c, u, a, b) => {
+      for (const [y, h] of PRISMS) {
+        tube(c, u, a, T * 0.9, (p) => prism(p, y, h));
+        tube(c, u, b, T * 0.5, (p) => { p.moveTo(X + 0.02, y + 0.5); p.lineTo(X + 0.02, y + h - 0.5); });
+      }
+    },
+  },
+];
 
 export function pillarDrawings(u: number): Drawing[] {
   return PILLARS.map((p, i) => ({ name: `pillar-${i}`, width: PILLAR * u, height: PIECE * u, inset: 0, draw: (c) => {
@@ -105,13 +136,23 @@ export function pillarNeon(u: number): Drawing[] {
   } }));
 }
 
+/** Below this zone the glass has a pattern. Above it there is only light at both walls, so nothing is drawn between them. */
+export const CLEAR_FROM = 2;
+/** Width of the light at a wall, tower units. */
+export const WALL_LIGHT = 1.7;
+export function drawWallLight(c: Ctx, w: number, h: number, zone: number): void {
+  const { a } = TRACKS[zone]!;
+  c.fillStyle = gradient(c, 0, 0, w, 0, [[0, `rgba(${rgb(a)},.13)`], [1, `rgba(${rgb(a)},0)`]]);
+  c.fillRect(0, 0, w, h);
+}
+
 /**
  * Glass of the track. The view behind it is the reward for climbing, so it is nearly clear: a little darker above the busy city,
  * with a quiet pattern there, and only a glow at the walls higher up. Platforms bring their own shade (`shade` in the atlas).
  */
 export function drawGlass(c: Ctx, w: number, h: number, u: number, zone: number): void {
-  const { a } = TRACKS[zone]!, city = zone < 2, side = 1.7 * u;
-  c.fillStyle = `rgba(12,6,28,${city ? 0.2 : 0.05})`;
+  const { a } = TRACKS[zone]!, side = WALL_LIGHT * u;
+  c.fillStyle = 'rgba(12,6,28,.2)';
   c.fillRect(0, 0, w, h);
   for (const [x0, x1] of [[0, side], [w, w - side]] as const) { c.fillStyle = gradient(c, x0, 0, x1, 0, [[0, `rgba(${rgb(a)},.13)`], [1, `rgba(${rgb(a)},0)`]]); c.fillRect(Math.min(x0, x1), 0, side, h); }
   const quiet = `rgba(${rgb(a)},.06)`, t = 0.07 * u, row = h / 4;

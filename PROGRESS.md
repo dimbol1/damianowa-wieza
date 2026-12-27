@@ -1,26 +1,21 @@
 # Stan prac
 
-**Hopvolt** (do v0.6.6 „Damianowa Wieża”). **Etapy 0-6** zatwierdzone (v0.6.6, 26.12.2026). **Etap 7 (v0.7.1)** zatwierdzony 26.12.2026. **Etap 8A:** część A (v0.7.2) potwierdzona przez Damiana 27.12.2026, część B (v0.8.0, zasady 13) opublikowana i sprawdzona przez niego 27.12.2026, uwagi są w `PLAN.md`. **Następny: Etap 8B** w nowej rozmowie z plikiem `PROMPT_Etap_8B.md`, potem 8C i 8D. Całość planu: `PLAN.md`.
+**Hopvolt** (do v0.6.6 „Damianowa Wieża”). **Etapy 0-6** zatwierdzone (v0.6.6, 26.12.2026). **Etap 7 (v0.7.1)** zatwierdzony 26.12.2026. **Etap 8A (v0.8.0, zasady 13)** sprawdzony przez Damiana 27.12.2026. **Etap 8B (v0.8.1, zasady 13)** opublikowany 27.12.2026, czeka na sprawdzenie na iPhonie. Potem 8C i 8D, plan w `PLAN.md`.
 
-Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` na `main`). Rekordy Damiana: 654 piętra, combo 632, z umiejętnościami 1684 piętra, combo 988, wynik 1 235 505.
+Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` na `main`). Rekordy Damiana: 654 piętra, combo 632, z umiejętnościami 1684 piętra, combo 1443, wynik 2 096 679.
 
-## Nowe w v0.8.0 (zasady 13)
-- **Glitch (1500):** cztery platformy powtórzone trzy razy, CTRL+Z, Bug. **Infinity (2500):** układ co 100 pięter, Supernova, Eclipse. Wygląd i muzyka tymczasowe, z gotowych rysunków.
-- **Trudność od 1500** (`DEEP`): przewijanie bez sufitu, platformy coraz węższe, najmniej 2 j.
-- Piętra 0-1499 takie jak w v0.7.1 (`tests/oldTower.ts`: suma z 60 wież i prędkości przewijania). Zapis z v0.7.1 wczytuje się cały, stary link mówi, że pochodzi z innej wersji.
-- **Bot, 300 ziaren.** Prawie bezbłędny (0, 1, 5), Smok i wszystko: 18,4-23,3 min, mediana 22,1 min i 7401 pięter. Przeciętny (2, 4, 4), Smok i wszystko: 1500 w 47 grach, 2500 w 2; poniżej 1500 wszystkie wyniki co do kroku jak w v0.7.1. Najdłuższa gra ok. 26 min (sowa), daleko od `MAX_TICKS`.
-- **Sowa jest najmocniejsza** u przeciętnego bota: 230 z 300 gier dochodzi do 1500, 176 do 2500 (Smok 47 i 2). Tak było już wcześniej, bo cofanie co 150 pięter nie ma limitu. Decyzja: cofanie upadku znika w 8C.
-- Do 8B: w czasie Eclipse pasek pod linią upadku nie ciemnieje.
+## Nowe w v0.8.1 (zasady bez zmian, 13)
+- **Glitch** według projektu A „Pocięte wspomnienia” (wybór Damiana): platformy ośmiu niższych stref pocięte na 6 pasów, które się rozsuwają (`art/deepPlatforms.ts`, `slipOf`). Krawędź do lądowania stoi. Niebo to siatka wpadająca w dziurę, obiekty z niższych stref wracają pocięte (`art/glitchArt.ts`). Duży moment: siatka się zapada, a pasy rozjeżdżają.
+- **Infinity:** kryształy w złocie, kalejdoskop na niebie, znak nieskończoności (`art/infinityArt.ts`). Obie strefy mają własne filary, bramy (`gateStyle`) i utwory (`phrases`, `chop`, `roll` w `score.ts`).
+- **Eclipse** ciemnieje do samego dołu ekranu.
+- **Równe 60 (`pace.ts`):** gra rozpoznaje odświeżanie ekranu i liczy odświeżenia zamiast czasu, przy 120 Hz rysuje dokładnie co drugie. 80 i 90 Hz rysuje w całości. Panel pokazuje rozkład wszystkich odświeżeń (`screen`) i rozpoznaną częstotliwość. Domyślnie zostaje 120. Na telefonie niesprawdzone.
+- **Taniej (Chrome, jakość wysoka):** tekstury na piętrze 30: 125 → 86 MB, od 320 do 2480: ok. 108 → 74 MB, w Infinity 101 → 64 MB. Od strefy 3 rysuje się 7-14% mniej pikseli warstw przed niebem: szyba między ścianami była niewidoczna, a zajmowała cały ekran.
+- **Dwie gry bota, razem 43,7 min** (7651 i 7015 pięter): najwyżej 40 draw calls, 75 MB tekstur, pamięć JS 12,6 → 14,5 MB (zapis ruchów).
+- **Test Damiana na v0.8.0, 120 klatek, jakość średnia, 10 min:** 118-119 klatek/s, 0-1 spóźnionych na 1000, telefon ciepły, bateria 90% → 86%. Przy jakości wysokiej było tyle samo (80% → 76%), więc grzeje raczej liczba klatek niż liczba punktów.
 
-## Nowe w v0.7.2 (zasady bez zmian, 12)
-- **Dźwięk w trybie cichym:** przełącznik, domyślnie wyłączony, tylko w Safari (`audio/audioSession.ts`).
-- **120 klatek:** osobny przełącznik, niezależny od jakości obrazu, domyślnie włączony. Oszczędzanie baterii nadal daje 60 klatek i najwyżej średnią jakość.
-- **Pas na dole:** zniknął na iPhonie Damiana (`page 874 inner 874 screen 874`) dzięki `100vh` w grze z ikony.
-- **Panel diagnostyczny** na ekranie końca leży pod przyciskami.
-- Test z oszczędzaniem baterii (Damian, 10 minut): telefon chłodniejszy, bateria 63% → 61% (bez oszczędzania 80% → 76%), ale 60 klatek przeszkadza. Test zmieniał naraz liczbę klatek i jakość, więc nie wiadomo, co pomogło bardziej. **Decyzja Damiana (27.12.2026): 60 klatek nie będzie ustawieniem domyślnym dla graczy.** Grzanie odłożone, Damian zrobi osobne testy.
-
-- Do testów grzania: 120 klatek i jakość wysoka to 118 klatek/s i 1 spóźniona na 1000, bateria 58% → 53% w 11 minut. Oszczędzanie baterii to 60 klatek/s, ale aż 51 spóźnionych na 1000. Część wrażenia gorszej płynności może więc brać się z nierównych odstępów (`pace.ts`), a nie z samych 60 klatek.
-- Test Damiana na v0.8.0, 60 klatek i jakość wysoka: 66 klatek/s zamiast 60, 2343 z 10 199 odstępów krótsze niż 12,5 ms, 304 dłuższe niż 20,8 ms. Odstępy są więc naprawdę nierówne, przyczyna nieznana.
+## Wcześniej w Etapie 8
+- **v0.8.0:** strefy Glitch (1500) i Infinity (2500), trudność od 1500 (`DEEP`). Piętra 0-1499 takie jak w v0.7.1 (`tests/oldTower.ts`). Bot, 300 ziaren: prawie bezbłędny ze Smokiem i wszystkim gra 18,4-23,3 min, przeciętny dochodzi do 1500 w 47 grach, a z Sową w 230. Dlatego cofanie upadku u Sowy znika w 8C.
+- **v0.7.2:** dźwięk w trybie cichym (`audio/audioSession.ts`), osobny przełącznik 120 klatek, gra z ikony na cały ekran. **Decyzja Damiana: 60 klatek nie będzie ustawieniem domyślnym dla graczy.** Oszczędzanie baterii: 63% → 61% w 10 minut, telefon chłodniejszy.
 
 ## Nowe w v0.7.0 i v0.7.1: Hopvolt (zasady bez zmian, 12)
 - **Nazwa i nazwy własne** po angielsku, wspólne dla obu języków (`src/locales/names.ts`). Klucze zapisu, pole w kopii, repozytorium i adres zostały stare.
@@ -54,9 +49,9 @@ Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` n
 - `src/meta/`: `save.ts`, `backup.ts`, `missions.ts`, `achievements.ts`, `shop.ts` ceny i wymogi, `progress.ts` rozliczenie gry, `plans.ts` rodzaje gier, `day.ts`, `link.ts`, `tips.ts`, `stats.ts`, `handover.ts` zapis dla gry z ekranu początkowego, `blackBox.ts` jak skończyła się strona, `aim.ts` linijka o celu, `bench.ts` konsola i test po przeładowaniu
 - `src/view/`: `app.ts`, `extras.ts` (misje, sklep, wyzwania), `…Panel.ts` okna menu, `runKeeper.ts`, `frameLog.ts`, `pace.ts` ile klatek rysować, `quality.ts`, `updates.ts` nowe wersje, `dialogs.ts` fokus okien
 - `src/view/scenes/`: GameScene, Scenery, Track, Hints, Numbers, EventView (dopalenia i zagrożenia), StartScene, ZoneShow (galeria), ZoneGate. `src/view/hero/`: Hero, Spark, Ghost, Trail, `showModel.ts` (same liczby) i SkinShow
-- `src/view/art/`: `skins.ts` ubrania i ślady, `shows.ts` widowiska skórek jako dane, `heroes/` postacie, `heroPicture.ts` podgląd i duch, `logoArt.ts` logo i wyładowania, `startArt.ts` ekran startowy i jego wymiary, reszta to obiekty stref i platformy
+- `src/view/art/`: `skins.ts` ubrania i ślady, `shows.ts` widowiska skórek jako dane, `heroes/` postacie, `heroPicture.ts` podgląd i duch, `logoArt.ts` logo i wyładowania, `startArt.ts` ekran startowy i jego wymiary, `deepPlatforms.ts` platformy od 1500, reszta to obiekty stref i platformy
 - `src/view/scenery/`, `sky/`, `audio/`: strefy jako dane, shadery nieba, muzyka (`score.ts`), nagrane efekty (`clips.ts`). `tests/bot.ts`: bot
 - `offline/`: `sw.js` i wtyczka, która wpisuje listę plików. `tools/icon.html`: ikona
 
 ## Zrzuty ekranu bez telefonu
-Playwright poza projektem, flagi `--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist`, user agent iPhone'a. Podmień `performance.now` i `requestAnimationFrame` na ręczny zegar 1/60 s, WebGL twórz z `preserveDrawingBuffer`, a `drawElements` i `drawArrays` przepuszczaj tylko w klatce do zrzutu (potem `readPixels`). W locie dopisz `window.app=` do `src/main.ts`, wejścia bota (`play` z `tests/bot.ts`) podawaj przez `app.input.sample` według `sim.tick`. Niebo rysuje się do osobnej tekstury, więc `drawElements` przepuszczaj też wtedy, gdy ustawiony jest framebuffer. Zamiast wspinać się od zera, wstaw stan bota do `app.runs.sim` i wywołaj `session.again()`. Wcięcia gry z ikony ustawia CDP `Emulation.setSafeAreaInsetsOverride` (62 u góry, 34 na dole).
+Playwright poza projektem, flagi `--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist`, user agent iPhone'a. Podmień `performance.now` i `requestAnimationFrame` na ręczny zegar 1/60 s, WebGL twórz z `preserveDrawingBuffer`, a `drawElements` i `drawArrays` przepuszczaj tylko w klatce do zrzutu (potem `readPixels`). Atrapę rysowania wyłącz na ok. 50 klatek przed zrzutem, bo na niskiej jakości niebo rysuje się co 45. W locie dopisz `window.app=` do `src/main.ts`, wejścia bota (`play` z `tests/bot.ts`) podawaj przez `app.input.sample` według `sim.tick`. Niebo rysuje się do osobnej tekstury, więc `drawElements` przepuszczaj też wtedy, gdy ustawiony jest framebuffer. Zamiast wspinać się od zera, wstaw stan bota do `app.runs.sim` i wywołaj `session.again()`. Wcięcia gry z ikony ustawia CDP `Emulation.setSafeAreaInsetsOverride` (62 u góry, 34 na dole).

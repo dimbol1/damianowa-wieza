@@ -72,3 +72,47 @@ it('the start screen is smooth for 15 seconds after a touch, then it saves power
     expect(again).toBe(battery ? 30 : 60);
   }
 });
+
+/** Times of a real browser: rounded, uneven, sometimes a refresh is lost. The same every time. */
+function* screen(hz: number, uneven: number, lost = 0): Generator<number> {
+  let s = 7;
+  const chance = (): number => { s = (Math.imul(s, 48271) >>> 0) % 2147483647; return s / 2147483647; };
+  for (let i = 0; ; i++) if (chance() >= lost) yield 5000 + (i * 1000) / hz + (chance() - 0.5) * 2 * uneven;
+}
+/** Refreshes of the screen between two pictures, after the first half second. */
+function gaps(hz: number, uneven: number, lost = 0, fast = false): number[] {
+  const pace = new Pace(), out: number[] = [];
+  let last = 0, n = 0;
+  for (const now of screen(hz, uneven, lost)) {
+    if (++n > hz * 20) break;
+    if (!pace.due('running', now, false, fast)) continue;
+    if (last && now > 5500) out.push(Math.round(((now - last) * hz) / 1000));
+    last = now;
+  }
+  return out;
+}
+it.each([[60, 1], [90, 1], [120, 2]])('with 60 pictures a screen of %i Hz shows them in one rhythm, however uneven its times are', (hz, every) => {
+  for (const uneven of [0, 0.7, 2]) {
+    const all = gaps(hz, uneven);
+    expect(all.length).toBeGreaterThan(1000);
+    expect(all.filter((g) => g !== every), `${uneven} ms`).toEqual([]);
+  }
+});
+it('a lost refresh costs one late picture and never a too early one', () => {
+  const all = gaps(120, 1, 0.02), odd = all.filter((g) => g !== 2);
+  expect(odd.length).toBeLessThan(all.length * 0.03);
+  expect(odd.every((g) => g === 3)).toBe(true);
+});
+it('follows a phone that changes the rate of its screen', () => {
+  const pace = new Pace(), drawn: number[] = [];
+  let now = 1000;
+  for (const [ms, n] of [[1000 / 120, 600], [1000 / 80, 400], [1000 / 60, 300], [1000 / 120, 600]] as const) {
+    let pictures = 0;
+    for (let i = 0; i < n; i++) if (pace.due('running', (now += ms), false, false) && i >= n / 2) pictures++;
+    drawn.push(Math.round((pictures * 1000) / ((n / 2) * ms)));
+  }
+  expect(drawn).toEqual([60, 80, 60, 60]);
+});
+it('all 120 are drawn when they are wanted, also with uneven times', () => {
+  expect(gaps(120, 2, 0, true).every((g) => g === 1)).toBe(true);
+});

@@ -33,7 +33,7 @@ import { Session, type Phase } from './session';
 import { Ui } from './ui';
 import { goOffline, mayReload, REST_MS, Updates } from './updates';
 
-const VERSION = 'v0.8.0 · Etap 8A';
+const VERSION = 'v0.8.1 · Etap 8B';
 const KEEP_RUN_MS = 5000;
 /** Longer than this, a frame is visibly late. */
 const LATE_MS = 25;
@@ -287,6 +287,7 @@ export class App implements Host {
     const { step } = game;
     let last = 0;
     game.step = (now, delta) => {
+      this.frameLog.refresh(now, session.phase === 'running');
       if (!this.pace.due(session.phase, now, !!this.save.settings.battery, this.fast)) return;
       step.call(game, now, last ? now - last : delta);
       last = now;
@@ -571,7 +572,7 @@ export class App implements Host {
     const { top, height } = this.root.getBoundingClientRect(), safe = document.getElementById('safe')!.getBoundingClientRect();
     // Does the picture reach the lower edge of the phone?
     const page = `page ${Math.round(height)} inner ${window.innerHeight} screen ${window.screen.height} safe ${Math.round(safe.top - top)}/${Math.round(top + height - safe.bottom)}`;
-    return `RUN floor ${p.topFloor}  seed ${sim!.seed}  replay ${lastCheck}\n${this.played}\n${page}\n>25ms ${this.late} (own ${this.lateOwn}) of ${this.frames}  worst ${this.worst.toFixed(0)}, ${this.worstNote}\n${this.frameLog.report()}\n>25/1000: ${LEVELS.map((v) => `${v[0]!.toUpperCase()} ${this.lateShare[v] ?? '-'}`).join('  ')}  pictures ${this.stock.pictures.count}`;
+    return `RUN floor ${p.topFloor}  seed ${sim!.seed}  replay ${lastCheck}\n${this.played}\n${page}\n>25ms ${this.late} (own ${this.lateOwn}) of ${this.frames}  worst ${this.worst.toFixed(0)}, ${this.worstNote}\n${this.frameLog.report()}\n>25/1000: ${LEVELS.map((v) => `${v[0]!.toUpperCase()} ${this.lateShare[v] ?? '-'}`).join('  ')}  pictures ${this.stock.pictures.count}  ${this.pace.refresh.ms ? Math.round(1000 / this.pace.refresh.ms) : '?'} Hz`;
   }
 
   private measure(): void {

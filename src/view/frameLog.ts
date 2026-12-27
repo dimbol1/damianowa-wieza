@@ -1,6 +1,8 @@
 /** Upper ends of the groups of frame times, ms: 1, 2, 3 and 4 refreshes of a 120 Hz screen, and more. */
 const EDGES = [12.5, 20.8, 29.2, 37.5] as const;
 const NAMES = ['8', '17', '25', '33', '50+'] as const;
+/** The same for all refreshes of the screen: a phone may change from 120 to 80 or 60 a second on its own. */
+const SCREEN_EDGES = [7, 10.4, 14.6, 20.8, 29.2] as const, SCREEN_NAMES = ['<7', '8', '12', '17', '25', '33+'] as const;
 const EARLY = 0, USUAL = 1, SHIFTED = 2;
 /** Our own work in the frame before, ms. A screen of 120 Hz gives 8 ms, so more work than that may cost a refresh. */
 const WORK = [4, 8] as const;
@@ -31,6 +33,9 @@ export class FrameLog {
   turned = 0;
   /** Group of the frame before, -1: none, or already part of a pair. */
   private last = -1;
+  /** Every refresh of the screen in a climb, also those without a picture. */
+  private readonly screen = new Uint32Array(SCREEN_NAMES.length);
+  private refreshed = -1;
   private readonly near = CAUSES.map(() => ({ at: -99, frames: 0, late: 0 }));
   /** Frames after little, more and much work of our own, in all runs since the page was opened. */
   private readonly work = WORK_NAMES.map(() => ({ frames: 0, late: 0 }));
@@ -43,8 +48,18 @@ export class FrameLog {
   reset(): void {
     this.groups.fill(0);
     this.frames = this.late = this.pairs = this.turned = this.uneven = 0;
-    this.last = -1;
+    this.last = this.refreshed = -1;
+    this.screen.fill(0);
     for (const n of this.near) { n.at = -99; n.frames = 0; n.late = 0; }
+  }
+  /** `climbs`: only then it counts. */
+  refresh(now: number, climbs: boolean): void {
+    const ms = now - this.refreshed, first = this.refreshed < 0;
+    this.refreshed = climbs ? now : -1;
+    if (first || !climbs) return;
+    let group = 0;
+    while (group < SCREEN_EDGES.length && ms > SCREEN_EDGES[group]!) group++;
+    this.screen[group]!++;
   }
   mark(cause: Cause): void { this.near[CAUSES.indexOf(cause)]!.at = this.frames; }
 
@@ -86,7 +101,7 @@ export class FrameLog {
   /** Late frames per 1000 after every cause, next to the usual share: a much higher number points at the cause. */
   report(): string {
     const share = (late: number, frames: number): string => (frames ? ((late * 1000) / frames).toFixed(0) : '-');
-    return `ms ${NAMES.map((n, i) => `${n}:${this.groups[i]}`).join(' ')}\npairs 25+8: ${this.pairs} of ${this.groups[SHIFTED]}  8+25: ${this.turned}  uneven ${this.uneven}\n`
+    return `screen ${SCREEN_NAMES.map((n, i) => `${n}:${this.screen[i]}`).join(' ')}\nms ${NAMES.map((n, i) => `${n}:${this.groups[i]}`).join(' ')}\npairs 25+8: ${this.pairs} of ${this.groups[SHIFTED]}  8+25: ${this.turned}  uneven ${this.uneven}\n`
       + `late/1000 all ${share(this.late, this.frames)}: ${CAUSES.map((c, i) => `${c} ${share(this.near[i]!.late, this.near[i]!.frames)}`).join(' ')}\n`
       + `own ms: ${this.work.map((w, i) => `${WORK_NAMES[i]} ${w.late}/${w.frames}=${share(w.late, w.frames)}`).join('  ')}`;
   }
