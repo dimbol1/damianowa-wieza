@@ -71,14 +71,29 @@ Robi się je na początku 8A jako osobną wersję 0.7.2, bez zmiany zasad, żeby
 
 ### Podział pracy
 1. **8A:** najpierw v0.7.2 z uwagami powyżej, potem zasady, układy, trudność, bot, testy. Strefy mają tymczasowy wygląd.
-2. **8B:** wygląd, muzyka, bramy, pomiary długiej gry.
+2. **8B (v0.8.1, zasady bez zmian):** wygląd i muzyka Glitch i Infinity, równe 60 klatek, grzanie przy 120, pomiary długiej gry.
+3. **8C (v0.9.0, zasady 14):** Sowa, umiejętności osobno dla każdej postaci, podstawowa postać w sklepie.
+4. **8D (v0.9.1):** 20 skórek dla postaci.
 
-Dwie krótkie rozmowy zamiast jednej długiej, bo każda kolejna odpowiedź w długiej rozmowie kosztuje więcej.
+Kilka krótkich rozmów zamiast jednej długiej, bo każda kolejna odpowiedź w długiej rozmowie kosztuje więcej.
 
 ### Gotowe, gdy
 - Piętra 0-1499 są identyczne jak w v0.6.6.
 - 30 minut gry bota: pamięć nie rośnie, draw calls do 50, tekstury do 100 MB na jakości wysokiej.
 - Damian zagrał 20 minut na iPhonie i telefon nie grzeje się bardziej niż w v0.7.0.
+
+### Uwagi Damiana po v0.8.0 i jego decyzje (27.12.2026)
+- **Platformy Glitch** są bez efektu wow. Do przerobienia w 8B.
+- **Sowa (8C):** cofanie upadku znika, bo 3 dodatkowe życia są w ogólnych umiejętnościach (`rescue`). Zamiast niego **bicie zegara**: co 12. skok w combo wyrzuca ją dużo wyżej. Lina i CTRL+Z zostają. Pozostałe dwie moce Sowy zostają. Siłę wybicia dobrać botem: Sowa ma być między Golemem a Smokiem, tak jak jej cena.
+- **Umiejętności osobno dla każdej postaci (8C):**
+  - te same 5 umiejętności po 3 poziomy, kupowane od nowa dla każdej postaci;
+  - to, co kupiono przed zmianą, zostaje u podstawowej i u postaci, które gracz już ma. Nowe postacie zaczynają od zera;
+  - podstawowa płaci pełną cenę (komplet 25 710), każda inna 80%. Wymagania strefy i sumy punktów bez zmian, raz spełnione liczą się dla wszystkich;
+  - wydane Sparks wynikają z posiadanych rzeczy (`sparks()`), więc poziomy przeniesione za darmo trzeba zapisać osobno, inaczej stan Sparks spadnie. Pamiętać o `save.early`, kopii zapisu, próbie „wszystko” i zawieszonej grze.
+- **Podstawowa postać w sklepie (8C):** jest pierwsza na liście postaci, a zamiast „Załóż”/„Zdejmij” jest „Wybierz” i „Wybrana”.
+- **Skórki dla postaci (8D):** po 5 dla Żurawia, Golema, Sowy i Smoka, razem 20. Zmieniają tylko wygląd: inne kolory i co najmniej jeden nowy detal. Zakładka skórek pokazuje skórki wybranej postaci. Najpierw szkice do akceptacji. Gra pamięta skórkę osobno dla każdej postaci.
+- **Klatki (8B):** telefon nadal grzeje się przy 120, przy 60 mniej, ale czuć mniej klatek. 60 nie będzie ustawieniem domyślnym graczy.
+- Rekordy: 1684 piętra, combo 988, wynik 1 235 505. Próg 1500 już przekroczony, progów nie zmieniamy.
 
 ## Etap 9: sklep, który przyciąga
 
