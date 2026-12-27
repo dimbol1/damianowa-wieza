@@ -1,15 +1,21 @@
 # Stan prac
 
-**Hopvolt** (do v0.6.6 „Damianowa Wieża”). **Etapy 0-6** zatwierdzone (v0.6.6, 26.12.2026). **Etap 7 (v0.7.1)** zatwierdzony 26.12.2026. **Etap 8A (v0.8.0, zasady 13)** sprawdzony przez Damiana 27.12.2026. **Etap 8B (v0.8.1, zasady 13)** opublikowany 27.12.2026, czeka na sprawdzenie na iPhonie. Potem 8C i 8D, plan w `PLAN.md`.
+**Hopvolt** (do v0.6.6 „Damianowa Wieża”). **Etapy 0-6** zatwierdzone (v0.6.6, 26.12.2026). **Etap 7 (v0.7.1)** zatwierdzony 26.12.2026. **Etap 8A (v0.8.0, zasady 13)** sprawdzony przez Damiana 27.12.2026. **Etap 8B (v0.8.1 i v0.8.2, zasady 13)** opublikowany 27.12.2026, czeka na akceptację Damiana. Potem 8C i 8D, plan w `PLAN.md`.
 
 Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` na `main`). Rekordy Damiana: 654 piętra, combo 632, z umiejętnościami 1684 piętra, combo 1443, wynik 2 096 679.
+
+## Nowe w v0.8.2 (zasady bez zmian, 13)
+- **Damian o v0.8.1:** przy 60 płynniej, ale widać „spowolnienia”, przy 120 telefon może trochę chłodniejszy. Bateria przy 120 i wysokiej jakości: 77% → 73% w 10 minut, czyli jak wcześniej.
+- **Panel z v0.8.1, 60 klatek:** 62-63 klatki/s, 31-33 spóźnione na 1000, ekran odczytany jako 144 Hz zamiast 120. Odświeżenia: <7 ms 7361, 8 ms 14 439, 12 ms 2981, 17 ms 863, 25 ms 174. Czasy z Safari są więc nierówne o ok. 2 ms, a ok. 3-4% odświeżeń przepada.
+- **Poprawka (`pace.ts`):** jedno wywołanie to jedno odświeżenie, czas liczy się tylko przy długiej przerwie. Gra przesuwa się o pełne odświeżenia (`Pace.span`), a nie o czas podany przez przeglądarkę. Symulacja z takimi czasami: złe przesunięcie w 25% → 3% klatek przy 60 i 39% → 2% przy 120, za wczesne klatki 17% → 1%. Zgubionych odświeżeń (ok. 4% klatek przy 60) gra nie naprawi.
+- Panel: linijka `refreshes`, ile odświeżeń trwała każda klatka. Przy 60 na ekranie 120 Hz prawie wszystko ma być w `2`.
 
 ## Nowe w v0.8.1 (zasady bez zmian, 13)
 - **Glitch** według projektu A „Pocięte wspomnienia” (wybór Damiana): platformy ośmiu niższych stref pocięte na 6 pasów, które się rozsuwają (`art/deepPlatforms.ts`, `slipOf`). Krawędź do lądowania stoi. Niebo to siatka wpadająca w dziurę, obiekty z niższych stref wracają pocięte (`art/glitchArt.ts`). Duży moment: siatka się zapada, a pasy rozjeżdżają.
 - **Infinity:** kryształy w złocie, kalejdoskop na niebie, znak nieskończoności (`art/infinityArt.ts`). Obie strefy mają własne filary, bramy (`gateStyle`) i utwory (`phrases`, `chop`, `roll` w `score.ts`).
 - **Eclipse** ciemnieje do samego dołu ekranu.
-- **Równe 60 (`pace.ts`):** gra rozpoznaje odświeżanie ekranu i liczy odświeżenia zamiast czasu, przy 120 Hz rysuje dokładnie co drugie. 80 i 90 Hz rysuje w całości. Panel pokazuje rozkład wszystkich odświeżeń (`screen`) i rozpoznaną częstotliwość. Domyślnie zostaje 120. Na telefonie niesprawdzone.
-- **Taniej (Chrome, jakość wysoka):** tekstury na piętrze 30: 125 → 86 MB, od 320 do 2480: ok. 108 → 74 MB, w Infinity 101 → 64 MB. Od strefy 3 rysuje się 7-14% mniej pikseli warstw przed niebem: szyba między ścianami była niewidoczna, a zajmowała cały ekran.
+- **Równe 60 (`pace.ts`):** gra rozpoznaje odświeżanie ekranu i liczy odświeżenia zamiast czasu, przy 120 Hz rysuje dokładnie co drugie. 80 i 90 Hz rysuje w całości. Panel pokazuje rozkład wszystkich odświeżeń (`screen`) i rozpoznaną częstotliwość. Domyślnie zostaje 120. Na telefonie nie wystarczyło, patrz v0.8.2.
+- **Taniej (Chrome, jakość wysoka):** tekstury na piętrze 30: 125 → 86 MB, od 320 do 2480: ok. 108 → 74 MB, w Infinity 101 → 64 MB. Od strefy 3 rysuje się 9-14% mniej pikseli warstw przed niebem: szyba między ścianami była niewidoczna, a zajmowała cały ekran.
 - **Dwie gry bota, razem 43,7 min** (7651 i 7015 pięter): najwyżej 40 draw calls, 75 MB tekstur, pamięć JS 12,6 → 14,5 MB (zapis ruchów).
 - **Test Damiana na v0.8.0, 120 klatek, jakość średnia, 10 min:** 118-119 klatek/s, 0-1 spóźnionych na 1000, telefon ciepły, bateria 90% → 86%. Przy jakości wysokiej było tyle samo (80% → 76%), więc grzeje raczej liczba klatek niż liczba punktów.
 

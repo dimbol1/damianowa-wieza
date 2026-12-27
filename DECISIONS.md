@@ -332,5 +332,5 @@
 ## v0.8.1: wygląd Glitch i Infinity, równe klatki (zasady 13)
 - **Projekt A** wybrał Damian (27.12.2026) spośród trzech. Platformy specjalne w obu strefach zostają takie jak wszędzie, pocięte i kryształowe są tylko zwykłe, więc psucia nie da się pomylić z kruchą platformą. Kontur Buga jest jedyną różową ramką.
 - **Obrazy na szerokość, nie połówki:** pocięta platforma nie jest symetryczna, a kryształy rosną ku środkowi. Szerokości od 1500 są policzone (`DEEP_WIDTHS`), nieznana dostaje zwykłą płytę, pilnuje tego test.
-- **Klatki liczone w odświeżeniach:** czasy z przeglądarki są za nierówne. Test: do ±2 ms rozrzutu ani jednego złego odstępu przy 60, 90 i 120 Hz. Gdy telefon sam zejdzie do 80 Hz, rysuje się wszystko, bo co drugie dałoby 40.
+- **Klatki liczone w odświeżeniach:** czasy z przeglądarki są za nierówne. Od v0.8.2 także ruch gry liczy się w odświeżeniach, a częstotliwość przyciąga się do 60, 80, 90, 120 lub 144 Hz. Gdy telefon sam zejdzie do 80 Hz, rysuje się wszystko, bo co drugie dałoby 40.
 - **Pamięć:** wielka nazwa strefy tylko jedna naraz, nieba tylko dla obecnej, następnej i startowej strefy. Programy cieniowania zostają w karcie, więc ponowne zrobienie nieba nic nie kosztuje.

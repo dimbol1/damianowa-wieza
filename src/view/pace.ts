@@ -13,47 +13,56 @@ const SEEN = 64, ENOUGH = 10;
 const AWAY_MS = 100;
 /** Share of one more refresh that is still waited for: 90 Hz stays 90 and does not become 45. */
 const ROUND_UP = 0.35;
-/** How quickly the even clock follows the real one. */
-const FOLLOW = 0.15;
+/** Screens of phones and computers. The measured rate goes to the nearest one, when it is as near as this. */
+const RATES = [60, 80, 90, 120, 144] as const, NEAR = 0.07;
+/** So many refreshes of real time ahead of the even clock, after a long gap, mean that one was lost. Less is only uneven: an iPhone gives 5 to 12 ms for 8.3. */
+const LOST = 1.68, LONG_GAP = 1.4;
+/** Gaps longer than this are left out when the rate is measured. */
+const CUT = 1.9;
 
 /**
- * Tells how often the screen shows a picture, from uneven times and with some refreshes missing. Phones change it on their own:
- * 120, 80 and 60 times a second.
+ * Tells how often the screen shows a picture, and counts its refreshes. The browser calls once for every refresh, but the times it
+ * tells are so uneven that nothing is concluded from a single one, except when it is so long that a refresh must have been lost.
  */
 export class Refresh {
   private readonly times = new Float64Array(SEEN);
-  private readonly sorted = new Float64Array(SEEN);
   private count = 0;
   private last = -1;
-  /** When the last refresh should have been: an even clock beside the uneven one of the browser. */
-  private beat = 0;
+  /** The real time ahead of the even one, ms. */
+  private debt = 0;
   /** Time between two refreshes, ms. 0: not known yet. */
   ms = 0;
+  /** Even time since the call before: whole refreshes, and a part of the debt too small to be seen. */
+  span = 0;
 
   /** Every refresh, also one that is not drawn. Returns how many have passed since the one before: more than 1 when some were lost. */
   add(now: number): number {
     const gone = now - this.last, first = this.last < 0;
     this.last = now;
-    if (first || gone <= 0 || gone > AWAY_MS) { this.beat = now; return 1; }
+    this.span = Math.max(0, gone);
+    if (first || gone <= 0 || gone > AWAY_MS) { this.debt = 0; return 1; }
     this.times[this.count++ % SEEN] = gone;
     if (this.count >= ENOUGH && (this.count < SEEN || this.count % 8 === 0)) this.measure();
-    if (!this.ms) { this.beat = now; return 1; }
-    const passed = Math.max(1, Math.round((now - this.beat) / this.ms));
-    this.beat += passed * this.ms;
-    this.beat += (now - this.beat) * FOLLOW;
+    const { ms } = this;
+    if (!ms) return 1;
+    const ahead = (gone + this.debt) / ms, passed = gone > ms * LONG_GAP && ahead > LOST ? Math.max(2, Math.round(ahead)) : 1;
+    this.debt += gone - passed * ms;
+    const part = Math.max(-0.4, Math.min(0.4, this.debt * 0.05));
+    this.debt -= part;
+    this.span = passed * ms + part;
     return passed;
   }
   private measure(): void {
-    const n = Math.min(SEEN, this.count), sorted = this.sorted.fill(Infinity);
-    for (let i = 0; i < n; i++) sorted[i] = this.times[i]!;
-    sorted.sort();
-    // A usual one tells how many refreshes went by in each of the others. All of them together are exact, however uneven each one is.
-    const middle = sorted[Math.floor(n * 0.4)]!, usual = Math.abs(middle - this.ms) < this.ms * 0.15 ? this.ms : middle;
-    let sum = 0, many = 0;
-    for (let i = 0; i < n; i++) { sum += sorted[i]!; many += Math.max(1, Math.round(sorted[i]! / usual)); }
-    // Small changes are only unevenness, a big one is another rate.
-    const now = sum / many;
-    this.ms = this.ms && Math.abs(now - this.ms) < this.ms * 0.15 ? this.ms + (now - this.ms) * 0.25 : now;
+    const n = Math.min(SEEN, this.count);
+    let ms = 0;
+    // The mean, then again without the lost ones. Uneven times cancel each other out in it, in a middle value they do not.
+    for (let round = 0; round < 3; round++) {
+      let sum = 0, many = 0;
+      for (let i = 0; i < n; i++) if (!ms || this.times[i]! < ms * CUT) { sum += this.times[i]!; many++; }
+      ms = sum / many;
+    }
+    for (const hz of RATES) if (Math.abs((ms * hz) / 1000 - 1) < NEAR) { ms = 1000 / hz; break; }
+    this.ms = ms;
   }
 }
 /** The fall itself stays smooth, and a new picture may need a moment until everything is in its place. */
@@ -72,6 +81,10 @@ export class Pace {
   private bank = 0;
   /** Refreshes since the last picture. */
   private passed = 0;
+  private time = 0;
+  /** The picture drawn now: refreshes and even time since the one before. 0 refreshes: the screen is not known yet. */
+  shown = 0;
+  span = 0;
   readonly refresh = new Refresh();
   /** The start screen is on top and something moves there. */
   lively = false;
@@ -100,10 +113,13 @@ export class Pace {
     if (phase !== this.phase) { this.phase = phase; this.wake(now); }
     const gap = this.gap(phase, now, battery, fast), known = this.refresh.ms > 0 && gap < STILL;
     this.passed += this.refresh.add(now);
+    this.time += this.refresh.span;
     // The clock of the page may run back or stand still for a long time: `drawn` tells it.
     if (this.drawn > 0 && (known ? this.passed < this.every(gap) : now - this.drawn < gap - SLACK)) return false;
     this.drawn = now;
-    this.passed = 0;
+    this.shown = this.refresh.ms ? this.passed : 0;
+    this.span = this.time;
+    this.passed = this.time = 0;
     return true;
   }
 

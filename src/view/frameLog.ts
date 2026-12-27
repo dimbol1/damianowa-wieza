@@ -36,6 +36,8 @@ export class FrameLog {
   /** Every refresh of the screen in a climb, also those without a picture. */
   private readonly screen = new Uint32Array(SCREEN_NAMES.length);
   private refreshed = -1;
+  /** Pictures shown for one refresh of the screen, two, three, and more: what the eye sees, whatever the times say. */
+  private readonly held = new Uint32Array(4);
   private readonly near = CAUSES.map(() => ({ at: -99, frames: 0, late: 0 }));
   /** Frames after little, more and much work of our own, in all runs since the page was opened. */
   private readonly work = WORK_NAMES.map(() => ({ frames: 0, late: 0 }));
@@ -50,6 +52,7 @@ export class FrameLog {
     this.frames = this.late = this.pairs = this.turned = this.uneven = 0;
     this.last = this.refreshed = -1;
     this.screen.fill(0);
+    this.held.fill(0);
     for (const n of this.near) { n.at = -99; n.frames = 0; n.late = 0; }
   }
   /** `climbs`: only then it counts. */
@@ -63,8 +66,9 @@ export class FrameLog {
   }
   mark(cause: Cause): void { this.near[CAUSES.indexOf(cause)]!.at = this.frames; }
 
-  /** `own`: our own work in the frame before, `steps`: how far this frame moves the game. */
-  add(ms: number, own = 0, steps = 1): void {
+  /** `own`: our own work in the frame before, `steps`: how far this frame moves the game, `shown`: refreshes since the picture before. */
+  add(ms: number, own = 0, steps = 1, shown = 0): void {
+    if (shown) this.held[Math.min(4, shown) - 1]!++;
     this.frames++;
     let group = 0;
     while (group < EDGES.length && ms > EDGES[group]!) group++;
@@ -101,7 +105,7 @@ export class FrameLog {
   /** Late frames per 1000 after every cause, next to the usual share: a much higher number points at the cause. */
   report(): string {
     const share = (late: number, frames: number): string => (frames ? ((late * 1000) / frames).toFixed(0) : '-');
-    return `screen ${SCREEN_NAMES.map((n, i) => `${n}:${this.screen[i]}`).join(' ')}\nms ${NAMES.map((n, i) => `${n}:${this.groups[i]}`).join(' ')}\npairs 25+8: ${this.pairs} of ${this.groups[SHIFTED]}  8+25: ${this.turned}  uneven ${this.uneven}\n`
+    return `screen ${SCREEN_NAMES.map((n, i) => `${n}:${this.screen[i]}`).join(' ')}\nrefreshes 1:${this.held[0]} 2:${this.held[1]} 3:${this.held[2]} 4+:${this.held[3]}\nms ${NAMES.map((n, i) => `${n}:${this.groups[i]}`).join(' ')}\npairs 25+8: ${this.pairs} of ${this.groups[SHIFTED]}  8+25: ${this.turned}  uneven ${this.uneven}\n`
       + `late/1000 all ${share(this.late, this.frames)}: ${CAUSES.map((c, i) => `${c} ${share(this.near[i]!.late, this.near[i]!.frames)}`).join(' ')}\n`
       + `own ms: ${this.work.map((w, i) => `${WORK_NAMES[i]} ${w.late}/${w.frames}=${share(w.late, w.frames)}`).join('  ')}`;
   }

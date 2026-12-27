@@ -116,3 +116,32 @@ it('follows a phone that changes the rate of its screen', () => {
 it('all 120 are drawn when they are wanted, also with uneven times', () => {
   expect(gaps(120, 2, 0, true).every((g) => g === 1)).toBe(true);
 });
+
+/** Like the iPhone of the author: every time is 2 ms off on average, and one refresh of thirty is lost. */
+function phone(fast: boolean): { early: number; wrong: number; drift: number; hz: number } {
+  let s = 99, last = 0, all = 0, early = 0, wrong = 0, drift = 0;
+  const chance = (): number => { s = (Math.imul(s, 48271) >>> 0) % 2147483647; return s / 2147483647; };
+  const pace = new Pace(), ms = 1000 / 120;
+  for (let i = 0; i < 120 * 200; i++) {
+    if (chance() < 0.035) continue;
+    const noise = Math.sqrt(-2 * Math.log(chance() + 1e-9)) * Math.cos(2 * Math.PI * chance()) * 2;
+    if (!pace.due('running', 5000 + i * ms + noise, false, fast)) continue;
+    if (last && i > 120) {
+      const real = (i - last) * ms;
+      all++;
+      if (i - last < (fast ? 1 : 2)) early++;
+      if (Math.abs(pace.span - real) > 2) wrong++;
+      drift += pace.span - real;
+    }
+    last = i;
+  }
+  return { early: early / all, wrong: wrong / all, drift, hz: 1000 / pace.refresh.ms };
+}
+it.each([[true], [false]])('with the times of a real iPhone the game moves as far as the screen shows, 120 pictures: %s', (fast) => {
+  const { early, wrong, drift, hz } = phone(fast);
+  expect(hz).toBeCloseTo(120);
+  expect(early).toBeLessThan(0.015);
+  // Counting by time alone a quarter of the pictures was wrong with 60, and a third with 120.
+  expect(wrong).toBeLessThan(0.04);
+  expect(Math.abs(drift)).toBeLessThan(200);
+});
