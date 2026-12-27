@@ -1,6 +1,6 @@
 # Stan prac
 
-**Hopvolt** (do v0.6.6 „Damianowa Wieża”). **Etapy 0-6** zatwierdzone (v0.6.6, 26.12.2026). **Etap 7 (v0.7.1)** zatwierdzony 26.12.2026. **Etap 8A (v0.8.0, zasady 13)** sprawdzony przez Damiana 27.12.2026. **Etap 8B (v0.8.1 i v0.8.2, zasady 13)** opublikowany 27.12.2026, czeka na akceptację Damiana. Potem 8C i 8D, plan w `PLAN.md`.
+**Hopvolt** (do v0.6.6 „Damianowa Wieża”). **Etapy 0-6** zatwierdzone (v0.6.6, 26.12.2026). **Etap 7 (v0.7.1)** zatwierdzony 26.12.2026. **Etap 8A (v0.8.0, zasady 13)** sprawdzony przez Damiana 27.12.2026. **Etap 8B (v0.8.1 i v0.8.2, zasady 13)** opublikowany 27.12.2026, strefy i płynność zaakceptowane przez Damiana 27.12.2026. **Następny: Etap 8C** w nowej rozmowie z plikiem `PROMPT_Etap_8C.md`, potem 8D, plan w `PLAN.md`.
 
 Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` na `main`). Rekordy Damiana: 654 piętra, combo 632, z umiejętnościami 1684 piętra, combo 1443, wynik 2 096 679.
 
@@ -8,6 +8,8 @@ Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` n
 - **Damian o v0.8.1:** przy 60 płynniej, ale widać „spowolnienia”, przy 120 telefon może trochę chłodniejszy. Bateria przy 120 i wysokiej jakości: 77% → 73% w 10 minut, czyli jak wcześniej.
 - **Panel z v0.8.1, 60 klatek:** 62-63 klatki/s, 31-33 spóźnione na 1000, ekran odczytany jako 144 Hz zamiast 120. Odświeżenia: <7 ms 7361, 8 ms 14 439, 12 ms 2981, 17 ms 863, 25 ms 174. Czasy z Safari są więc nierówne o ok. 2 ms, a ok. 3-4% odświeżeń przepada.
 - **Poprawka (`pace.ts`):** jedno wywołanie to jedno odświeżenie, czas liczy się tylko przy długiej przerwie. Gra przesuwa się o pełne odświeżenia (`Pace.span`), a nie o czas podany przez przeglądarkę. Symulacja z takimi czasami: złe przesunięcie w 25% → 3% klatek przy 60 i 39% → 2% przy 120, za wczesne klatki 17% → 1%. Zgubionych odświeżeń (ok. 4% klatek przy 60) gra nie naprawi.
+- **Potwierdzone na iPhonie (Safari, 27.12.2026), Damian: „gra się lepiej”.** Ekran odczytany jako 120 Hz. Oszczędzanie baterii (60): 4971 z 5128 klatek po 2 odświeżenia, 0 za wcześnie, 157 spóźnionych (3%). Pełne 120: 11 542 z 11 753 po 1, reszta po 2, najdłuższa klatka 20 ms.
+- Safari i gra z ikony mają u Damiana osobne zapisy: w Safari rekord 1180 pięter, w ikonie 1684. Aktualny jest ten z ikony.
 - Panel: linijka `refreshes`, ile odświeżeń trwała każda klatka. Przy 60 na ekranie 120 Hz prawie wszystko ma być w `2`.
 
 ## Nowe w v0.8.1 (zasady bez zmian, 13)
