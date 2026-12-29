@@ -38,7 +38,7 @@ import { goOffline, mayReload, REST_MS, Updates } from './updates';
 
 /** After such a break the times are taken as they are. */
 const LONG_MS = 60;
-const VERSION = 'v0.9.3 · Etap 8F';
+const VERSION = 'v0.9.4 · Etap 8G';
 const KEEP_RUN_MS = 5000;
 /** Longer than this, a frame is visibly late. */
 const LATE_MS = 25;
@@ -320,9 +320,9 @@ export class App implements Host {
         }
       }
       // Once the screen is known, a picture moves the game by whole refreshes. A long break stays as it is.
-      const { shown, span } = this.pace, even = shown && measured < LONG_MS ? span : this.frameTime.next(measured);
+      const { shown, span } = this.pace, counted = shown > 0 && measured < LONG_MS, even = counted ? span : this.frameTime.next(measured);
       this.idleSteps = session.phase === 'running' ? 0 : this.pace.idle(even);
-      this.stepsThisFrame = session.frame(even);
+      this.stepsThisFrame = session.frame(even, counted);
       if (counts && measured > 0) this.frameLog.add(measured, this.ownMs, this.stepsThisFrame, shown);
       this.lastFrame = now;
       // Phones may drop the page without any event, so a running game is also kept regularly.

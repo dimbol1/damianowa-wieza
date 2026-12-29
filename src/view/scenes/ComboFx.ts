@@ -100,6 +100,11 @@ export class ComboFx {
     this.ringX = x;
     this.ringY = y + 0.6;
   }
+  /** A press noted for the wings: sparks up from both shoulders. No beat left: a few fall down. */
+  wings(x: number, y: number, ready: boolean): void {
+    if (this.calm) return;
+    for (let i = 0; i < (ready ? 6 : 4); i++) { const side = i % 2 ? 1 : -1; this.spark(x + side * 0.35, y + 0.9, side * (1.5 + i * 0.6), ready ? 5 + i : -2 - i); }
+  }
   private spark(x: number, y: number, vx: number, vy: number): void {
     if (!this.count) return;
     const d = this.data, at = this.next * 5;

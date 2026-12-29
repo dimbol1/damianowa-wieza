@@ -1,6 +1,6 @@
 import { ZONES } from '../core/config';
 import { packPerks, PERK_LEVELS, PERKS, type Perk } from '../core/perks';
-import { HEROES, heroOf, MASTER, withHero, type HeroId } from '../core/powers';
+import { HEROES, heroOf, MASTER, RECALL, withHero, type HeroId } from '../core/powers';
 import { reached } from './achievements';
 import { ALL_OUTFITS, heroOfLook, isHero, OUTFITS, SKINS, TRAILS, type Look, type Outfit, type Skin, type TrailLook } from './looks';
 import { bestOf, MASTERS, type Levels, type Master, type SaveData } from './save';
@@ -151,7 +151,7 @@ export function wear(save: SaveData, item: Item): void {
 /** Is the character mastered? Null: the basic one. */
 export const isMastered = (save: SaveData, hero: HeroId | null): boolean => save.mastered.includes(hero ?? SKINS[0]);
 /** Abilities for the next usual climb: the bought ones together with those of the character, and his mastery. */
-export const packedPerks = (save: SaveData): number => withHero(packPerks(levelsOf(save, wornHero(save))), wornHero(save)) + (isMastered(save, wornHero(save)) ? MASTER : 0);
+export const packedPerks = (save: SaveData): number => withHero(packPerks(levelsOf(save, wornHero(save))), wornHero(save)) + (isMastered(save, wornHero(save)) ? MASTER : 0) + (wornHero(save) === 'dragon' ? RECALL : 0);
 
 /** For testing, from the diagnostics: `all`: everything is owned, `heroes`: every look, but no bought abilities, to feel a character alone. */
 export type Trial = 'off' | 'all' | 'heroes';

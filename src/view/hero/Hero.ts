@@ -152,6 +152,8 @@ export class Hero {
   }
   /** Wings instead of legs: he stays upright and rises. */
   beat(): void { this.stretchV = 4; this.show.jumped(this.body); }
+  /** The press is noted, the wings beat in a moment. */
+  ready(): void { this.stretchV = 2.5; }
   /** The clock strikes and throws him up: one long flight with all the light of the face. */
   struck(p: PlayerState, tier: number): void { this.jumped(p, tier); this.stretchV = 7; this.show.strike(); }
   landed(fall: number, p: PlayerState): void {

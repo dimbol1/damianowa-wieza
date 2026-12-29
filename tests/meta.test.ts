@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { RULES_VERSION } from '../src/core/config';
 import { packPerks, PERKS_MOST } from '../src/core/perks';
-import { HEROES, heroOf, MASTER, withHero } from '../src/core/powers';
+import { HEROES, heroOf, MASTER, RECALL, withHero } from '../src/core/powers';
 import { createSim, stepSim } from '../src/core/simulation';
 import { ACHIEVEMENTS, reached } from '../src/meta/achievements';
 import { exportBackup, importBackup } from '../src/meta/backup';
@@ -170,8 +170,8 @@ describe('shop', () => {
       expect(sparks(t)).toBe(sparks(save));
       for (const id of HEROES) { expect(termsOf(t, { kind: 'skin', id })).toBeNull(); t.skin = id; expect(heroOf(packedPerks(t))).toBe(id); }
     }
-    expect(packedPerks(all)).toBe(withHero(PERKS_MOST, 'dragon') + MASTER);
-    expect(packedPerks(heroes)).toBe(withHero(0, 'dragon'));
+    expect(packedPerks(all)).toBe(withHero(PERKS_MOST, 'dragon') + MASTER + RECALL);
+    expect(packedPerks(heroes)).toBe(withHero(0, 'dragon') + RECALL);
     buy(heroes, { kind: 'perk', id: 'combo' });
     expect(JSON.stringify(save)).toBe(before);
     expect([nextTrial('off'), nextTrial('all'), nextTrial('heroes')]).toEqual(['all', 'heroes', 'off']);

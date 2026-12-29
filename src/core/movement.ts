@@ -4,7 +4,7 @@ import { boostReached, boostTicks, Boost, fallMost, hazardStarts, hazardStep, is
 import { isGone, Kind, offsetAt } from './elements';
 import { Button } from './input';
 import { comboTicks, PERK, perkLevel, RESCUE_SPEED, wallsLit } from './perks';
-import { DRAGON, GOLEM, is, masters, NIGHT, OWL, PAPER } from './powers';
+import { DRAGON, GOLEM, is, masters, NIGHT, OWL, PAPER, recalls } from './powers';
 import type { PlayerState } from './simulation';
 import { floorY, platformAt, zoneStart } from './tower';
 
@@ -44,8 +44,14 @@ function pulledOn(p: PlayerState, seed: number, floor: number, tick: number): vo
 }
 
 /** Is there still a beat of the wings for this flight? */
-export const canBeat = (p: PlayerState): boolean =>
-  is(p, 'dragon') && p.floor === AIR && p.vy < DRAGON.below && p.power < (p.comboFloors >= DRAGON.twiceFrom ? 2 : 1);
+const hasBeat = (p: PlayerState): boolean => is(p, 'dragon') && p.floor === AIR && p.power < (p.comboFloors >= DRAGON.twiceFrom ? 2 : 1);
+export const canBeat = (p: PlayerState): boolean => hasBeat(p) && p.vy < DRAGON.below;
+/** Rising too fast for the wings: a press is kept until they can beat. Without that it was lost for up to 0.6 s in a long combo. */
+export const keepsPress = (p: PlayerState): boolean =>
+  p.buffer > 0 && recalls(p) && (hasBeat(p) && p.vy >= DRAGON.below || p.boost === Boost.Dust && p.floor === AIR && p.vy >= BOOST.dustBelow);
+/** A press in the air that nothing can answer: both beats are used, and no landing is near. */
+export const wingsSpent = (p: PlayerState, seed: number, tick: number): boolean =>
+  is(p, 'dragon') && p.floor === AIR && p.buffer > 0 && !hasBeat(p) && p.boost !== Boost.Dust && !landsSoon(p, seed, tick);
 
 /** Is there a jump from the stardust? Wings and lit walls go first, because they come back. */
 const canDust = (p: PlayerState): boolean => p.boost === Boost.Dust && p.floor === AIR && p.vy < BOOST.dustBelow;
@@ -233,7 +239,7 @@ export function stepPlayer(p: PlayerState, buttons: number, seed: number, tick: 
   }
   // The wings of a master catch the wind. A press just before the landing stays the next jump.
   if (glides(p) && p.floor === AIR && p.power === 0 && masters(p, 'paper') && !landsSoon(p, seed, tick)) { p.vy = PAPER.masterLift; p.power = 1; p.buffer = 0; }
-  if (p.buffer > 0) p.buffer--;
+  if (p.buffer > 0 && !keepsPress(p)) p.buffer--;
   if (p.coyote > 0) p.coyote--;
   if (p.boost !== Boost.Glow) countDown(p, tick);
   moveSideways(p, before, carry);

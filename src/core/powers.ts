@@ -9,12 +9,16 @@ export type HeroId = (typeof HEROES)[number];
 export const HERO = 1024;
 /** Added on top of the character: whoever climbs has mastered him. Without it a climb follows the rules from before there was mastery. */
 export const MASTER = 8 * HERO;
+/** Added for the dragon since v0.9.4: a press while he rises too fast for his wings waits until they can beat. Climbs from before play on without it. */
+export const RECALL = 2 * MASTER;
+export const recalls = (p: { perks: number }): boolean => p.perks >= RECALL;
 
 export const heroOf = (perks: number): HeroId | null => (perks < HERO ? null : HEROES[Math.floor((perks % MASTER) / HERO) - 1] ?? null);
 export const withHero = (perks: number, hero: HeroId | null): number => perks + HERO * (hero ? HEROES.indexOf(hero) + 1 : 0);
 export const is = (p: { perks: number }, hero: HeroId): boolean => p.perks >= HERO && heroOf(p.perks) === hero;
+export const isMaster = (perks: number): boolean => perks % RECALL >= MASTER;
 /** Null: the basic one. */
-export const masters = (p: { perks: number }, hero: HeroId | null): boolean => p.perks >= MASTER && heroOf(p.perks) === hero;
+export const masters = (p: { perks: number }, hero: HeroId | null): boolean => isMaster(p.perks) && heroOf(p.perks) === hero;
 
 /** What the numbers of `PlayerState.power` mean: golem the stumbles in this combo, paper 1 after the lift of a master in this flight, owl 1 while the strike of the clock carries him, dragon beats of the wings in this flight. */
 /** The basic one has no power of his own, only the one that mastery gives: he jumps as if the combo stood so many thresholds higher. */

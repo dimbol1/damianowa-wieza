@@ -119,6 +119,9 @@ export class Synth {
     this.tone(120, 0.18, 'sine', 60, 0, 0.26);
     this.air(420, 0.24, 0.3, 1500);
   }
+  /** The wings will beat in a moment, and: no beat is left. Both quiet, they may come often. */
+  wingsReady(): void { this.tone(520, 0.07, 'triangle', 780, 0, 0.09); }
+  wingsSpent(): void { this.tone(150, 0.08, 'triangle', 95, 0, 0.12); }
   /** The clock is about to strike. `n`: 0 to 2, the last one is the highest. */
   tick(n: number): void {
     this.tone(1250 + n * 330, 0.035, 'square', undefined, 0, 0.05);

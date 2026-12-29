@@ -1,8 +1,16 @@
 # Stan prac
 
-**Hopvolt** (do v0.6.6 „Damianowa Wieża”). **Etapy 0-6** zatwierdzone (v0.6.6, 26.12.2026). **Etap 7 (v0.7.1)** zatwierdzony 26.12.2026. **Etap 8A (v0.8.0, zasady 13)** sprawdzony przez Damiana 27.12.2026. **Etap 8B (v0.8.1 i v0.8.2, zasady 13)** opublikowany 27.12.2026, strefy i płynność zaakceptowane przez Damiana 27.12.2026. **Etap 8C (v0.9.0, zasady 14)** zatwierdzony przez Damiana 27.12.2026. **Etap 8D (v0.9.1, zasady 14)** zatwierdzony przez Damiana 29.12.2026: 20 skórek postaci. **Etap 8E (v0.9.2, zasady 15)** opublikowany 29.12.2026, czeka na sprawdzenie przez Damiana. **Etap 8F (v0.9.3, zasady 15)** gotowy 29.12.2026: Mistrzostwo postaci.
+**Hopvolt** (do v0.6.6 „Damianowa Wieża”). **Etapy 0-6** zatwierdzone (v0.6.6, 26.12.2026). **Etap 7 (v0.7.1)** zatwierdzony 26.12.2026. **Etap 8A (v0.8.0, zasady 13)** sprawdzony przez Damiana 27.12.2026. **Etap 8B (v0.8.1 i v0.8.2, zasady 13)** opublikowany 27.12.2026, strefy i płynność zaakceptowane przez Damiana 27.12.2026. **Etap 8C (v0.9.0, zasady 14)** zatwierdzony przez Damiana 27.12.2026. **Etap 8D (v0.9.1, zasady 14)** zatwierdzony przez Damiana 29.12.2026: 20 skórek postaci. **Etap 8E (v0.9.2, zasady 15)** opublikowany 29.12.2026, czeka na sprawdzenie przez Damiana. **Etap 8F (v0.9.3, zasady 15)** gotowy 29.12.2026: Mistrzostwo postaci. **Etap 8G (v0.9.4, zasady 15)** 29.12.2026: reakcja Smoka na skok i rytm klatek, czeka na sprawdzenie przez Damiana.
 
 Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` na `main`). Rekordy Damiana: 654 piętra, combo 632, z umiejętnościami 1684 piętra, combo 1443, wynik 2 096 679.
+
+## Nowe w v0.9.4: reakcja na skok i rytm klatek (zasady 15)
+- **Uwagi Damiana (iPhone, v0.9.3, 60 klatek):** dużo mikroprzycięć i słaba reakcja na skok. Panel: 475 z 15 517 klatek dłuższych niż 2 odświeżenia (3,1%, tak samo jak w v0.8.2), 6 z winy gry, `uneven 151`.
+- **Smok pamięta naciśnięcie** (`RECALL`, `keepsPress`), gdy wznosi się za szybko na skrzydła. Wcześniej ginęło po 0,13 s, po najwyższym skoku przez 0,6 s. W symulacji ginęło 64% naciśnięć w tej fazie, teraz 1,7%. Bot ze startem od 600. piętra, 24 wieże po 10 minut: mediana 3562 → ok. 3565.
+- **Każde naciśnięcie Smoka w powietrzu ma odpowiedź:** iskry w górę i ton, gdy skrzydła zaraz zadziałają, iskry w dół i głuchy ton, gdy machnięć już nie ma.
+- **Seria szybkich wywołań po zgubionym odświeżeniu** (25, 4, 4 ms) nie liczy się już za dużo (`Refresh.rush`). Na szumie jak z iPhone'a klatek z błędnym czasem gry jest przy 60 klatkach 37 → poniżej 1 na 1000, przy 120 34 → 26-32.
+- **Przy 60 klatkach obraz jest 4 ms za grą, a nie 12** (`FixedStep.settle`, `counted`).
+- Do sprawdzenia na iPhonie: czy skrzydła reagują tak, jak się spodziewa, czy ton nie męczy, `uneven` bliskie 0 i mniej `pairs`. Klatek zgubionych przez telefon (`refreshes 3` i `4+`) ta zmiana nie usuwa.
 
 ## Nowe w v0.9.3: Mistrzostwo postaci (zasady 15)
 - **Jedno ulepszenie na postać,** kupowane raz w zakładce Umiejętności (`MASTER_TERMS`, `save.mastered`). W wyzwaniach nie działa, jak wszystkie umiejętności.

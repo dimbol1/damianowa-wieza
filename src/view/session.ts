@@ -31,8 +31,8 @@ export class Session {
   /** An interrupted run always comes back paused. */
   restore(): void { this.set('paused'); }
 
-  /** Returns how many simulation steps to run in this frame. */
-  frame(elapsedMs: number): number {
+  /** Returns how many simulation steps to run in this frame. `counted`: see `FixedStep`. */
+  frame(elapsedMs: number, counted = false): number {
     if (this.phase === 'countdown') {
       this.countLeftMs -= Math.min(elapsedMs, 100);
       const count = Math.ceil(this.countLeftMs / 1000);
@@ -41,7 +41,7 @@ export class Session {
       return 0;
     }
     if (this.phase !== 'running') return 0;
-    const steps = this.clock.advance(elapsedMs);
+    const steps = this.clock.advance(elapsedMs, counted);
     if (steps < 0) { this.pause(); return 0; }
     return steps;
   }

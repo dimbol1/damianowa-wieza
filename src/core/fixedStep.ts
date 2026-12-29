@@ -11,8 +11,8 @@ export class FixedStep {
   /** A quarter of a step, see `settle`. */
   private bank = HALF_MS / 2;
 
-  /** Returns the number of steps to run, or -1 when the gap was too long and the game should pause. */
-  advance(elapsedMs: number): number {
+  /** `counted`: the time is a number of refreshes counted by `Pace`, not a measured one. Returns the number of steps to run, or -1 when the gap was too long and the game should pause. */
+  advance(elapsedMs: number, counted = false): number {
     if (elapsedMs > MAX_GAP_MS) {
       this.reset();
       return -1;
@@ -21,18 +21,20 @@ export class FixedStep {
     // The epsilon keeps 60 Hz displays at a steady one step per frame.
     const steps = Math.floor((this.bank + 1e-6) / STEP_MS);
     this.bank = Math.max(0, this.bank - steps * STEP_MS);
-    this.settle(elapsedMs);
+    this.settle(elapsedMs, counted);
     return steps;
   }
 
   /**
    * Keeps what is left in the bank half-way between two refreshes. With nothing left, a frame a hair shorter than a step gets
    * no step and the next one gets two, and on a 60 Hz screen that went on all the time.
+   * With counted refreshes and whole steps in every frame (60 pictures) it is three quarters of a step: the picture is then 4 ms
+   * behind the game and not 12. At 120 pictures it is one quarter and three quarters by turns.
    */
-  private settle(elapsedMs: number): void {
+  private settle(elapsedMs: number, counted: boolean): void {
     const refreshes = Math.floor(elapsedMs / HALF_MS + 0.5), off = elapsedMs - refreshes * HALF_MS;
     if (refreshes < 1 || off > WHOLE_MS || off < -WHOLE_MS) return;
-    const middle = (this.bank < HALF_MS ? 0.5 : 1.5) * HALF_MS;
+    const middle = (this.bank < HALF_MS && !(counted && refreshes % 2 === 0) ? 0.5 : 1.5) * HALF_MS;
     this.bank += Math.max(-PULL_MS, Math.min(PULL_MS, middle - this.bank));
   }
 

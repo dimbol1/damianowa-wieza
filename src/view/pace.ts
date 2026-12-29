@@ -19,6 +19,8 @@ const RATES = [60, 80, 90, 120, 144] as const, NEAR = 0.07;
 const LOST = 1.68, LONG_GAP = 1.4;
 /** Gaps longer than this are left out when the rate is measured. */
 const CUT = 1.9;
+/** After a lost refresh an iPhone calls quickly several times (25, 4 and 4 ms). So many calls after it one may belong to no refresh of its own, when real time is as little ahead as this. */
+const RUSH = 3, NONE = 0.35;
 
 /**
  * Tells how often the screen shows a picture, and counts its refreshes. The browser calls once for every refresh, but the times it
@@ -30,22 +32,27 @@ export class Refresh {
   private last = -1;
   /** The real time ahead of the even one, ms. */
   private debt = 0;
+  /** Calls left in which one may count for nothing. */
+  private rush = 0;
   /** Time between two refreshes, ms. 0: not known yet. */
   ms = 0;
   /** Even time since the call before: whole refreshes, and a part of the debt too small to be seen. */
   span = 0;
 
-  /** Every refresh, also one that is not drawn. Returns how many have passed since the one before: more than 1 when some were lost. */
+  /** Every refresh, also one that is not drawn. Returns how many have passed since the one before: more than 1 when some were lost, 0 for a hurried call right after that. */
   add(now: number): number {
     const gone = now - this.last, first = this.last < 0;
     this.last = now;
     this.span = Math.max(0, gone);
-    if (first || gone <= 0 || gone > AWAY_MS) { this.debt = 0; return 1; }
+    if (first || gone <= 0 || gone > AWAY_MS) { this.debt = this.rush = 0; return 1; }
     this.times[this.count++ % SEEN] = gone;
     if (this.count >= ENOUGH && (this.count < SEEN || this.count % 8 === 0)) this.measure();
     const { ms } = this;
     if (!ms) return 1;
-    const ahead = (gone + this.debt) / ms, passed = gone > ms * LONG_GAP && ahead > LOST ? Math.max(2, Math.round(ahead)) : 1;
+    const ahead = (gone + this.debt) / ms, lost = gone > ms * LONG_GAP && ahead > LOST;
+    // Counted as a refresh, a hurried call would put the game up to 8 ms ahead of the picture.
+    const passed = lost ? Math.max(2, Math.round(ahead)) : this.rush > 0 && ahead < NONE ? 0 : 1;
+    this.rush = lost ? RUSH : Math.max(0, this.rush - 1);
     this.debt += gone - passed * ms;
     const part = Math.max(-0.4, Math.min(0.4, this.debt * 0.05));
     this.debt -= part;

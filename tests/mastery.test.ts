@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { MOVE, SPRING, STEP_HZ, TOWER } from '../src/core/config';
 import { AIR, jumpSpeed } from '../src/core/movement';
 import { isPerks, perkLevel, PERKS, PERKS_MOST } from '../src/core/perks';
-import { DRAGON, heroOf, HEROES, is, MASTER, masters, OWL, PAPER, withHero, type HeroId } from '../src/core/powers';
+import { DRAGON, heroOf, HEROES, is, isMaster, MASTER, masters, OWL, PAPER, RECALL, withHero, type HeroId } from '../src/core/powers';
 import { createSim, stepSim, type PlayerState, type SimState } from '../src/core/simulation';
 import { en } from '../src/locales/en';
 import { pl } from '../src/locales/pl';
@@ -100,9 +100,9 @@ describe('shop and save', () => {
       const had = sparks(save);
       expect([buy(save, of(id)), buy(save, of(id)), had - sparks(save)]).toEqual(['ok', 'have', MASTER_TERMS[id].price]);
       save.skin = id;
-      expect(packedPerks(save)).toBe(withHero(0, id === SKINS[0] ? null : id) + MASTER);
+      expect(packedPerks(save)).toBe(withHero(0, id === SKINS[0] ? null : id) + MASTER + (id === 'dragon' ? RECALL : 0));
       save.mastered = save.mastered.filter((m) => m !== id);
-      expect(packedPerks(save)).toBeLessThan(MASTER);
+      expect(isMaster(packedPerks(save))).toBe(false);
       save.mastered.push(id);
     }
     expect([again(save).mastered, sparks(again(save))]).toEqual([[...MASTERS], sparks(save)]);

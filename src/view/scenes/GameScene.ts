@@ -1,9 +1,10 @@
 import Phaser from 'phaser';
 import { comboTier } from '../../core/combo';
 import { DEEP, COMBO, CRUMBLE, MOVE, STEP_HZ, TOWER } from '../../core/config';
-import { AIR, strikeEvery } from '../../core/movement';
+import { Button } from '../../core/input';
+import { AIR, keepsPress, strikeEvery, wingsSpent } from '../../core/movement';
 import { wallsLit } from '../../core/perks';
-import { heroOf, is, MASTER } from '../../core/powers';
+import { heroOf, is, isMaster } from '../../core/powers';
 import type { PlayerState, SimState } from '../../core/simulation';
 import { Boost, BOLT_WARN, boltFloor, BUG_WARN, bugFloor, FROST, GUST_WARN, Hazard, hazardNow, HOLE_WARN, isFrozen, METEOR_END, METEOR_WARN, shiftNow } from '../../core/events';
 import { Kind, moves, offsetAt, type Platform } from '../../core/elements';
@@ -236,7 +237,7 @@ export class GameScene extends BaseScene {
     const { audio, input, runs, frameLog } = this.app;
     const p = this.player;
     this.remember();
-    const { floor, vx, vy, wallTicks, comboFloors, bonus, kicked, crackFloor, crackTicks, lastFloor, rescues, undo, power, boost, boostFloor, hazardFloor, hazardTicks } = p;
+    const { floor, vx, vy, wallTicks, comboFloors, bonus, kicked, crackFloor, crackTicks, lastFloor, rescues, undo, power, boost, boostFloor, hazardFloor, hazardTicks, buttons } = p;
     const target = boltFloor(p, this.sim.seed), hazard = hazardNow(p, this.sim.seed);
     runs.step(input.sample(this.sim.tick, 0));
     this.ghost.step(this.sim.tick);
@@ -249,6 +250,11 @@ export class GameScene extends BaseScene {
       return false;
     }
     const oldTier = comboTier(comboFloors);
+    // Every press in the air gets an answer at once, also one that has to wait or comes too late.
+    if ((p.buttons & ~buttons & Button.Jump) !== 0 && floor === AIR && p.floor === AIR) {
+      if (keepsPress(p)) { audio.wingsReady(); this.hero.ready(); this.fx.wings(p.x, p.y, true); }
+      else if (wingsSpent(p, this.sim.seed, this.sim.tick)) { audio.wingsSpent(); this.fx.wings(p.x, p.y, false); }
+    }
     const used = p.power > power, taken = p.boostFloor > boostFloor;
     if (used && is(p, 'owl')) {
       audio.strike();
@@ -295,7 +301,7 @@ export class GameScene extends BaseScene {
       const every = strikeEvery(p), left = every - (p.comboJumps % every);
       if (is(p, 'owl') && p.comboJumps > 0 && left <= TICKS) audio.tick(TICKS - left);
     }
-    if (p.perks >= MASTER) {
+    if (isMaster(p.perks)) {
       // The basic one has his power all the time: every fourth jump of a combo shows it.
       const basic = heroOf(p.perks) === null && floor !== AIR && p.floor === AIR && p.vy > 0 && comboFloors > 0 && p.comboJumps % 4 === 0;
       if (used || basic) this.fx.master(p.x, p.y, isBest(this.app.climber.skin));

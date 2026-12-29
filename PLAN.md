@@ -76,6 +76,7 @@ Robi się je na początku 8A jako osobną wersję 0.7.2, bez zmiany zasad, żeby
 4. **8D (v0.9.1):** 20 skórek dla postaci.
 5. **8E (v0.9.2):** poprawki po 8D.
 6. **8F (v0.9.3):** Mistrzostwo postaci.
+7. **8G (v0.9.4):** reakcja Smoka na skok i rytm klatek.
 
 Kilka krótkich rozmów zamiast jednej długiej, bo każda kolejna odpowiedź w długiej rozmowie kosztuje więcej.
 

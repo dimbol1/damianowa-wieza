@@ -367,3 +367,10 @@
 - **Ratunek zachowujący combo odrzucony:** połowa combo nic nie dawała botowi.
 - **Mistrzostwo bez zniżki 20%,** bo każde ma własną cenę. Wymaga tylko strefy.
 - Bot umie szybować, gdy ma `glide: true`. Bez tego gra jak dawniej, żeby stare wzorce pasowały.
+
+## v0.9.4: reakcja na skok i rytm klatek (zasady 15)
+- **`RECALL` w `perks` zamiast zasad 16:** nowe gry Smokiem mają znacznik, a gry bez niego liczą się co do kroku jak dotąd. Lista wspinaczek, duchy, linki i przerwane gry zostają. Stara wspinaczka Smokiem wybrana z listy gra się więc po staremu, żeby wyścig z duchem był równy.
+- **Naciśnięcie czeka, a nie działa od razu:** machnięcie ustawia prędkość 20 lub 26 j./s, więc przy szybszym wznoszeniu nic by nie dało albo by hamowało.
+- **Pamięć to ten sam `buffer`,** tylko się nie kończy, więc stan gracza nie ma nowego pola. Gwiezdny pył u Smoka działa tak samo. U pozostałych postaci pył zostaje po staremu.
+- **Trzy czwarte kroku w zapasie tylko przy klatkach liczonych w odświeżeniach.** Po zgubionym odświeżeniu zegar wraca tam najwyżej 0,6% szybciej.
+- **Wywołanie bez własnego odświeżenia** jest możliwe tylko w trzech wywołaniach po zgubionym, bo pojedyncze czasy są za nierówne, żeby z nich wnioskować.

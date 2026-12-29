@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { packPerks } from '../src/core/perks';
-import { HEROES, heroOf, withHero, type HeroId } from '../src/core/powers';
+import { HEROES, heroOf, RECALL, withHero, type HeroId } from '../src/core/powers';
 import { exportBackup, importBackup, mergeSaves } from '../src/meta/backup';
 import { ALL_OUTFITS, heroOfLook, isSkin, OUTFITS, SKINS, type Look, type Outfit } from '../src/meta/looks';
 import { freshSave, parseSave, type SaveData } from '../src/meta/save';
@@ -38,7 +38,7 @@ describe('skins of the characters in the save', () => {
     for (const h of HEROES) {
       const save = { ...rich(), outfits: [...ALL_OUTFITS], skin: h, heroPerks: { [h]: { jump: 2, wall: 1 } } } as SaveData;
       const plain = [packedPerks(save), wornHero(save)];
-      expect(plain).toEqual([withHero(packPerks({ jump: 2, wall: 1 }), h), h]);
+      expect(plain).toEqual([withHero(packPerks({ jump: 2, wall: 1 }), h) + (h === 'dragon' ? RECALL : 0), h]);
       for (const o of [...OUTFITS[h], h]) {
         wear(save, of(o));
         expect(lookOf(save)).toBe(o);
