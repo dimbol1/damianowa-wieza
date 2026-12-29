@@ -24,6 +24,7 @@ export const en: Texts = {
   score: 'Score',
   floor: 'Floor',
   combo: 'Combo',
+  comboOver: 'Combo over',
   bestCombo: 'Best combo',
   record: 'Record',
   newRecord: 'New record!',
@@ -148,7 +149,7 @@ export const en: Texts = {
     run: ['Speed up 17% faster', 'Speed up 33% faster', 'Speed up 50% faster'],
     jump: ['Jump 5 floors at 94% speed (normally 99%)', 'Jump 5 floors at 89% speed', 'Jump 5 floors at 84% speed'],
     wall: ['Wall kicks from combo 6 (normally 10)', 'Wall kicks from combo 2', 'Wall kicks at any time'],
-    rescue: ['Launches you back up after a fall, once per run', 'Saves you twice per run', 'Saves you 3 times per run'],
+    rescue: ['Launches you back up after a fall, once per run. The combo ends', 'Saves you twice per run', 'Saves you 3 times per run'],
   },
   powers: {
     paper: [[NAMES.powerNames.paper[0]!, 'hold jump to fall slowly'], [NAMES.powerNames.paper[1]!, 'turns much faster in mid-air'], [NAMES.powerNames.paper[2]!, 'can still jump just past the edge']],

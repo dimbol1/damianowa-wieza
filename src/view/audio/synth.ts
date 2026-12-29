@@ -112,6 +112,8 @@ export class Synth {
     this.tone(70, 0.3, 'sine', 40, 0, 0.35);
     this.air(800, 0.55, 0.24, 6000);
   }
+  /** The fall has ended the combo: three notes down, under the rope. */
+  comboOver(): void { for (const [i, n] of [7, 3, 0].entries()) this.tone(note(n, 1), 0.34, 'triangle', note(n, 1) * 0.94, 0.12 + i * 0.13, 0.15); }
   /** A beat of big wings. */
   beat(): void {
     this.tone(120, 0.18, 'sine', 60, 0, 0.26);

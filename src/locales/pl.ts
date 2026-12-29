@@ -24,6 +24,7 @@ export const pl = {
   score: 'Wynik',
   floor: 'Piętro',
   combo: 'Combo',
+  comboOver: 'Koniec combo',
   bestCombo: 'Najlepsze combo',
   record: 'Rekord',
   newRecord: 'Nowy rekord!',
@@ -149,7 +150,7 @@ export const pl = {
     run: ['Rozbieg na platformie szybszy o 17%', 'Rozbieg na platformie szybszy o 33%', 'Rozbieg na platformie szybszy o 50%'],
     jump: ['Skok o 5 pięter już od 94% rozpędu (zwykle 99%)', 'Skok o 5 pięter już od 89% rozpędu', 'Skok o 5 pięter już od 84% rozpędu'],
     wall: ['Ściany wybijają od combo 6 (zwykle 10)', 'Ściany wybijają od combo 2', 'Ściany wybijają zawsze'],
-    rescue: ['Po spadnięciu wyrzuca Cię w górę, 1 raz w grze', 'Ratuje 2 razy w grze', 'Ratuje 3 razy w grze'],
+    rescue: ['Po spadnięciu wyrzuca Cię w górę, 1 raz w grze. Combo się kończy', 'Ratuje 2 razy w grze', 'Ratuje 3 razy w grze'],
   },
   /** What a character can do: a name, then what it means. */
   powers: {

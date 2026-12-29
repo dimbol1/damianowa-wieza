@@ -42,8 +42,10 @@ export function countDown(p: PlayerState, tick = 0): void {
 }
 
 export function landedOn(p: PlayerState, floor: number): void {
-  const gained = floor - p.lastFloor;
+  const from = p.lastFloor, gained = floor - from;
   p.lastFloor = floor;
+  // Thrown up after a fall: nobody has jumped here.
+  if (from < 0) return;
   if (gained < COMBO.minFloors) {
     // The golem may stumble once in every combo. The bar runs on.
     if (p.comboFloors > 0 && p.power === 0 && is(p, 'golem')) { p.power = 1; return; }

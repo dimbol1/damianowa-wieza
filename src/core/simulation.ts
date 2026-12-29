@@ -28,7 +28,7 @@ export interface PlayerState {
   cameraV: number;
   /** Speed at which the camera climbs by itself. */
   scrollV: number;
-  /** The last floor stood on: where the current jump is measured from. */
+  /** The last floor stood on: where the current jump is measured from. -1 after a rescue, until the next landing. */
   lastFloor: number;
   /** Running combo: floors, jumps and steps left on the bar. All 0 when there is none. */
   comboFloors: number;
