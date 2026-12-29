@@ -16,5 +16,11 @@ export const NAMES = {
     dragon: ['Wings', 'Afterburn', 'Thrust'],
   },
   skins: { night: 'Midnight', fox: 'Neon Fox', bones: 'Bonez', cat: 'Alley Cat', astro: 'Astro', gold: 'Goldrush' },
+  outfits: {
+    headliner: 'Headliner', sakura: 'Sakura', map: 'Treasure Map', glass: 'Stained Glass', holo: 'Holo',
+    sandcastle: 'Sandcastle', snowcap: 'Snowcap', rocky: 'Rocky Road', hothead: 'Hothead', geode: 'Geode',
+    cuckoo: 'Cuckoo', nightowl: 'Night Owl', captain: 'Captain Tock', blacktie: 'Black Tie', crownjewel: 'Crown Jewel',
+    hotsauce: 'Hot Sauce', bumble: 'Bumbledrake', sirscales: 'Sir Scales', fossil: 'Fossil', starborn: 'Starborn',
+  },
   trails: { ribbon: 'Ribbon', beads: 'Pearls', bolt: 'Bolt', sunset: 'Sunset', helix: 'Helix', stars: 'Comet Tail' },
 };

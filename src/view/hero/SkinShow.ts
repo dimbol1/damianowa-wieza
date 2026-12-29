@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
-import type { Skin } from '../../meta/looks';
-import { isPainted, SHOWS, type ShowFrame } from '../art/shows';
+import type { Look } from '../../meta/looks';
+import { isPainted, showOf, type ShowFrame } from '../art/shows';
 import { ShowModel, type Body } from './showModel';
 
 type Image = Phaser.GameObjects.Image;
@@ -19,8 +19,8 @@ export class SkinShow {
   private readonly path = new Float64Array(MEMORY * 6);
   private head = 0;
 
-  constructor(scene: Phaser.Scene, private readonly unit: number, calm: boolean, particles: number, skin: Skin, private readonly atlas = '') {
-    const look = SHOWS[skin];
+  constructor(scene: Phaser.Scene, private readonly unit: number, calm: boolean, particles: number, skin: Look, private readonly atlas = '') {
+    const look = showOf(skin);
     this.model = look && new ShowModel(look, calm, particles);
     if (!look || !this.model) return;
     const light = (frame: ShowFrame): Image => scene.add.image(0, 0, `${atlas}light`, frame).setBlendMode(blendOf(frame)).setVisible(false);

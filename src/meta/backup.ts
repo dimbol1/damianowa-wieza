@@ -36,6 +36,9 @@ export function mergeSaves(file: SaveData, here: SaveData): SaveData {
     for (const h of HEROES) if (a[h] || b[h]) out[h] = higher(a[h], b[h]);
     return out;
   };
+  // Everybody the file knows looks as in the file, the others as here.
+  const dressed: SaveData['dressed'] = {};
+  for (const h of HEROES) { const worn = (file.skins.includes(h) ? file : here).dressed[h]; if (worn) dressed[h] = worn; }
   return {
     ...file,
     records: betterRecords(file.records, here.records),
@@ -44,6 +47,8 @@ export function mergeSaves(file: SaveData, here: SaveData): SaveData {
     gathered: Math.max(file.gathered, here.gathered),
     missions: here.missions.next >= file.missions.next ? here.missions : file.missions,
     skins: [...new Set([...file.skins, ...here.skins])],
+    outfits: [...new Set([...file.outfits, ...here.outfits])],
+    dressed,
     trails: [...new Set([...file.trails, ...here.trails])],
     perks: higher(file.perks, here.perks),
     heroPerks: each(file.heroPerks, here.heroPerks),

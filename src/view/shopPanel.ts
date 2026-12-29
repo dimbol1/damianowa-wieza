@@ -2,9 +2,9 @@ import { ZONES } from '../core/config';
 import { PERK_LEVELS, PERKS } from '../core/perks';
 import type { Texts } from '../locales/pl';
 import { HEROES, type HeroId } from '../core/powers';
-import { isHero, SKINS, TRAILS } from '../meta/looks';
+import { heroOfLook, isHero, isOutfit, OUTFITS, SKINS, TRAILS, type Look } from '../meta/looks';
 import { bestOf, type SaveData } from '../meta/save';
-import { canBuy, hasAbilities, levelsOf, ownedHeroes, sparks, termsOf, wornHero, type Item, type Terms } from '../meta/shop';
+import { canBuy, hasAbilities, levelsOf, lookOf, ownedHeroes, sparks, termsOf, wornHero, type Item, type Terms } from '../meta/shop';
 import { drawDressed, drawHero, drawTrail, RUN_POSE } from './art/heroPicture';
 import { arrowTabs } from './dialogs';
 import { count, el } from './dom';
@@ -14,9 +14,17 @@ type Tab = (typeof TABS)[number];
 /** Screen points. */
 const PICTURE = { skin: { width: 156, height: 146 }, trail: { width: 132, height: 96 }, hero: { width: 150, height: 170 } } as const;
 
+/** Where the middle of a character lies in the picture of his skin, and how big he is: hats and wings need room. */
+const FRAMING: Readonly<Record<HeroId, readonly [x: number, y: number, size: number]>> = { paper: [88, 80, 39], golem: [80, 86, 39], owl: [80, 80, 37], dragon: [98, 84, 30] };
+
 /** The basic character is called like the clothes everybody starts in. */
 export const heroName = (hero: HeroId | null | undefined, t: Texts): string => (hero ? t.heroes[hero] : t.skins[SKINS[0]]);
-export const itemName = (item: Item, t: Texts): string => (item.kind === 'perk' ? t.forHero.replace('$', t.perkNames[item.id]).replace('#', heroName(item.hero, t)) : item.kind === 'trail' ? t.trails[item.id] : isHero(item.id) ? t.heroes[item.id] : t.skins[item.id]);
+const lookName = (look: Look, t: Texts): string => (isOutfit(look) ? t.outfits[look] : isHero(look) ? t.heroes[look] : t.skins[look]);
+export const itemName = (item: Item, t: Texts): string => (item.kind === 'perk' ? t.forHero.replace('$', t.perkNames[item.id]).replace('#', heroName(item.hero, t)) 
+  : item.kind === 'trail' ? t.trails[item.id]
+  : item.kind === 'skin' && isHero(item.id) ? t.heroes[item.id]
+  // A skin always says whose it is.
+  : t.forHero.replace('$', lookName(item.id, t)).replace('#', heroName(heroOfLook(item.id), t)));
 
 /** Abilities, skins and trails. It only shows the save and says what was pressed. */
 export class ShopPanel {
@@ -30,7 +38,7 @@ export class ShopPanel {
   private readonly tabs = {} as Record<Tab, HTMLButtonElement>;
   private readonly list: HTMLElement;
   private tab: Tab = 'hero';
-  /** Whose abilities are shown, and who was worn then: whoever is put on is shown next. */
+  /** Whose abilities and skins are shown, and who was worn then: whoever is put on is shown next. */
   private who: HeroId | null = null;
   private worn: HeroId | null = null;
   private save!: SaveData;
@@ -102,7 +110,7 @@ export class ShopPanel {
     el('p', 'hint', list).textContent = `${t.heroHint} ${t.totalPoints}: ${count(save.total)}.`;
     for (const id of [null, ...HEROES]) {
       // The basic character is shown in the clothes that are worn, and chosen in those everybody has.
-      const mine = wornHero(save), worn = mine === id, item: Item = { kind: 'skin', id: id ?? (worn ? save.skin : SKINS[0]) }, name = heroName(id, t), terms = termsOf(save, item);
+      const mine = wornHero(save), worn = mine === id, item: Item = { kind: 'skin', id: id ?? save.clothes }, name = heroName(id, t), terms = termsOf(save, item);
       const card = el('div', worn ? 'card hero worn' : 'card hero', list), top = el('div', 'hero-top', card), side = el('div', '', top);
       this.picture(top, item);
       el('strong', '', side).textContent = name;
@@ -121,7 +129,7 @@ export class ShopPanel {
 
   private fillPerks(): void {
     const { save, texts: t, list } = this;
-    this.whoFor();
+    this.whoFor(t.perkFor, t.perkEach);
     this.boostSwitch();
     el('p', 'hint', list).textContent = `${this.who ? `${t.perkCheaper} ` : ''}${t.boostHint} ${t.totalPoints}: ${count(save.total)}.`;
     for (const id of PERKS) {
@@ -139,14 +147,14 @@ export class ShopPanel {
       this.buyButton(next, item, terms.price);
     }
   }
-  /** Whose abilities these are: one button for everybody who is owned. */
-  private whoFor(): void {
+  /** Whose abilities or skins these are: one button for everybody who is owned. */
+  private whoFor(title: string, each: string): void {
     const { save, texts: t } = this, box = el('div', 'who', this.list), row = el('div', '', box);
-    el('strong', '', box).textContent = `${t.perkFor}: ${heroName(this.who, t)}`;
-    el('p', 'hint', box).textContent = t.perkEach;
+    el('strong', '', box).textContent = `${title}: ${heroName(this.who, t)}`;
+    el('p', 'hint', box).textContent = each;
     box.append(row);
     row.setAttribute('role', 'group');
-    row.setAttribute('aria-label', t.perkFor);
+    row.setAttribute('aria-label', title);
     const all = [null, ...ownedHeroes(save)];
     row.hidden = all.length < 2;
     for (const hero of all) {
@@ -169,6 +177,7 @@ export class ShopPanel {
   }
 
   private fillLooks(kind: 'skin' | 'trail'): void {
+    if (kind === 'skin') this.whoFor(this.texts.skinFor, this.texts.skinEach);
     const { save, texts: t } = this, grid = el('div', 'looks', this.list);
     const add = (item: Item, name: string, worn: boolean): void => {
       const card = el('div', worn ? 'card look worn' : 'card look', grid);
@@ -183,8 +192,9 @@ export class ShopPanel {
       b.dataset.key = item.id;
       b.addEventListener('click', () => this.onWear(item));
     };
-    if (kind === 'skin') for (const id of SKINS) { if (!isHero(id)) add({ kind, id }, t.skins[id], save.skin === id); }
-    else for (const id of TRAILS) add({ kind, id }, t.trails[id], save.trail === id);
+    if (kind === 'trail') for (const id of TRAILS) add({ kind, id }, t.trails[id], save.trail === id);
+    else if (!this.who) for (const id of SKINS) { if (!isHero(id)) add({ kind, id }, t.skins[id], save.skin === id); }
+    else for (const id of [this.who, ...OUTFITS[this.who]]) add({ kind: 'outfit', id }, lookName(id, t), lookOf(save) === id);
   }
 
   private buyButton(parent: HTMLElement, item: Item, price: number): void {
@@ -201,7 +211,7 @@ export class ShopPanel {
   private picture(parent: HTMLElement, item: Item): void {
     const canvas = el('canvas', '', parent);
     canvas.setAttribute('aria-hidden', 'true');
-    const dpr = Math.min(3, window.devicePixelRatio || 1), { width: w, height: h } = PICTURE[item.kind === 'trail' ? 'trail' : item.kind === 'skin' && isHero(item.id) ? 'hero' : 'skin'];
+    const dpr = Math.min(3, window.devicePixelRatio || 1), hero = item.kind === 'skin' && isHero(item.id) ? item.id : null, { width: w, height: h } = PICTURE[item.kind === 'trail' ? 'trail' : hero ? 'hero' : 'skin'];
     canvas.width = w * dpr;
     canvas.height = h * dpr;
     canvas.style.width = `${w}px`;
@@ -209,12 +219,14 @@ export class ShopPanel {
     const c = canvas.getContext('2d');
     if (!c) return;
     const at = (x: number, y: number, draw: () => void): void => { c.save(); c.translate(x * dpr, y * dpr); draw(); c.restore(); };
-    if (item.kind === 'skin' && isHero(item.id)) at(86, 96, () => drawDressed(c, 40 * dpr, item.id));
+    // A character is shown in what he wears when he is chosen.
+    if (hero) at(86, 96, () => drawDressed(c, 40 * dpr, this.save.dressed[hero] ?? hero));
+    else if (item.kind === 'outfit') { const [x, y, size] = FRAMING[heroOfLook(item.id)!]; at(x, y, () => drawDressed(c, size * dpr, item.id)); }
     else if (item.kind === 'skin') {
       at(86, 82, () => drawDressed(c, 40 * dpr, item.id));
     } else if (item.kind === 'trail') {
       at(91, 38, () => drawTrail(c, 34 * dpr, item.id, 2.5));
-      at(100, 54, () => drawHero(c, 34 * dpr, RUN_POSE, this.save.skin));
+      at(100, 54, () => drawHero(c, 34 * dpr, RUN_POSE, lookOf(this.save)));
     }
   }
 }

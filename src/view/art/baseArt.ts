@@ -7,7 +7,7 @@ import { eventDrawings } from './eventArt';
 import { cutPlatforms, markDrawings, platformDrawings } from './platformArt';
 import { heroDrawings } from './heroArt';
 import { echoDrawings, ghostDrawings } from './heroPicture';
-import type { Skin, TrailLook } from '../../meta/looks';
+import type { Look, TrailLook } from '../../meta/looks';
 import { pillarDrawings } from './trackArt';
 import { drawSatellite } from './orbitArt';
 import { gradient, TAU } from './paint';
@@ -17,7 +17,7 @@ export const PADS: readonly PadIcon[] = ['ring', 'left', 'right', 'jump', 'knob'
 export const DARK = '7,6,23';
 
 /** What the climber wears. */
-export interface Dress { skin: Skin; trail: TrailLook }
+export interface Dress { skin: Look; trail: TrailLook }
 
 /** Everything solid in front of the scenery, in one texture. */
 export function bakeBase(scene: Phaser.Scene, u: number, dress: Dress, padSize: number, fonts: readonly GlyphFont[], more: readonly Drawing[] = []): void {

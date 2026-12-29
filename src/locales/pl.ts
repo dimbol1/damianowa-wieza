@@ -139,9 +139,11 @@ export const pl = {
   needCombo: 'Combo: $',
   choose: 'Wybierz',
   chosen: 'Wybrana',
-  basicHero: 'Bez własnych mocy. Tylko ona nosi skórki.',
+  basicHero: 'Bez własnych mocy. Skórki kupisz w zakładce Skórki.',
   perkFor: 'Kupujesz dla',
   perkEach: 'Każda postać ma własne umiejętności.',
+  skinFor: 'Skórki dla',
+  skinEach: 'Skórka zmienia tylko wygląd. Każda postać pamięta swoją ostatnią.',
   perkCheaper: 'Tu są o 20% tańsze.',
   heroHint: 'Umiejętności postaci łączą się z kupionymi. W wyzwaniach postać to sam wygląd.',
   perkText: {

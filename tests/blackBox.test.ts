@@ -67,14 +67,14 @@ describe('diagnostics and test mode after the page was loaded again', () => {
   it('come back with what was worn, until the player closes them', () => {
     const { store, data } = memory();
     expect(readBench(store).open).toBe(false);
-    writeBench(store, { open: true, trial: 'all', skin: 'dragon', trail: 'stars' });
-    expect(readBench(store)).toEqual({ open: true, trial: 'all', skin: 'dragon', trail: 'stars' });
-    writeBench(store, { open: true, trial: 'off', skin: null, trail: null });
-    expect(readBench(store)).toEqual({ open: true, trial: 'off', skin: null, trail: null });
-    data.set('damianowa-wieza-panel', '{"open":true,"trial":"god","skin":"unicorn"}');
-    expect(readBench(store)).toEqual({ open: true, trial: 'off', skin: null, trail: null });
-    writeBench(store, { open: false, trial: 'all', skin: null, trail: null });
-    expect(readBench(store)).toEqual({ open: false, trial: 'off', skin: null, trail: null });
+    writeBench(store, { open: true, trial: 'all', skin: 'dragon', dressed: { dragon: 'fossil' }, trail: 'stars' });
+    expect(readBench(store)).toEqual({ open: true, trial: 'all', skin: 'dragon', dressed: { dragon: 'fossil' }, trail: 'stars' });
+    writeBench(store, { open: true, trial: 'off', skin: null, dressed: {}, trail: null });
+    expect(readBench(store)).toEqual({ open: true, trial: 'off', skin: null, dressed: {}, trail: null });
+    data.set('damianowa-wieza-panel', '{"open":true,"trial":"god","skin":"unicorn","dressed":{"owl":"fossil","cat":7}}');
+    expect(readBench(store)).toEqual({ open: true, trial: 'off', skin: null, dressed: {}, trail: null });
+    writeBench(store, { open: false, trial: 'all', skin: null, dressed: {}, trail: null });
+    expect(readBench(store)).toEqual({ open: false, trial: 'off', skin: null, dressed: {}, trail: null });
     expect(readBench(() => { throw new Error('blocked'); }).open).toBe(false);
   });
 });

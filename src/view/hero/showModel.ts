@@ -1,5 +1,5 @@
 import { BODY } from '../../core/config';
-import { isPainted, WING, type ShowFrame, type ShowLook } from '../art/shows';
+import { isPainted, WING, type ShowFrame, type ShowFx, type ShowLook } from '../art/shows';
 
 /** One picture of light. Tower units, y up. `held`: it moves with the climber between two steps. */
 export interface Glow { frame: ShowFrame; x: number; y: number; width: number; height: number; turn: number; alpha: number; colour: number; flip: boolean; held: boolean; front: boolean; on: boolean }
@@ -21,6 +21,8 @@ const MIDDLE = BODY.height / 2;
 const HIP = [-0.1, 0.06] as const, BACK = [-0.1, -0.3] as const, HEAD = [0, -0.86] as const;
 /** A painted wing: its root and its height against its width. */
 const PAINTED = { rootX: 0.938, rootY: 0.87, tall: 0.83 } as const;
+/** Below this share of small lights only one of the big ones is left: they cost the most painting. `WIDE`: tower units. */
+const POOR = 0.5, WIDE = 1.65;
 /** Faster than this he leaves lights behind. */
 const MOVING = 1.5;
 
@@ -43,6 +45,8 @@ export class ShowModel {
   /** The same, softly: for the light and the wheels. */
   private near = 0;
   private struck = 0;
+  /** What of `look.fx` this phone shows. */
+  private readonly lights: readonly ShowFx[];
   private readonly fx: Glow[] = [];
   private readonly rings: Glow[] = [];
   private readonly ringLeft = new Int32Array(RINGS);
@@ -72,7 +76,9 @@ export class ShowModel {
     const aura: Glow[] = [];
     add(aura, 1, 'glow');
     this.aura = aura[0]!;
-    for (const x of look.fx ?? []) add(this.fx, 1, x.frame);
+    let wide = 0;
+    this.lights = (look.fx ?? []).filter((f) => share >= POOR || f.width < WIDE || wide++ === 0);
+    for (const x of this.lights) add(this.fx, 1, x.frame);
     for (const x of look.things ?? []) add(this.things, 1, x.frame);
     this.turns = new Float64Array(this.things.length);
     if (look.wings) add(this.wings, look.wings.frame ? 2 : 4, look.wings.frame ?? 'show-wing');
@@ -88,7 +94,7 @@ export class ShowModel {
   }
 
   /** How many of the lights may be in front of the climber. */
-  get fronts(): number { return this.orbit.length + (this.look.fx?.filter((f) => f.front).length ?? 0); }
+  get fronts(): number { return this.orbit.length + this.lights.filter((f) => f.front).length; }
   /** Colour of the line around the body now. Null: as it was drawn. */
   get rim(): number | null { const { rimCycle } = this.look; return rimCycle ? cycled(rimCycle.colours, this.calm ? 0 : this.age * rimCycle.speed) : null; }
   get frontFrame(): ShowFrame { return this.look.orbit?.frame ?? 'glow'; }
@@ -163,8 +169,8 @@ export class ShowModel {
   }
 
   private stepFx(b: Body, big: number, t: number): void {
-    const { fx } = this.look;
-    if (!fx) return;
+    const fx = this.lights;
+    if (!fx.length) return;
     this.flash *= 0.93;
     const lit = this.calm ? 1 : 0.85 + 0.45 * this.flash + 0.25 * b.energy;
     for (let i = 0; i < fx.length; i++) {

@@ -7,7 +7,8 @@ import type { PlayerState } from '../../core/simulation';
 import { platformAt } from '../../core/tower';
 import type { Dress } from '../art/baseArt';
 import { BONES, bodyOrigins, limbOrigin, limbRadius, rimOrigin, type Limb } from '../art/heroArt';
-import { SHOWS } from '../art/shows';
+import { heroOfLook } from '../../meta/looks';
+import { showOf } from '../art/shows';
 import { copyPose, CROUCH, BITTEN, FALL, flailPose, hipHeight, J, JOINTS, PUSH, RELEASE, RISE, runPose, STAND, teeterPose, TOSS_BACK, TOSS_FRONT, type Pose } from './poses';
 import type { Body } from './showModel';
 import { SkinShow } from './SkinShow';
@@ -81,7 +82,7 @@ export class Hero {
   onRelease: () => void = () => undefined;
 
   constructor(scene: Phaser.Scene, private readonly unit: number, private readonly calm: boolean, { skin, trail }: Dress, particles: number, atlas = '') {
-    this.winged = !!SHOWS[skin]?.wings?.frame;
+    this.winged = !!showOf(skin)?.wings?.frame;
     this.show = new SkinShow(scene, unit, calm, particles, skin, atlas);
     this.trail = new Trail(scene, unit, calm, trail, atlas);
     this.trail.buildScarf(scene);
@@ -98,11 +99,11 @@ export class Hero {
     this.parts.head.setScale(HEAD_SCALE);
     const p = this.parts;
     const order = [p['arm-back'], p['forearm-back'], p['shin-back'], p['thigh-back'], p.shin, p.thigh, p.torso, p.head, p.arm, p.forearm];
-    if (SHOWS[skin]) for (const o of order) this.rims.push(part(`${o.frame.name}-rim`, rimOrigin(o.originX, o.width, unit), rimOrigin(o.originY, o.height, unit)).setScale(o.scaleX));
+    if (showOf(skin)) for (const o of order) this.rims.push(part(`${o.frame.name}-rim`, rimOrigin(o.originX, o.width, unit), rimOrigin(o.originY, o.height, unit)).setScale(o.scaleX));
     this.lined = order;
     this.root = scene.add.container(0, 0, [...this.rims, ...order]);
     this.show.buildFront(scene);
-    this.spark = new Spark(scene, atlas, calm, skin === 'dragon');
+    this.spark = new Spark(scene, atlas, calm, heroOfLook(skin) === 'dragon');
   }
 
   /** `fresh`: a new climb, so there is time to play with a spark until the first move. */

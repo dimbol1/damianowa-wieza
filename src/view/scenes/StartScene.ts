@@ -4,7 +4,7 @@ import { Button } from '../../core/input';
 import { AIR } from '../../core/movement';
 import { Rng } from '../../core/rng';
 import { createSim } from '../../core/simulation';
-import type { Skin } from '../../meta/looks';
+import { heroOfLook, type Skin } from '../../meta/looks';
 import { bakeAtlas, type Drawing } from '../art/atlas';
 import { bake } from '../art/bake';
 import { heroDrawings } from '../art/heroArt';
@@ -122,7 +122,7 @@ export class StartScene extends BaseScene {
     for (let i = 0; i < STRIKES; i++) sparks.push({ name: `strike-${i}`, ...box, draw: (c) => drawStrike(c, px, i) });
     sparks.push({ name: 'blast', width: BLAST.width * px, height: BLAST.height * px, draw: (c) => { c.scale(px, px); fork(c, px, new Rng(5), [35, 4], [35, 196], 5, NEON.lime, 0.16, 3); } });
     bakeAtlas(this, 'start-fx', sparks);
-    const { skin, trail } = app.dress, u = (this.body = BODY * (SMALLER[skin] ?? 1)) * px;
+    const { skin, trail } = app.dress, u = (this.body = BODY * (SMALLER[heroOfLook(skin) ?? 'night'] ?? 1)) * px;
     bakeAtlas(this, 'start-light', [...basicLights(u), ...showDrawings(u, skin)], skin);
     bakeAtlas(this, 'start-base', [...heroDrawings(u, skin, trail, skin === 'night' ? MIDNIGHT : undefined), ...echoDrawings(u, skin)], `${skin} ${trail}`);
 

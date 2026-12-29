@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { bakeAtlas, type Drawing } from './atlas';
-import type { Skin } from '../../meta/looks';
+import type { Look } from '../../meta/looks';
 import { gradient, type Ctx } from './paint';
 import { cutPlatforms, neonDrawings } from './platformArt';
 import { showDrawings } from './shows';
@@ -66,7 +66,7 @@ export function basicLights(u: number): Drawing[] {
 
 /** `track`: also the tubes of platforms and pillars, which the start screen does not need.
  * All additive lights in one texture. White ones are tinted by those who use them. */
-export function bakeLights(scene: Phaser.Scene, u: number, track: boolean, skin: Skin): void {
+export function bakeLights(scene: Phaser.Scene, u: number, track: boolean, skin: Look): void {
   const list: Drawing[] = [...basicLights(u), ...showDrawings(u, skin)];
   const add = (name: string, width: number, height: number, draw: (c: Ctx) => void, inset = 0) => list.push({ name, width, height, draw, inset });
   const spark = 0.5 * u, ring = RING * u * 0.5, rays = RAYS * u * SOFT, soft = GLOW_SIZE * u * SOFT;

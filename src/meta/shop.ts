@@ -2,7 +2,7 @@ import { ZONES } from '../core/config';
 import { packPerks, PERK_LEVELS, PERKS, type Perk } from '../core/perks';
 import { HEROES, withHero, type HeroId } from '../core/powers';
 import { reached } from './achievements';
-import { isHero, SKINS, TRAILS, type Skin, type TrailLook } from './looks';
+import { ALL_OUTFITS, heroOfLook, isHero, OUTFITS, SKINS, TRAILS, type Look, type Outfit, type Skin, type TrailLook } from './looks';
 import { bestOf, type Levels, type SaveData } from './save';
 
 const SKIN_PRICE: Record<Exclude<Skin, HeroId>, number> = { night: 0, fox: 150, bones: 300, cat: 450, astro: 600, gold: 1000 };
@@ -24,6 +24,13 @@ export const TRAIL_TERMS: Readonly<Record<TrailLook, Terms>> = {
 export const HERO_TERMS: Readonly<Record<HeroId, Terms>> = {
   paper: t(1500, 400000, 2, 35), golem: t(3500, 2000000, 3, 75), owl: t(7500, 6000000, 5, 150), dragon: t(15000, 18000000, 7, 300),
 };
+/** Skins of the characters. The fourth of each asks for a combo and the fifth for a zone. */
+export const OUTFIT_TERMS: Readonly<Record<Outfit, Terms>> = {
+  headliner: t(300, 0, 0), sakura: t(450, 0, 0), map: t(700, 0, 0), glass: t(1000, 0, 0, 60), holo: t(1500, 0, 5),
+  sandcastle: t(500, 0, 0), snowcap: t(800, 0, 0), rocky: t(1200, 0, 0), hothead: t(1800, 0, 0, 120), geode: t(2500, 0, 7),
+  cuckoo: t(900, 0, 0), nightowl: t(1400, 0, 0), captain: t(2100, 0, 0), blacktie: t(3000, 0, 0, 220), crownjewel: t(4200, 0, 8),
+  hotsauce: t(1500, 0, 0), bumble: t(2300, 0, 0), sirscales: t(3400, 0, 0), fossil: t(4800, 0, 0, 450), starborn: t(7000, 0, 9),
+};
 const skinTerms = (id: Skin): Terms => (isHero(id) ? HERO_TERMS[id] : t(SKIN_PRICE[id], 0, 0));
 /** Prices before v0.5.1. Whatever was bought then keeps its price for good, so a new price never takes sparks away. */
 const OLD_TRAIL: Record<TrailLook, number> = { ribbon: 0, beads: 100, bolt: 200, sunset: 300, helix: 400, stars: 600 };
@@ -35,10 +42,12 @@ export const heroPrice = (price: number): number => Math.round(price * HERO_SHAR
 export const levelsOf = (save: SaveData, hero: HeroId | null | undefined): Levels => (hero ? save.heroPerks[hero] ?? {} : save.perks);
 /** The character that climbs now. Null: the basic one, in any clothes. */
 export const wornHero = (save: SaveData): HeroId | null => (isHero(save.skin) ? save.skin : null);
+/** What the climber looks like now. Only for pictures. */
+export const lookOf = (save: SaveData): Look => (isHero(save.skin) ? save.dressed[save.skin] ?? save.skin : save.skin);
 export const ownedHeroes = (save: SaveData): HeroId[] => HEROES.filter((h) => save.skins.includes(h));
 
 /** What is missing is named in this order: zone, combo, points, sparks. */
-export type Item = { kind: 'skin'; id: Skin } | { kind: 'trail'; id: TrailLook } | { kind: 'perk'; id: Perk; /** For whom. Left out: the basic character. */ hero?: HeroId };
+export type Item = { kind: 'skin'; id: Skin } | { kind: 'outfit'; /** Of a character. His own name: as he always looked. */ id: Outfit | HeroId } | { kind: 'trail'; id: TrailLook } | { kind: 'perk'; id: Perk; /** For whom. Left out: the basic character. */ hero?: HeroId };
 /** `sparks`, `points`, `zone`: what is missing. `have`: nothing left to buy. */
 export type Answer = 'ok' | 'have' | 'sparks' | 'points' | 'zone' | 'combo';
 
@@ -47,6 +56,7 @@ export function sparks(save: SaveData): number {
   let sum = save.gathered;
   for (const a of reached(bestOf(save))) sum += a.reward;
   for (const id of save.skins) sum -= skinTerms(id).price;
+  for (const id of save.outfits) sum -= OUTFIT_TERMS[id].price;
   for (const id of save.trails) sum -= save.early.trails.includes(id) ? OLD_TRAIL[id] : TRAIL_TERMS[id].price;
   for (const p of PERKS) for (let l = 0; l < (save.perks[p] ?? 0); l++) sum -= l < (save.early.perks[p] ?? 0) ? OLD_PERK[p][l]! : TERMS[p][l]!.price;
   for (const h of HEROES) for (const p of PERKS) for (let l = save.gifts[h]?.[p] ?? 0; l < (save.heroPerks[h]?.[p] ?? 0); l++) sum -= heroPrice(TERMS[p][l]!.price);
@@ -59,6 +69,8 @@ export function termsOf(save: SaveData, item: Item): Terms | null {
     const next = !item.hero || save.skins.includes(item.hero) ? TERMS[item.id][levelsOf(save, item.hero)[item.id] ?? 0] : null;
     return next && item.hero ? { ...next, price: heroPrice(next.price) } : next ?? null;
   }
+  // Nobody buys clothes for somebody who is not there.
+  if (item.kind === 'outfit') return isHero(item.id as Look as Skin) || save.outfits.includes(item.id as Outfit) || !save.skins.includes(heroOfLook(item.id)!) ? null : OUTFIT_TERMS[item.id as Outfit];
   const owned = item.kind === 'skin' ? save.skins.includes(item.id) || item.id === SKINS[0] : save.trails.includes(item.id) || item.id === TRAILS[0];
   if (owned) return null;
   return item.kind === 'skin' ? skinTerms(item.id) : TRAIL_TERMS[item.id];
@@ -74,17 +86,19 @@ export function canBuy(save: SaveData, item: Item): Answer {
 /** The next thing worth saving for. `missing`: sparks, or points from all runs when only these are short. 0: it can be bought now. `share`: 0 to 1. */
 export interface Goal { item: Item; missing: number; of: 'sparks' | 'points'; share: number }
 const perksFor = (hero: HeroId | null): Item[] => PERKS.map((id): Item => ({ kind: 'perk', id, ...(hero ? { hero } : {}) }));
-/** Only abilities of the character that is worn: with five of them there would always be something cheap for somebody who stays at home. */
-const items = (save: SaveData): Item[] => [...SKINS.map((id): Item => ({ kind: 'skin', id })), ...perksFor(wornHero(save)), ...TRAILS.map((id): Item => ({ kind: 'trail', id }))];
+const looksFor = (hero: HeroId | null): Item[] => (hero ? OUTFITS[hero].map((id): Item => ({ kind: 'outfit', id })) : SKINS.filter((id) => !isHero(id)).map((id): Item => ({ kind: 'skin', id })));
+const allFor = (hero: HeroId | null): Item[] => [...looksFor(hero), ...perksFor(hero)];
+/** Only abilities and skins of the character that is worn: with five of them there would always be something cheap for somebody who stays at home. */
+const items = (save: SaveData): Item[] => [...HEROES.map((id): Item => ({ kind: 'skin', id })), ...allFor(wornHero(save)), ...TRAILS.map((id): Item => ({ kind: 'trail', id }))];
 /** Is there really something new for the sparks in the purse? */
 export const canAfford = (save: SaveData): boolean => items(save).some((item) => canBuy(save, item) === 'ok');
 /**
  * The cheapest thing that needs nothing but more sparks. If there is none: the dearest that can be bought right away, then
- * the one with the fewest points missing. Abilities of the others come when nothing else is left. Null: everything is bought, or waits for a higher zone or a longer combo.
+ * the one with the fewest points missing. Abilities and skins of the others come when nothing else is left. Null: everything is bought, or waits for a higher zone or a longer combo.
  */
 export function nextGoal(save: SaveData): Goal | null {
   const worn = wornHero(save);
-  return goalOf(save, items(save)) ?? goalOf(save, [null, ...ownedHeroes(save)].filter((h) => h !== worn).flatMap(perksFor));
+  return goalOf(save, items(save)) ?? goalOf(save, [null, ...ownedHeroes(save)].filter((h) => h !== worn).flatMap(allFor));
 }
 function goalOf(save: SaveData, items: readonly Item[]): Goal | null {
   const have = sparks(save), all = items.map((item) => ({ item, answer: canBuy(save, item), terms: termsOf(save, item)! }));
@@ -106,8 +120,21 @@ export function buy(save: SaveData, item: Item): Answer {
     save.boost = true;
     return answer;
   }
-  if (item.kind === 'skin') { save.skins.push(item.id); save.skin = item.id; if (isHero(item.id)) save.boost = true; } else { save.trails.push(item.id); save.trail = item.id; }
+  if (item.kind === 'skin') { save.skins.push(item.id); if (isHero(item.id)) save.boost = true; } else if (item.kind === 'outfit') save.outfits.push(item.id as Outfit); else save.trails.push(item.id);
+  wear(save, item);
   return answer;
+}
+/** Puts on what is owned. A character comes in what he wore last, and a skin of a character brings him along. */
+export function wear(save: SaveData, item: Item): void {
+  if (item.kind === 'perk' || termsOf(save, item)) return;
+  if (item.kind === 'trail') save.trail = item.id;
+  else if (item.kind === 'skin') { save.skin = item.id; if (!isHero(item.id)) save.clothes = item.id; }
+  else {
+    const hero = heroOfLook(item.id)!;
+    if (!save.skins.includes(hero)) return;
+    if (item.id === hero) delete save.dressed[hero]; else save.dressed[hero] = item.id as Outfit;
+    save.skin = hero;
+  }
 }
 
 /** Of the character that is worn. */
@@ -122,7 +149,7 @@ export type Trial = 'off' | 'all' | 'heroes';
 export const nextTrial = (t: Trial): Trial => (t === 'off' ? 'all' : t === 'all' ? 'heroes' : 'off');
 /** A copy of the save to try things on. It is never written, so the real one keeps its things, sparks and records. */
 export function trialSave(save: SaveData, trial: Exclude<Trial, 'off'>): SaveData {
-  const copy: SaveData = { ...save, skins: SKINS.slice(1), trails: TRAILS.slice(1), perks: {}, heroPerks: {}, gifts: {}, early: { trails: [], perks: {} }, boost: true };
+  const copy: SaveData = { ...save, skins: SKINS.slice(1), outfits: [...ALL_OUTFITS], dressed: { ...save.dressed }, trails: TRAILS.slice(1), perks: {}, heroPerks: {}, gifts: {}, early: { trails: [], perks: {} }, boost: true };
   if (trial === 'all') {
     const full = (): Levels => Object.fromEntries(PERKS.map((p) => [p, PERK_LEVELS]));
     copy.perks = full();

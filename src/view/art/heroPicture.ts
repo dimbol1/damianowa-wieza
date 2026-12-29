@@ -1,12 +1,13 @@
 import { BODY } from '../../core/config';
-import type { Skin, TrailLook } from '../../meta/looks';
+import type { Look, TrailLook } from '../../meta/looks';
 import { FALL, hipHeight, J, RISE, runPose, STAND, type Pose } from '../hero/poses';
 import type { Drawing } from './atlas';
+import { shed } from './bake';
 import { BONES, bodyOrigins, heroDrawings, limbOrigin, limbRadius, rimOrigin, type Limb } from './heroArt';
 import { basicLights } from './lightArt';
 import { css, type Ctx } from './paint';
 import { ShowModel } from '../hero/showModel';
-import { isPainted, showDrawings, SHOWS } from './shows';
+import { isPainted, showDrawings, showOf } from './shows';
 import { bent, TRAIL_STYLES } from './skins';
 
 const MIDDLE = BODY.height / 2;
@@ -15,7 +16,7 @@ const running = (phase: number): Pose => { const out = [...STAND]; runPose(out, 
 export const RUN_POSE = running(0.9);
 
 /** The whole climber in one picture, the middle of the body at 0, 0: for the shop and for the ghost. The living one is `Hero`. */
-export function drawHero(c: Ctx, u: number, pose: Pose, skin: Skin, grounded = true, only: 'all' | 'line' = 'all'): void {
+export function drawHero(c: Ctx, u: number, pose: Pose, skin: Look, grounded = true, only: 'all' | 'line' = 'all', /** Colour of the line around him, when it changes. */ rim: number | null = null): void {
   const origins = bodyOrigins(skin), parts = new Map(heroDrawings(u, skin).map((d) => [d.name, d]));
   // First the neon line of every part, then the parts themselves.
   const lines: (() => void)[] = [], bodies: (() => void)[] = [];
@@ -47,16 +48,43 @@ export function drawHero(c: Ctx, u: number, pose: Pose, skin: Skin, grounded = t
   put('torso', ...origins.torso, hipX, hipY, lean);
   put('head', ...origins.head, hipX + (BONES.torso + BONES.neck) * sin, hipY - (BONES.torso + BONES.neck) * cos, lean + pose[J.Head]!, HEAD_SCALE);
   arm(pose[J.ArmF]!, pose[J.ElbowF]!, '', sx);
-  for (const draw of lines) draw();
+  if (rim === null) for (const draw of lines) draw();
+  else {
+    // The line is drawn white, so it is coloured on a canvas of its own.
+    const { canvas } = c, own = Object.assign(document.createElement('canvas'), { width: canvas.width, height: canvas.height }), q = own.getContext('2d'), main = c;
+    if (q) {
+      q.setTransform(c.getTransform());
+      c = q;
+      for (const draw of lines) draw();
+      paintOver(q, own, css(rim));
+      c = main;
+      c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(own, 0, 0); c.restore();
+      shed(own);
+    }
+  }
   if (only === 'line') c.globalCompositeOperation = 'destination-out';
   for (const draw of bodies) draw();
+}
+
+/** One colour over everything that is already there. */
+function paintOver(c: Ctx, canvas: HTMLCanvasElement, colour: string, how: GlobalCompositeOperation = 'source-in'): void {
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.globalAlpha = 1;
+  c.shadowBlur = 0;
+  c.globalCompositeOperation = how;
+  c.fillStyle = colour;
+  c.fillRect(0, 0, canvas.width, canvas.height);
 }
 
 /** Pictures of lights in the colour asked for: the shop has no graphics card to tint them. */
 class Tints {
   private readonly made = new Map<string, HTMLCanvasElement>();
   private readonly source: Map<string, Drawing>;
-  constructor(u: number, skin: Skin) { this.source = new Map([...basicLights(u), ...showDrawings(u, skin)].map((d) => [d.name, d])); }
+  /** Light runs over his wings. */
+  private readonly foil: boolean;
+  /** Gives the memory back at once: a list has many pictures. */
+  free(): void { for (const canvas of this.made.values()) shed(canvas); this.made.clear(); }
+  constructor(u: number, skin: Look) { this.foil = !!showOf(skin)?.foil; this.source = new Map([...basicLights(u), ...showDrawings(u, skin)].map((d) => [d.name, d])); }
   get(frame: string, colour: number): HTMLCanvasElement | undefined {
     const key = `${frame} ${colour}`, old = this.made.get(key), d = this.source.get(frame);
     if (old || !d) return old;
@@ -66,13 +94,12 @@ class Tints {
     const c = canvas.getContext('2d');
     if (!c) return undefined;
     d.draw(c);
-    if (!frame.startsWith('art-')) {
+    if (!frame.startsWith('art-')) paintOver(c, canvas, css(colour));
+    else if (this.foil && frame === 'art-wing' && colour !== 0xffffff) {
+      paintOver(c, canvas, css(colour), 'multiply');
+      c.globalCompositeOperation = 'destination-in';
       c.setTransform(1, 0, 0, 1, 0, 0);
-      c.globalAlpha = 1;
-      c.shadowBlur = 0;
-      c.globalCompositeOperation = 'source-in';
-      c.fillStyle = css(colour);
-      c.fillRect(0, 0, canvas.width, canvas.height);
+      c.drawImage(this.get(frame, 0xffffff)!, 0, 0);
     }
     this.made.set(key, canvas);
     return canvas;
@@ -80,8 +107,8 @@ class Tints {
 }
 
 /** The climber with everything that shines around him, in the middle of a jump, for the shop. */
-export function drawDressed(c: Ctx, u: number, skin: Skin): void {
-  const look = SHOWS[skin], tilt = 0.12, tints = new Tints(u, skin);
+export function drawDressed(c: Ctx, u: number, skin: Look): void {
+  const look = showOf(skin), tilt = 0.12, tints = new Tints(u, skin);
   const model = look && new ShowModel(look, false);
   const paint = (front: boolean): void => {
     c.save();
@@ -108,13 +135,14 @@ export function drawDressed(c: Ctx, u: number, skin: Skin): void {
   paint(false);
   c.save();
   c.rotate(tilt);
-  drawHero(c, u, RUN_POSE, skin, false);
+  drawHero(c, u, RUN_POSE, skin, false, 'all', model?.rim ?? null);
   c.restore();
   paint(true);
+  tints.free();
 }
 
 /** Only the line around the body, white: what stays behind a quick one. */
-export const echoDrawings = (u: number, skin: Skin): Drawing[] => (SHOWS[skin]?.echo ? ([['echo-run', RUN_POSE], ['echo-rise', RISE], ['echo-fall', FALL]] as const) : []).map(([name, pose]) => ({
+export const echoDrawings = (u: number, skin: Look): Drawing[] => (showOf(skin)?.echo ? ([['echo-run', RUN_POSE], ['echo-rise', RISE], ['echo-fall', FALL]] as const) : []).map(([name, pose]) => ({
   name, width: GHOST.width * u, height: GHOST.height * u, draw: (c) => {
     c.save();
     c.translate((GHOST.width / 2) * u, (GHOST.height / 2) * u);

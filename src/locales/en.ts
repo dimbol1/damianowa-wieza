@@ -138,9 +138,11 @@ export const en: Texts = {
   needCombo: 'Combo: $',
   choose: 'Select',
   chosen: 'Selected',
-  basicHero: 'No powers of their own. The only one who wears skins.',
+  basicHero: 'No powers of their own. Skins are in the Skins tab.',
   perkFor: 'Buying for',
   perkEach: 'Every character has their own abilities.',
+  skinFor: 'Skins for',
+  skinEach: 'A skin only changes the look. Every character remembers the last one worn.',
   perkCheaper: 'They cost 20% less here.',
   heroHint: 'Character powers stack with your abilities. In challenges they are just for looks.',
   perkText: {

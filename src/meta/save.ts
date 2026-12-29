@@ -5,7 +5,7 @@ import { HEROES, type HeroId } from '../core/powers';
 import { isInputLog, MAX_TICKS, type Replay } from '../services/replay';
 import { daySeed } from './day';
 import { freshMissions, parseMissions, type MissionState } from './missions';
-import { isSkin, isTrail, SKINS, TRAILS, type Skin, type TrailLook } from './looks';
+import { heroOfLook, isClothes, isHero, isOutfit, isSkin, isTrail, SKINS, TRAILS, type Clothes, type Dressed, type Outfit, type Skin, type TrailLook } from './looks';
 
 export type Lang = 'pl' | 'en';
 /** Scheme A: sliding thumb. Scheme B: direction buttons. */
@@ -62,7 +62,13 @@ export interface SaveData {
   missions: MissionState;
   skins: Skin[];
   trails: TrailLook[];
+  /** Who climbs: a character, or the basic one in these clothes. Abilities follow from this alone. */
   skin: Skin;
+  /** What the basic character wore last, also while somebody else climbs. */
+  clothes: Clothes;
+  /** Skins of the characters that are owned, and which of them each one wears. */
+  outfits: Outfit[];
+  dressed: Dressed;
   trail: TrailLook;
   /** Levels of abilities of the basic character, whatever he wears. */
   perks: Levels;
@@ -119,6 +125,12 @@ function parseLevels(raw: unknown, most?: Levels): Levels {
   for (const p of PERKS) { const level = Math.min(most ? most[p] ?? 0 : PERK_LEVELS, count(from[p])); if (level) out[p] = level; }
   return out;
 }
+/** Everybody only in what is his and what is owned. */
+export function parseDressed(raw: unknown, owned: readonly Outfit[]): Dressed {
+  const out: Dressed = {}, from = (raw && typeof raw === 'object' ? raw : {}) as Dressed;
+  for (const h of HEROES) { const o = from[h]; if (o && owned.includes(o) && heroOfLook(o) === h) out[h] = o; }
+  return out;
+}
 /** Only the shape. Whether it is true is checked where it comes from outside. */
 function parseTower(raw: Partial<TowerBest> | null | undefined, seed: (r: Replay) => boolean): TowerBest {
   const r = raw?.replay;
@@ -129,7 +141,7 @@ function parseTower(raw: Partial<TowerBest> | null | undefined, seed: (r: Replay
 export function freshSave(lang: Lang): SaveData {
   return {
     version: 2, lang, controls: 'slide', leftHanded: false, records: noRecords(), boosted: noRecords(), settings: { ...DEFAULT_SETTINGS },
-    total: 0, gathered: 0, missions: freshMissions(), skins: [], trails: [], skin: SKINS[0], trail: TRAILS[0], perks: {}, heroPerks: {}, gifts: {}, boost: false, early: { trails: [], perks: {} }, daily: null, duel: null, tips: true,
+    total: 0, gathered: 0, missions: freshMissions(), skins: [], trails: [], skin: SKINS[0], clothes: SKINS[0], outfits: [], dressed: {}, trail: TRAILS[0], perks: {}, heroPerks: {}, gifts: {}, boost: false, early: { trails: [], perks: {} }, daily: null, duel: null, tips: true,
   };
 }
 
@@ -158,6 +170,10 @@ export function parseSave(text: string | null, fallbackLang: Lang): SaveData {
     if (Array.isArray(raw.skins)) clean.skins = [...new Set(raw.skins.filter((s) => isSkin(s) && s !== SKINS[0]))];
     if (Array.isArray(raw.trails)) clean.trails = [...new Set(raw.trails.filter((s) => isTrail(s) && s !== TRAILS[0]))];
     if (isSkin(raw.skin) && clean.skins.includes(raw.skin)) clean.skin = raw.skin;
+    // Saves from before v0.9.1 know neither skins of the characters nor the last clothes: everybody looks as he did.
+    clean.clothes = !isHero(clean.skin) ? clean.skin : isClothes(raw.clothes) && clean.skins.includes(raw.clothes) ? raw.clothes : SKINS[0];
+    if (Array.isArray(raw.outfits)) clean.outfits = [...new Set(raw.outfits.filter((o) => isOutfit(o) && clean.skins.includes(heroOfLook(o)!)))];
+    clean.dressed = parseDressed(raw.dressed, clean.outfits);
     if (isTrail(raw.trail) && clean.trails.includes(raw.trail)) clean.trail = raw.trail;
     clean.perks = parseLevels(raw.perks);
     // A save without the list is older than the new prices, so everything in it was bought at the old ones.

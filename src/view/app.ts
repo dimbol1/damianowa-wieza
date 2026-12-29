@@ -3,12 +3,14 @@ import { zoneIndex } from '../core/tower';
 import { en } from '../locales/en';
 import { pl, type Texts } from '../locales/pl';
 import { exportBackup, importBackup } from '../meta/backup';
-import { readBench, writeBench } from '../meta/bench';
+import { readBench, writeBench, type Bench } from '../meta/bench';
 import { BlackBox } from '../meta/blackBox';
 import { climbPlan, planAgain, trainingPlan, type Plan } from '../meta/plans';
 import { findSave, leaveSave } from '../meta/handover';
+import { isHero } from '../meta/looks';
+import type { Dress } from './art/baseArt';
 import { bestOf, FULL_RATE, hasSave, loadSave, writeSave, type SaveData } from '../meta/save';
-import { nextGoal, nextTrial, packedPerks, trialSave, type Trial } from '../meta/shop';
+import { lookOf, nextGoal, nextTrial, packedPerks, trialSave, type Trial } from '../meta/shop';
 import { Tips } from '../meta/tips';
 import { LocalLeaderboard } from '../services/leaderboard';
 import { LocalMatchService } from '../services/match';
@@ -35,7 +37,7 @@ import { goOffline, mayReload, REST_MS, Updates } from './updates';
 
 /** After such a break the times are taken as they are. */
 const LONG_MS = 60;
-const VERSION = 'v0.9.0 · Etap 8C';
+const VERSION = 'v0.9.1 · Etap 8D';
 const KEEP_RUN_MS = 5000;
 /** Longer than this, a frame is visibly late. */
 const LATE_MS = 25;
@@ -152,7 +154,7 @@ export class App implements Host {
 
   /** Read it, change it only through the menus. */
   get saved(): SaveData { return this.save; }
-  get dress(): { skin: SaveData['skin']; trail: SaveData['trail'] } { return this.closet; }
+  get dress(): Dress { return { skin: lookOf(this.closet), trail: this.closet.trail }; }
   get closet(): SaveData { return this.trialCopy ?? this.save; }
   get byTouch(): boolean { return this.coarse.matches; }
   get texts(): Texts { return this.save.lang === 'pl' ? pl : en; }
@@ -211,7 +213,7 @@ export class App implements Host {
     this.applySettings();
   }
   write(): void { writeSave(store, this.save); this.keepBench(); }
-  private keepBench(): void { writeBench(store, { open: !this.ui.diag.hidden, trial: this.trial, skin: this.trialCopy?.skin ?? null, trail: this.trialCopy?.trail ?? null }); }
+  private keepBench(): void { writeBench(store, { open: !this.ui.diag.hidden, trial: this.trial, skin: this.trialCopy?.skin ?? null, dressed: this.trialCopy?.dressed ?? {}, trail: this.trialCopy?.trail ?? null }); }
   chime(): void { this.audio.points(); }
   redress(): void { this.onLayout(); }
   play(plan: Plan): void {
@@ -403,11 +405,11 @@ export class App implements Host {
     this.refresh();
   }
 
-  private setTrial(trial: Trial, worn: { skin: SaveData['skin'] | null; trail: SaveData['trail'] | null } | null = this.trialCopy): void {
+  private setTrial(trial: Trial, worn: Pick<Bench, 'skin' | 'dressed' | 'trail'> | null = this.trialCopy): void {
     this.trial = trial;
     this.trialCopy = trial === 'off' ? null : trialSave(this.save, trial);
     // From one test to the next the clothes stay on.
-    if (this.trialCopy && worn) { this.trialCopy.skin = worn.skin ?? this.trialCopy.skin; this.trialCopy.trail = worn.trail ?? this.trialCopy.trail; }
+    if (this.trialCopy && worn) { this.trialCopy.skin = worn.skin ?? this.trialCopy.skin; if (!isHero(this.trialCopy.skin)) this.trialCopy.clothes = this.trialCopy.skin; this.trialCopy.dressed = { ...worn.dressed }; this.trialCopy.trail = worn.trail ?? this.trialCopy.trail; }
     this.ui.devUnlock.textContent = this.texts.devUnlock[trial];
     this.keepBench();
     this.redress();

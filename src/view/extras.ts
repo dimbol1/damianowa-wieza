@@ -4,7 +4,7 @@ import { challengeLink, readChallenge, type Challenge, type LinkAnswer } from '.
 import { dailyPlan, duelPlan, type Plan } from '../meta/plans';
 import { noRecords, type SaveData, type TowerBest } from '../meta/save';
 import { aimOf } from '../meta/aim';
-import { buy, canAfford, hasAbilities, sparks } from '../meta/shop';
+import { buy, canAfford, hasAbilities, sparks, wear } from '../meta/shop';
 import { count, floors } from './dom';
 import { shareLink } from './files';
 import type { Ui } from './ui';
@@ -44,8 +44,7 @@ export class Extras {
       this.refresh();
     };
     shopPanel.onWear = (item) => {
-      if (item.kind === 'skin') host.closet.skin = item.id;
-      if (item.kind === 'trail') host.closet.trail = item.id;
+      wear(host.closet, item);
       host.write();
       host.redress();
       this.refresh();

@@ -1,4 +1,4 @@
-import type { Skin } from '../../meta/looks';
+import { isOutfit, type Look, type Skin } from '../../meta/looks';
 import { artOf, HERO_ART } from './heroes';
 import type { Drawing } from './atlas';
 import { gradient, TAU, type Ctx } from './paint';
@@ -105,6 +105,9 @@ export const SHOWS: Readonly<Record<Skin, ShowLook | null>> = {
   paper: HERO_ART.paper.show, golem: HERO_ART.golem.show, owl: HERO_ART.owl.show, dragon: HERO_ART.dragon.show,
 };
 
+/** The light of any look, also of a skin of a character. */
+export const showOf = (look: Look): ShowLook | null => (isOutfit(look) ? artOf(look)!.show : SHOWS[look]);
+
 /** Size of a wing against its `size`, and its root in the picture: it points up and to the back of a climber who looks right. */
 export const WING = { width: 1, height: 0.9, rootX: 0.93, rootY: 0.8 } as const;
 
@@ -152,7 +155,7 @@ function planet(c: Ctx, s: number): void {
 }
 
 /** The sign of a skin, left where he lands. */
-function emblem(c: Ctx, s: number, skin: Skin): void {
+function emblem(c: Ctx, s: number, skin: Look): void {
   c.translate(s / 2, s / 2);
   c.scale(s, s);
   c.fillStyle = c.strokeStyle = c.shadowColor = '#ffffff';
@@ -188,8 +191,8 @@ function emblem(c: Ctx, s: number, skin: Skin): void {
 }
 
 /** Lights that only this skin needs, for the atlas of lights. */
-export function showDrawings(u: number, skin: Skin): Drawing[] {
-  const look = SHOWS[skin];
+export function showDrawings(u: number, skin: Look): Drawing[] {
+  const look = showOf(skin);
   if (!look) return [];
   const list: Drawing[] = [], square = (name: ShowFrame, size: number, draw: (c: Ctx, s: number) => void): void => { list.push({ name, width: size * u, height: size * u, draw: (c) => draw(c, size * u) }); };
   const art = artOf(skin);

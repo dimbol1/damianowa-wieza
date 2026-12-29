@@ -1,8 +1,8 @@
-import type { Skin, TrailLook } from '../../meta/looks';
+import type { Look, TrailLook } from '../../meta/looks';
 import type { Drawing } from './atlas';
 import { SKIN_LOOKS, TRAIL_STYLES, type SkinLook } from './skins';
 import { gradient, scaleOf, TAU, type Ctx } from './paint';
-import { SHOWS } from './shows';
+import { showOf } from './shows';
 import { BONES, OUTLINE, type Limb } from './bones';
 import { artOf } from './heroes';
 
@@ -35,7 +35,7 @@ const LIMBS = {
   arm: { length: BONES.arm, top: 0.09, bottom: 0.075 },
   forearm: { length: BONES.forearm, top: 0.075, bottom: 0.065 },
 } as const;
-export const limbRadius = (l: Limb, skin: Skin = 'night'): number => artOf(skin)?.girth[l] ?? Math.max(LIMBS[l].top, LIMBS[l].bottom);
+export const limbRadius = (l: Limb, skin: Look = 'night'): number => artOf(skin)?.girth[l] ?? Math.max(LIMBS[l].top, LIMBS[l].bottom);
 
 function boot(c: Ctx, u: number, back: boolean, look: SkinLook): void {
   // The end of the shin, pointing to the right.
@@ -61,7 +61,7 @@ function boot(c: Ctx, u: number, back: boolean, look: SkinLook): void {
 const TORSO = { width: 0.9, height: 1.0, hipX: 0.45, hipY: 0.66 } as const;
 const HEAD = { width: 1.1, height: 0.95, neckX: 0.58, neckY: 0.7 } as const;
 /** Where the joint lies in the picture of the torso and of the head, shares of its size. */
-export function bodyOrigins(skin: Skin): { torso: readonly [number, number]; head: readonly [number, number] } {
+export function bodyOrigins(skin: Look): { torso: readonly [number, number]; head: readonly [number, number] } {
   const art = artOf(skin), of = (b: { width: number; height: number; x: number; y: number }) => [b.x / b.width, b.y / b.height] as const;
   return art ? { torso: of(art.torsoBox), head: of(art.headBox) } : { torso: [TORSO.hipX / TORSO.width, TORSO.hipY / TORSO.height], head: [HEAD.neckX / HEAD.width, HEAD.neckY / HEAD.height] };
 }
@@ -194,7 +194,7 @@ function nightDrawings(list: Drawing[], u: number, look: SkinLook): void {
 }
 
 /** All parts of the climber, drawn facing right. `clothes`: other colours for one screen. */
-export function heroDrawings(u: number, skin: Skin = 'night', trail: TrailLook = 'ribbon', clothes?: Partial<SkinLook>): Drawing[] {
+export function heroDrawings(u: number, skin: Look = 'night', trail: TrailLook = 'ribbon', clothes?: Partial<SkinLook>): Drawing[] {
   const art = artOf(skin), [scarfLight, scarfDeep] = TRAIL_STYLES[trail].scarf;
   const list: Drawing[] = [];
   if (art) {
@@ -206,7 +206,7 @@ export function heroDrawings(u: number, skin: Skin = 'night', trail: TrailLook =
     box('torso', art.torsoBox, art.torso);
     box('head', art.headBox, art.head);
   } else nightDrawings(list, u, { ...SKIN_LOOKS[skin as keyof typeof SKIN_LOOKS], ...clothes });
-  const show = SHOWS[skin];
+  const show = showOf(skin);
   if (show) list.push(...list.map((d) => rimmed(d, u, show.rim, show.crisp)));
   // A piece of the scarf.
   list.push({ name: 'scarf', width: 0.26 * u, height: 0.2 * u, draw: (c) => {
