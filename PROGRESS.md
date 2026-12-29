@@ -4,6 +4,10 @@
 
 Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` na `main`). Rekordy Damiana: 654 piętra, combo 632, z umiejętnościami 1684 piętra, combo 1443, wynik 2 096 679.
 
+## W toku: v0.9.2 (gałąź `etap-8e`, zasady 15)
+- Gotowe z testami: punkty 1, 2, 3, 5 i 6. Szkice przycisków: `tools/szkice-8e/przyciski.jpg`, rysuje je `/tools/pads.html`.
+- **Czeka na Damiana:** wybór przycisków (1 Soczewka, 2 Obręcz, 3 Klawisz). Potem przyciski w grze (zasłaniają nie więcej niż dziś: spoczynek 13-18%, wciśnięte 35-44%), wysoki kontrast i ograniczony ruch, cały zestaw testów, pomiar tekstur i draw calls, numer wersji, publikacja.
+
 ## Nowe w v0.9.1: 20 skórek postaci (zasady 14)
 - **Damian 29.12.2026:** wszystkie 20 skórek ok, razem z efektami, nazwami, cenami i wymogami. Czwarta skórka każdej postaci ma efekt „wow”, piąta jest premium.
 - **Zapis:** `save.skin` dalej mówi, kto się wspina, i tylko z niego wynikają moce. Nowe pola: `outfits` (posiadane skórki postaci), `dressed` (co nosi każda postać), `clothes` (ostatnia skórka Midnight). O wygląd pyta się tylko `lookOf(save)`, zakłada `wear(save, item)`. Testy: `tests/outfits.test.ts`.

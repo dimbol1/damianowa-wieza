@@ -348,3 +348,12 @@
 - **W zakładce skórek wybór postaci jak przy umiejętnościach.** Pierwsza karta to wygląd podstawowy. „Załóż” i „Kup” od razu wybierają też tę postać, tak jak zakup postaci.
 - **Kopia zapisu:** posiadane skórki łączą się z obu stron. O tym, co postać nosi, decyduje plik, jeśli ją zna.
 - **Skórki Midnight liczą się do kropki i „Następnego zakupu” tylko, gdy Midnight jest wybrana,** tak samo jak skórki pozostałych postaci. Przy skórce zawsze stoi w nawiasie, czyja jest.
+
+## v0.9.2: poprawki po v0.9.1 (zasady 15)
+- **Umiejętności zawsze działają (Damian):** pola `boost` nie ma już w zapisie. `records` i `boosted` zostają osobno, gra pokazuje `bestOf`, a premia za rekord liczy się od niego.
+- **Wspinaczka z listy ma te same umiejętności co wtedy,** żeby wyścig z duchem był równy, i widać postać, która wtedy się wspinała (`lookFor`). `DuelBest.perks` oddziela ją od linku znajomego na tej samej wieży.
+- **Ratunek kończy combo (Damian):** `lastFloor` = -1 aż do lądowania, bez nowego pola w stanie, więc suma kontrolna gier bez ratunku się nie zmienia. Wzorce z zasad 13 z kompletem umiejętności miały ratunki, więc zastąpiły je gry bez Second Chance nagrane na zasadach 14 (`tests/rules13.test.ts`).
+- Wyrzut po ratunku nie liczy się w misjach jako skok, także przy CTRL+Z.
+- **Przewodnik i galeria mają wspólne teksty,** liczby biorą się z `config.ts`. Test porównuje przewodnik z prawdziwą wieżą.
+- **Cloud Nine i Voltage:** `steady` w `ZoneSpec`, przejście między tempami trwa 2 s.
+- **Życia w Etapie 9 (Damian):** z reklamami do 3 od początku, każde za reklamę; bez reklam do kupienia. Zastępuje „Bez drugiego życia za film”. Pytania są w `PLAN.md`.
