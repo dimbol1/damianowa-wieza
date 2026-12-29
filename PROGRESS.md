@@ -1,12 +1,17 @@
 # Stan prac
 
-**Hopvolt** (do v0.6.6 „Damianowa Wieża”). **Etapy 0-6** zatwierdzone (v0.6.6, 26.12.2026). **Etap 7 (v0.7.1)** zatwierdzony 26.12.2026. **Etap 8A (v0.8.0, zasady 13)** sprawdzony przez Damiana 27.12.2026. **Etap 8B (v0.8.1 i v0.8.2, zasady 13)** opublikowany 27.12.2026, strefy i płynność zaakceptowane przez Damiana 27.12.2026. **Etap 8C (v0.9.0, zasady 14)** zatwierdzony przez Damiana 27.12.2026. **Etap 8D (v0.9.1, zasady 14)** zatwierdzony przez Damiana 29.12.2026: 20 skórek postaci. **Etap 8E (v0.9.2, zasady 15)** w toku na gałęzi `etap-8e`.
+**Hopvolt** (do v0.6.6 „Damianowa Wieża”). **Etapy 0-6** zatwierdzone (v0.6.6, 26.12.2026). **Etap 7 (v0.7.1)** zatwierdzony 26.12.2026. **Etap 8A (v0.8.0, zasady 13)** sprawdzony przez Damiana 27.12.2026. **Etap 8B (v0.8.1 i v0.8.2, zasady 13)** opublikowany 27.12.2026, strefy i płynność zaakceptowane przez Damiana 27.12.2026. **Etap 8C (v0.9.0, zasady 14)** zatwierdzony przez Damiana 27.12.2026. **Etap 8D (v0.9.1, zasady 14)** zatwierdzony przez Damiana 29.12.2026: 20 skórek postaci. **Etap 8E (v0.9.2, zasady 15)** opublikowany 29.12.2026, czeka na sprawdzenie przez Damiana.
 
 Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` na `main`). Rekordy Damiana: 654 piętra, combo 632, z umiejętnościami 1684 piętra, combo 1443, wynik 2 096 679.
 
-## W toku: v0.9.2 (gałąź `etap-8e`, zasady 15)
-- Gotowe z testami: punkty 1, 2, 3, 5 i 6. Szkice przycisków: `tools/szkice-8e/przyciski.jpg`, rysuje je `/tools/pads.html`.
-- **Czeka na Damiana:** wybór przycisków (1 Soczewka, 2 Obręcz, 3 Klawisz). Potem przyciski w grze (zasłaniają nie więcej niż dziś: spoczynek 13-18%, wciśnięte 35-44%), wysoki kontrast i ograniczony ruch, cały zestaw testów, pomiar tekstur i draw calls, numer wersji, publikacja.
+## Nowe w v0.9.2 (zasady 15)
+- **Umiejętności zawsze działają,** przełącznika i pola `boost` nie ma. Gra pokazuje jeden rekord (`bestOf`), lista wspinaczek przyjmuje gry z umiejętnościami, a wybrana z listy gra się z tymi, które wtedy były.
+- **Przewodnik po strefach** (`guidePanel.ts`, `zoneGuide.ts`, `art/guideArt.ts`) w menu i w pauzie, teksty wspólne z galerią.
+- **Ratunek kończy combo** (`tests/rescue.test.ts`), napis „Koniec combo” i dźwięk.
+- **Cloud Nine i Voltage:** stałe tempo tła (`steady`).
+- **Przyciski „Soczewka”** (wybór Damiana, `art/padArt.ts`). Szkice: `/tools/pads.html`.
+- Pomiar (Chrome, 402 × 874, jakość wysoka, 10 stref, oba kciuki wciśnięte), v0.9.1 → v0.9.2: draw calls najwięcej 20 → 22 (z przyciskami wciśniętymi, tury testu są losowe), tekstury bez zmian (menu 67, gra 72 MB). Przyciski zasłaniają w spoczynku 16% (przesuwanie) i 13% (przyciski), wcześniej 18% i 13%, wciśnięte 29% i 18% zamiast 44% i 35%, bez dodanego światła.
+- Do sprawdzenia na iPhonie: czytelność przycisków w ruchu, dźwięk końca combo, przewijanie przewodnika.
 
 ## Nowe w v0.9.1: 20 skórek postaci (zasady 14)
 - **Damian 29.12.2026:** wszystkie 20 skórek ok, razem z efektami, nazwami, cenami i wymogami. Czwarta skórka każdej postaci ma efekt „wow”, piąta jest premium.

@@ -1,6 +1,5 @@
-/** Sketches of the buttons over real pictures of the game: `npx vite`, then /tools/pads.html. Three proposals, at rest and pressed, for both ways of steering. */
+/** Sketches of the buttons over real pictures of the game: `npx vite`, then /tools/pads.html. Three proposals of v0.9.2 (Damian chose the first), at rest and pressed, for both ways of steering. */
 import '../src/style.css';
-import { drawPad } from '../src/view/art/gameArt';
 import { TAU, type Ctx } from '../src/view/art/paint';
 
 type Way = -1 | 0 | 1;
@@ -124,13 +123,6 @@ const key: Draw = (c, part, on, way) => {
   c.restore();
 };
 
-/** As it is today, for the measure below. */
-const today: Draw = (c, part, on) => {
-  c.globalAlpha = on ? 0.85 : 0.3; c.save(); c.translate(-1, -1); c.scale(2 / 252, 2 / 252);
-  drawPad(c, 252, part === 'move' ? 'ring' : part); c.restore();
-  if (part === 'move') { c.save(); c.translate(-1, -1); c.scale(2 / 252, 2 / 252); drawPad(c, 252, 'knob'); c.restore(); }
-};
-
 const W = 1206, STRIP = 450, UNIT = 3, R = 42 * UNIT;
 const load = (name: string): Promise<HTMLImageElement> => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.src = `./szkice-8e/tlo-${name}.jpg`; });
 function at(c: Ctx, draw: Draw, x: number, y: number, r: number, part: Part, on: boolean, way: Way = 0): void {
@@ -169,9 +161,9 @@ async function sheet(): Promise<void> {
       y += H;
     }
   });
-  // How much of what is behind each one hides: the mean opacity over the square of today's button.
+  // How much of what is behind each one hides: the mean opacity over the square of the button. Until v0.9.1 it was 18% for the slider and 13% for a button at rest, 44% and 35% pressed.
   const cover: Record<string, number[]> = {};
-  for (const [name, draw] of [['today', today], ['1', lens], ['2', ring], ['3', key]] as const) cover[name] = (['move', 'left', 'jump'] as const).flatMap((p) => [false, true].map((on) => {
+  for (const [name, draw] of [['1', lens], ['2', ring], ['3', key]] as const) cover[name] = (['move', 'left', 'jump'] as const).flatMap((p) => [false, true].map((on) => {
     const q = Object.assign(document.createElement('canvas'), { width: 252, height: 252 }), d = q.getContext('2d')!;
     at(d, draw, 126, 126, 126, p, on, on ? 1 : 0);
     const a = d.getImageData(0, 0, 252, 252).data; let sum = 0;

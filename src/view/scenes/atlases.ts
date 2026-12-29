@@ -13,5 +13,5 @@ export const bigFont = (u: number): GlyphFont => ({ key: 'big-', css: '400 $px "
 export function bakeAtlases(scene: Phaser.Scene, app: App, dress: Dress = app.dress): void {
   const { view, texts } = app, u = view.layout.unit;
   bakeLights(scene, u, true, dress.skin);
-  bakeBase(scene, u, dress, padLayout(view, false).radius * 2, [smallFont(u), bigFont(u)], numberDrawings(view.dpr, texts));
+  bakeBase(scene, u, dress, padLayout(view, false).radius, app.look.contrast, [smallFont(u), bigFont(u)], numberDrawings(view.dpr, texts));
 }

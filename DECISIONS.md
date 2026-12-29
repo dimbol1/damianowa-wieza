@@ -357,3 +357,4 @@
 - **Przewodnik i galeria mają wspólne teksty,** liczby biorą się z `config.ts`. Test porównuje przewodnik z prawdziwą wieżą.
 - **Cloud Nine i Voltage:** `steady` w `ZoneSpec`, przejście między tempami trwa 2 s.
 - **Życia w Etapie 9 (Damian):** z reklamami do 3 od początku, każde za reklamę; bez reklam do kupienia. Zastępuje „Bez drugiego życia za film”. Pytania są w `PLAN.md`.
+- **Przyciski: „Soczewka” (Damian, 29.12.2026)** z trzech szkiców. Wypalone jest tylko szkło, znak i gałka, światło po wciśnięciu to gotowa poświata z atlasu świateł, więc pamięci nie przybywa.
