@@ -68,6 +68,8 @@ export interface Beat {
 
 export interface ZoneSpec {
   readonly id: string;
+  /** The background keeps its own pace, however long the combo is. Its light still follows the combo. */
+  readonly steady?: boolean;
   /** Set of music loops. */
   readonly song: Song;
   readonly palette: Palette;

@@ -10,7 +10,7 @@ import { findSave, leaveSave } from '../meta/handover';
 import { isHero } from '../meta/looks';
 import type { Dress } from './art/baseArt';
 import { bestOf, FULL_RATE, hasSave, loadSave, writeSave, type SaveData } from '../meta/save';
-import { lookOf, nextGoal, nextTrial, packedPerks, trialSave, type Trial } from '../meta/shop';
+import { lookFor, lookOf, nextGoal, nextTrial, packedPerks, trialSave, type Trial } from '../meta/shop';
 import { Tips } from '../meta/tips';
 import { LocalLeaderboard } from '../services/leaderboard';
 import { LocalMatchService } from '../services/match';
@@ -33,11 +33,12 @@ import { RunKeeper } from './runKeeper';
 import { Stock } from './scenery/stock';
 import { Session, type Phase } from './session';
 import { Ui } from './ui';
+import { seenZone } from './zoneGuide';
 import { goOffline, mayReload, REST_MS, Updates } from './updates';
 
 /** After such a break the times are taken as they are. */
 const LONG_MS = 60;
-const VERSION = 'v0.9.1 · Etap 8D';
+const VERSION = 'v0.9.2 · Etap 8E';
 const KEEP_RUN_MS = 5000;
 /** Longer than this, a frame is visibly late. */
 const LATE_MS = 25;
@@ -155,6 +156,8 @@ export class App implements Host {
   /** Read it, change it only through the menus. */
   get saved(): SaveData { return this.save; }
   get dress(): Dress { return { skin: lookOf(this.closet), trail: this.closet.trail }; }
+  /** Whoever climbs now. In an own climb from the list it is the one who climbed then. */
+  get climber(): Dress { return { skin: lookFor(this.closet, this.runs.plan.perks), trail: this.closet.trail }; }
   get closet(): SaveData { return this.trialCopy ?? this.save; }
   get byTouch(): boolean { return this.coarse.matches; }
   get texts(): Texts { return this.save.lang === 'pl' ? pl : en; }
@@ -351,6 +354,11 @@ export class App implements Host {
       this.save.lang = this.save.lang === 'pl' ? 'en' : 'pl';
       writeSave(store, this.save);
       this.applyLanguage();
+    });
+    ui.guide.addEventListener('click', () => ui.guidePanel.open(this.highestZone, null, this.texts));
+    ui.pauseGuide.addEventListener('click', () => {
+      const { sim, plan } = this.runs, top = sim?.players[0]?.topFloor ?? 0;
+      ui.guidePanel.open(seenZone(bestOf(this.save).floor, top, plan.mode === 'training'), zoneIndex(top), this.texts);
     });
     ui.gallery.addEventListener('click', () => { ui.recordsPanel.veil.hidden = true; ui.galleryPanel.open(this.highestZone); });
     ui.galleryPanel.onShow = (zone) => { this.showcase = zone; this.onLayout(); this.refresh(); };

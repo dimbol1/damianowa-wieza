@@ -4,7 +4,7 @@ import { HEROES, withHero, type HeroId } from '../src/core/powers';
 import { exportBackup, importBackup, mergeSaves } from '../src/meta/backup';
 import { SKINS } from '../src/meta/looks';
 import { freshSave, parseSave, type Levels, type SaveData } from '../src/meta/save';
-import { buy, canAfford, canBuy, hasAbilities, HERO_TERMS, heroPrice, levelsOf, nextGoal, packedPerks, sparks, TERMS, termsOf, trialSave } from '../src/meta/shop';
+import { buy, canAfford, canBuy, HERO_TERMS, heroPrice, levelsOf, nextGoal, packedPerks, sparks, TERMS, termsOf, trialSave } from '../src/meta/shop';
 import { LocalLeaderboard } from '../src/services/leaderboard';
 import { en } from '../src/locales/en';
 import { pl } from '../src/locales/pl';
@@ -83,13 +83,13 @@ describe('abilities of every character', () => {
     const save = rich(['owl', 'paper']);
     buy(save, { kind: 'perk', id: 'jump' });
     buy(save, { kind: 'perk', id: 'run', hero: 'owl' });
-    const packed = (skin: SaveData['skin']) => { save.skin = skin; return [packedPerks(save), hasAbilities(save)]; };
-    expect(packed('night')).toEqual([packPerks({ jump: 1 }), true]);
-    expect(packed('fox')).toEqual([packPerks({ jump: 1 }), true]);
-    expect(packed('owl')).toEqual([withHero(packPerks({ run: 1 }), 'owl'), true]);
-    expect(packed('paper')).toEqual([withHero(0, 'paper'), true]);
+    const packed = (skin: SaveData['skin']) => { save.skin = skin; return packedPerks(save); };
+    expect(packed('night')).toBe(packPerks({ jump: 1 }));
+    expect(packed('fox')).toBe(packPerks({ jump: 1 }));
+    expect(packed('owl')).toBe(withHero(packPerks({ run: 1 }), 'owl'));
+    expect(packed('paper')).toBe(withHero(0, 'paper'));
     save.perks = {};
-    expect(packed('night')).toEqual([0, false]);
+    expect(packed('night')).toBe(0);
   });
   it('the next purchase and the dot look at the character that is worn, at the others only when nothing else is left', () => {
     const save = rich(['paper']), full = Object.fromEntries(PERKS.map((p) => [p, 3]));

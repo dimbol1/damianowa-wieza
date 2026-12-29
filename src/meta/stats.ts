@@ -18,6 +18,7 @@ export class RunStats {
   private kicked = 0;
   private lastFloor = 0;
   private rescues = 0;
+  private undo = 0;
   private power = 0;
 
   constructor(private readonly seed: number, p: PlayerState) { this.remember(p); }
@@ -30,11 +31,11 @@ export class RunStats {
     if (p.wallTicks > this.wallTicks) this.bounces++;
     if (p.kicked > this.kicked) this.kicks++;
     // Pulled up by the rope: that is no jump.
-    else if (p.rescues > this.rescues) { this.remember(p); return; }
+    else if (p.rescues > this.rescues || p.undo < this.undo) { this.remember(p); return; }
     else if (p.floor === AIR && p.vy > 0 && (this.floor !== AIR || this.vy <= 0)) {
       this.jumps++;
-      if (platformAt(this.seed, this.lastFloor).kind === Kind.Spring) this.springs++;
-    } else if (p.floor !== AIR && this.floor === AIR) this.high = Math.max(this.high, p.floor - this.lastFloor);
+      if (this.lastFloor !== AIR && platformAt(this.seed, this.lastFloor).kind === Kind.Spring) this.springs++;
+    } else if (p.floor !== AIR && this.floor === AIR && this.lastFloor !== AIR) this.high = Math.max(this.high, p.floor - this.lastFloor);
     this.remember(p);
   }
   private remember(p: PlayerState): void {
@@ -44,6 +45,7 @@ export class RunStats {
     this.kicked = p.kicked;
     this.lastFloor = p.lastFloor;
     this.rescues = p.rescues;
+    this.undo = p.undo;
     this.power = p.power;
   }
 }

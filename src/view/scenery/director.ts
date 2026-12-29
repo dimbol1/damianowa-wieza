@@ -10,6 +10,8 @@ const FADE_IN = 75;
 const STAGGER = 40;
 const PALETTE_STEPS = 240;
 const CLIMAX_STEPS = 150;
+/** How much faster than usual the background lives in the longest combo, and steps in which a steady zone gets rid of it. */
+const RUSH = 1.6, CALM_STEPS = 120;
 /** Floors after which a zone without an end takes new colours and shapes. */
 export const PART = 25;
 const PLAIN: Sky = [0, 0, 0, 0];
@@ -55,6 +57,8 @@ export class Director {
   readonly sky = [0, 0, 0, 0];
   readonly mix: Mix = { pad: 0, beat: 0, bass: 0, arp: 0, lead: 0 };
 
+  /** 1: the combo hurries the background, 0: a steady zone. In between only on the way from one to the other. */
+  private rush = 1;
   private part = 0;
   private top = 0;
   private readonly wait = new Int32Array(MAX_LAYERS);
@@ -76,6 +80,8 @@ export class Director {
     this.beat = beatAt(this.zone, floor - ZONES[this.zone]!);
     this.part = this.partAt(this.zone);
     this.energy = 0;
+    this.pace = 1;
+    this.rush = this.steady ? 0 : 1;
     this.climax = 0;
     this.climaxNow = false;
     this.wait.fill(0);
@@ -117,7 +123,8 @@ export class Director {
     else this.climax = Math.max(0, this.climax - 1 / CLIMAX_STEPS);
 
     this.energy += (tier / COMBO.tiers.length - this.energy) * 0.04;
-    this.pace = 1 + this.energy * 1.6;
+    this.rush = this.steady ? Math.max(0, this.rush - 1 / CALM_STEPS) : Math.min(1, this.rush + 1 / CALM_STEPS);
+    this.pace = 1 + this.energy * RUSH * this.rush;
     this.blendMix(tier, 0.03);
   }
 
@@ -127,6 +134,7 @@ export class Director {
   /** Seconds between two strikes of lightning, 0: none. */
   get bolts(): number { return this.now().bolts ?? 0; }
 
+  private get steady(): boolean { return !!ZONE_SPECS[this.zone]!.steady; }
   private partAt(zone: number): number { return ZONE_SPECS[zone]!.endless ? Math.floor((this.top - ZONES[zone]!) / PART) : 0; }
   private blendSky(k: number): void {
     const to = ZONE_SPECS[this.zone]!.endless?.(this.part).sky ?? this.now().sky ?? PLAIN;

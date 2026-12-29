@@ -11,8 +11,8 @@ import { freshMissions, missionAt, parseMissions, settleMissions } from '../src/
 import { TRAILS } from '../src/meta/looks';
 import { climbPlan, dailyPlan, duelPlan, ghostFor, isPlan, planAgain, trainingPlan } from '../src/meta/plans';
 import { runSparks, settleRun } from '../src/meta/progress';
-import { freshSave, loadSave, OLD_KEY, parseSave, writeSave } from '../src/meta/save';
-import { buy, canBuy, hasAbilities, HERO_TERMS, nextTrial, trialSave, packedPerks, sparks, TERMS, termsOf, TRAIL_TERMS } from '../src/meta/shop';
+import { bestOf, freshSave, loadSave, OLD_KEY, parseSave, writeSave } from '../src/meta/save';
+import { buy, canBuy, HERO_TERMS, nextTrial, trialSave, packedPerks, sparks, TERMS, termsOf, TRAIL_TERMS } from '../src/meta/shop';
 import { RunStats } from '../src/meta/stats';
 import { ENOUGH, Tips } from '../src/meta/tips';
 import { LocalLeaderboard } from '../src/services/leaderboard';
@@ -124,8 +124,6 @@ describe('shop', () => {
     expect(buy(save, item)).toBe('ok');
     expect(sparks(save)).toBe(before - TERMS.combo[0]!.price);
     expect(packedPerks(save)).toBe(packPerks({ combo: 1 }));
-    save.boost = false;
-    expect(packedPerks(save)).toBe(0);
     expect(buy(save, item)).toBe('zone');
   });
   it('a skin is bought once and put on, and nothing is bought on credit', () => {
@@ -136,7 +134,7 @@ describe('shop', () => {
     expect(buy(save, { kind: 'skin', id: 'fox' })).toBe('have');
     expect([save.skin, sparks(save), canBuy(save, { kind: 'trail', id: 'ribbon' })]).toEqual(['fox', 10, 'have']);
   });
-  it('the better a character, the more he asks for, and his abilities work only with abilities on', () => {
+  it('the better a character, the more he asks for, and his abilities always work', () => {
     for (let i = 1; i < HEROES.length; i++) for (const key of ['price', 'points', 'zone', 'combo'] as const) expect(HERO_TERMS[HEROES[i]!][key]).toBeGreaterThan(HERO_TERMS[HEROES[i - 1]!][key]);
     const save = freshSave('pl'), owl = { kind: 'skin', id: 'owl' } as const, terms = HERO_TERMS.owl;
     save.gathered = 50000;
@@ -148,19 +146,16 @@ describe('shop', () => {
     expect(canBuy(save, owl)).toBe('points');
     save.total = terms.points;
     const before = sparks(save);
-    expect([hasAbilities(save), packedPerks(save)]).toEqual([false, 0]);
+    expect(packedPerks(save)).toBe(0);
     expect(buy(save, owl)).toBe('ok');
     expect(sparks(save)).toBe(before - terms.price);
-    expect([save.skin, hasAbilities(save), heroOf(packedPerks(save))]).toEqual(['owl', true, 'owl']);
+    expect([save.skin, heroOf(packedPerks(save))]).toEqual(['owl', 'owl']);
     save.perks.jump = 2;
     save.heroPerks.owl = { jump: 2 };
     expect(packedPerks(save)).toBe(withHero(packPerks({ jump: 2 }), 'owl'));
     // Challenges are for everybody alike, whoever climbs.
     expect([dailyPlan(0).perks, duelPlan({ seed: 1, target: 1 }).perks]).toEqual([0, 0]);
     expect(isPlan(climbPlan(packedPerks(save)))).toBe(true);
-    save.boost = false;
-    expect(packedPerks(save)).toBe(0);
-    save.boost = true;
     save.skin = 'night';
     expect(packedPerks(save)).toBe(packPerks({ jump: 2 }));
     expect(parseSave(JSON.stringify(save), 'pl')).toEqual(save);
@@ -186,7 +181,7 @@ describe('shop', () => {
     const save = parseSave(JSON.stringify(old), 'pl'), free = parseSave(JSON.stringify({ ...old, skins: [], trails: [], perks: {} }), 'pl');
     // 600 for the skin, 400 and 600 for the trails, 80 + 250 + 600 and 150 for the abilities: as it was in v0.5.0.
     expect(sparks(free) - sparks(save)).toBe(2680);
-    expect(save).toMatchObject({ trails: ['helix', 'stars'], trail: 'helix', perks: { combo: 3, jump: 1 }, boost: true });
+    expect(save).toMatchObject({ trails: ['helix', 'stars'], trail: 'helix', perks: { combo: 3, jump: 1 } });
     const left = sparks(save);
     expect(buy(save, { kind: 'perk', id: 'jump' })).toBe('ok');
     expect(buy(save, { kind: 'trail', id: 'beads' })).toBe('ok');
@@ -204,7 +199,7 @@ describe('shop', () => {
     expect(odd.early).toEqual({ trails: ['beads'], perks: { run: 1 } });
     expect(parseSave(JSON.stringify({ ...freshSave('pl'), trails: ['beads'], early: 7 }), 'pl').early).toEqual({ trails: [], perks: {} });
   });
-  it('runs with abilities have records of their own and stay out of the list of best climbs', async () => {
+  it('runs with abilities keep their own field of records and are in the list of best climbs', async () => {
     const perks = packPerks({ jump: 3, combo: 2 }), save = freshSave('pl'), replay = record(3, 1500, perks);
     expect(replay.perks).toBe(perks);
     expect(verifyReplay(replay)).toBe(true);
@@ -213,14 +208,20 @@ describe('shop', () => {
     settleRun(save, climbPlan(perks), replay, statsOf(replay));
     expect(save.records.score).toBe(0);
     expect(save.boosted).toEqual(replay.result);
-    expect(await new LocalLeaderboard(memory()).submit({ at: 1, replay })).toBe(-1);
+    expect(bestOf(save)).toEqual(replay.result);
+    const board = new LocalLeaderboard(memory()), clean = record(3, 1500);
+    expect(await board.submit({ at: 1, replay })).toBe(1);
+    expect(await board.submit({ at: 2, replay: clean })).toBeGreaterThan(0);
+    expect((await board.top(5)).map((e) => e.replay.perks ?? 0).sort()).toEqual([0, perks]);
+    // Nobody can claim to have done it without them.
+    expect(await board.submit({ at: 3, replay: { ...replay, perks: undefined } as Replay })).toBe(-1);
   });
 });
 
 describe('save', () => {
   it('a save of the first version loses nothing', () => {
     const save = parseSave(V1, 'pl');
-    expect(save).toMatchObject({ version: 2, lang: 'en', controls: 'buttons', leftHanded: true, records: { score: 412345, floor: 654, combo: 632 }, total: 412345, tips: false, boost: false, skin: 'night' });
+    expect(save).toMatchObject({ version: 2, lang: 'en', controls: 'buttons', leftHanded: true, records: { score: 412345, floor: 654, combo: 632 }, total: 412345, tips: false, skin: 'night' });
     expect(save.settings).toMatchObject({ music: false, flashes: false, quality: 'high', measured: 'high', ghost: true });
     expect(parseSave('{"version":1,"records":{"score":0,"floor":0,"combo":0}}', 'pl').tips).toBe(true);
     // The old text stays, in case anything goes wrong.
@@ -234,7 +235,8 @@ describe('save', () => {
     const old = JSON.parse(SAVE_V061), store = memory({ 'damianowa-wieza': SAVE_V061, 'damianowa-wieza-ranking': RUNS_V061 }), save = loadSave(store, 'pl');
     expect([old.daily.replay.rules, old.duel.replay.rules, JSON.parse(RUNS_V061).length]).toEqual([8, 8, 3]);
     // Everything but the two ghosts is exactly as it was, and the character that was owned keeps the abilities.
-    const kept = { ...old, clothes: 'night', outfits: [], dressed: {}, heroPerks: { paper: old.perks }, gifts: { paper: old.perks }, daily: { ...old.daily, replay: null }, duel: { ...old.duel, replay: null } };
+    const { boost: _switch, ...rest } = old;
+    const kept = { ...rest, clothes: 'night', outfits: [], dressed: {}, heroPerks: { paper: old.perks }, gifts: { paper: old.perks }, daily: { ...old.daily, replay: null }, duel: { ...old.duel, replay: null } };
     expect(save).toEqual(kept);
     expect(sparks(save)).toBe(SPARKS_V061);
     const board = new LocalLeaderboard(store);
@@ -321,11 +323,11 @@ describe('challenge of the day', () => {
     expect(save.daily).toEqual({ day: next.day, best: other.result, replay: other });
   });
   it('abilities stay at home', () => {
-    const save = { ...freshSave('pl'), perks: { jump: 3 }, boost: true };
+    const save = { ...freshSave('pl'), perks: { jump: 3 } };
     expect(dailyPlan(0).perks + duelPlan({ seed: 1, target: 2 }).perks).toBe(0);
     expect(planAgain(climbPlan(0), save, 0).perks).toBeGreaterThan(0);
     expect(planAgain(dailyPlan(0), save, 0).perks).toBe(0);
-    expect([climbPlan(3), trainingPlan(50), trainingPlan(0, 4099), dailyPlan(1e12), duelPlan({ seed: 4, target: 0 })].every(isPlan)).toBe(true);
+    expect([climbPlan(3), trainingPlan(50), trainingPlan(0, 4099), dailyPlan(1e12), duelPlan({ seed: 4, target: 0 }), duelPlan({ seed: 4, target: 0 }, 1500)].every(isPlan)).toBe(true);
     expect([null, {}, { ...dailyPlan(0), perks: 4 }, { ...climbPlan(0), startFloor: 200 }, { ...climbPlan(0), seed: 'x' }].some(isPlan)).toBe(false);
   });
 });

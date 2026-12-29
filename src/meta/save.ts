@@ -1,6 +1,6 @@
 import type { RunResult } from '../core/combo';
 import { RULES_VERSION } from '../core/config';
-import { PERK_LEVELS, PERKS, type Perk } from '../core/perks';
+import { isPerks, PERK_LEVELS, PERKS, type Perk } from '../core/perks';
 import { HEROES, type HeroId } from '../core/powers';
 import { isInputLog, MAX_TICKS, type Replay } from '../services/replay';
 import { daySeed } from './day';
@@ -39,7 +39,8 @@ const LEVELS: readonly unknown[] = ['low', 'medium', 'high'];
 /** The best climbs on one tower: of a day, or of an accepted challenge. The replay is the one with the most points, for the ghost. */
 export interface TowerBest { best: RunResult; replay: Replay | null }
 export interface DayBest extends TowerBest { day: number }
-export interface DuelBest extends TowerBest { seed: number; target: number }
+/** `perks`: one of the own climbs, climbed again with what it had. Left out: none, as in every challenge from somebody else. */
+export interface DuelBest extends TowerBest { seed: number; target: number; perks?: number }
 
 /** Levels of abilities. What is not there is level 0. */
 export type Levels = Partial<Record<Perk, number>>;
@@ -50,7 +51,7 @@ export interface SaveData {
   lang: Lang;
   controls: Controls;
   leftHanded: boolean;
-  /** Three separate records, not one best run. Only climbs without abilities. */
+  /** Three separate records, not one best run. Only climbs without abilities. The game shows the better of both: `bestOf`. */
   records: RunResult;
   /** The same for climbs with abilities. */
   boosted: RunResult;
@@ -76,8 +77,6 @@ export interface SaveData {
   heroPerks: Partial<Record<HeroId, Levels>>;
   /** What each of them got for nothing when abilities stopped being common to all (v0.9.0): it never costs any sparks. */
   gifts: Partial<Record<HeroId, Levels>>;
-  /** Does the next climb use abilities? */
-  boost: boolean;
   /** What was bought before the prices went up in v0.5.1: it counts at the old ones. */
   early: Early;
   daily: DayBest | null;
@@ -110,6 +109,9 @@ export function betterRecords(a: RunResult, b: Partial<RunResult> | null | undef
 /** With or without abilities. */
 export const bestOf = (save: SaveData): RunResult => betterRecords(save.records, save.boosted);
 
+/** What was done on the tower of this duel, with the same abilities. */
+export const duelOn = (save: SaveData, seed: number | null, perks: number): DuelBest | null => (save.duel?.seed === seed && (save.duel.perks ?? 0) === perks ? save.duel : null);
+
 function parseSettings(raw: Partial<Settings> | null | undefined): Settings {
   const s = { ...DEFAULT_SETTINGS };
   if (!raw || typeof raw !== 'object') return s;
@@ -132,16 +134,16 @@ export function parseDressed(raw: unknown, owned: readonly Outfit[]): Dressed {
   return out;
 }
 /** Only the shape. Whether it is true is checked where it comes from outside. */
-function parseTower(raw: Partial<TowerBest> | null | undefined, seed: (r: Replay) => boolean): TowerBest {
+function parseTower(raw: Partial<TowerBest> | null | undefined, seed: number, perks = 0): TowerBest {
   const r = raw?.replay;
-  const fine = !!r && r.rules === RULES_VERSION && isInputLog(r.inputs) && Number.isInteger(r.ticks) && r.ticks >= 0 && r.ticks <= MAX_TICKS && Number.isInteger(r.seed) && !r.perks && seed(r);
-  return { best: betterRecords(noRecords(), raw?.best), replay: fine ? { rules: r.rules, seed: r.seed, ticks: r.ticks, inputs: r.inputs, result: betterRecords(noRecords(), r.result) } : null };
+  const fine = !!r && r.rules === RULES_VERSION && isInputLog(r.inputs) && Number.isInteger(r.ticks) && r.ticks >= 0 && r.ticks <= MAX_TICKS && r.seed === seed && (r.perks ?? 0) === perks;
+  return { best: betterRecords(noRecords(), raw?.best), replay: fine ? { rules: r.rules, seed: r.seed, ticks: r.ticks, inputs: r.inputs, result: betterRecords(noRecords(), r.result), ...(perks ? { perks } : {}) } : null };
 }
 
 export function freshSave(lang: Lang): SaveData {
   return {
     version: 2, lang, controls: 'slide', leftHanded: false, records: noRecords(), boosted: noRecords(), settings: { ...DEFAULT_SETTINGS },
-    total: 0, gathered: 0, missions: freshMissions(), skins: [], trails: [], skin: SKINS[0], clothes: SKINS[0], outfits: [], dressed: {}, trail: TRAILS[0], perks: {}, heroPerks: {}, gifts: {}, boost: false, early: { trails: [], perks: {} }, daily: null, duel: null, tips: true,
+    total: 0, gathered: 0, missions: freshMissions(), skins: [], trails: [], skin: SKINS[0], clothes: SKINS[0], outfits: [], dressed: {}, trail: TRAILS[0], perks: {}, heroPerks: {}, gifts: {}, early: { trails: [], perks: {} }, daily: null, duel: null, tips: true,
   };
 }
 
@@ -187,12 +189,14 @@ export function parseSave(text: string | null, fallbackLang: Lang): SaveData {
       if (Object.keys(levels).length) clean.heroPerks[h] = levels;
       if (Object.keys(gift).length) clean.gifts[h] = gift;
     }
-    clean.boost = raw.boost === true;
     clean.tips = raw.tips !== false;
     if (raw.bonus && typeof raw.bonus === 'object') clean.bonus = { day: count(raw.bonus.day), challenge: count(raw.bonus.challenge) };
     const { daily, duel } = raw;
-    if (daily && Number.isSafeInteger(daily.day)) clean.daily = { day: daily.day, ...parseTower(daily, (r) => r.seed === daySeed(daily.day)) };
-    if (duel && Number.isSafeInteger(duel.seed) && duel.seed >= 0 && duel.seed <= 0xffffffff) clean.duel = { seed: duel.seed, target: count(duel.target), ...parseTower(duel, (r) => r.seed === duel.seed) };
+    if (daily && Number.isSafeInteger(daily.day)) clean.daily = { day: daily.day, ...parseTower(daily, daySeed(daily.day)) };
+    if (duel && Number.isSafeInteger(duel.seed) && duel.seed >= 0 && duel.seed <= 0xffffffff) {
+      const perks = isPerks(duel.perks) ? duel.perks : 0;
+      clean.duel = { seed: duel.seed, target: count(duel.target), ...(perks ? { perks } : {}), ...parseTower(duel, duel.seed, perks) };
+    }
   } catch {
     // Damaged data: what could be read is kept, the rest starts clean.
   }

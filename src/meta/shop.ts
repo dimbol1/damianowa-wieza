@@ -1,6 +1,6 @@
 import { ZONES } from '../core/config';
 import { packPerks, PERK_LEVELS, PERKS, type Perk } from '../core/perks';
-import { HEROES, withHero, type HeroId } from '../core/powers';
+import { HEROES, heroOf, withHero, type HeroId } from '../core/powers';
 import { reached } from './achievements';
 import { ALL_OUTFITS, heroOfLook, isHero, OUTFITS, SKINS, TRAILS, type Look, type Outfit, type Skin, type TrailLook } from './looks';
 import { bestOf, type Levels, type SaveData } from './save';
@@ -44,6 +44,11 @@ export const levelsOf = (save: SaveData, hero: HeroId | null | undefined): Level
 export const wornHero = (save: SaveData): HeroId | null => (isHero(save.skin) ? save.skin : null);
 /** What the climber looks like now. Only for pictures. */
 export const lookOf = (save: SaveData): Look => (isHero(save.skin) ? save.dressed[save.skin] ?? save.skin : save.skin);
+/** The same for a climb with these abilities: when an old one is climbed again, whoever has them is seen. */
+export function lookFor(save: SaveData, perks: number): Look {
+  const hero = heroOf(perks);
+  return hero ? save.dressed[hero] ?? hero : perks && isHero(save.skin) ? save.clothes : lookOf(save);
+}
 export const ownedHeroes = (save: SaveData): HeroId[] => HEROES.filter((h) => save.skins.includes(h));
 
 /** What is missing is named in this order: zone, combo, points, sparks. */
@@ -117,10 +122,9 @@ export function buy(save: SaveData, item: Item): Answer {
   if (item.kind === 'perk') {
     const levels = item.hero ? (save.heroPerks[item.hero] ??= {}) : save.perks;
     levels[item.id] = (levels[item.id] ?? 0) + 1;
-    save.boost = true;
     return answer;
   }
-  if (item.kind === 'skin') { save.skins.push(item.id); if (isHero(item.id)) save.boost = true; } else if (item.kind === 'outfit') save.outfits.push(item.id as Outfit); else save.trails.push(item.id);
+  if (item.kind === 'skin') save.skins.push(item.id); else if (item.kind === 'outfit') save.outfits.push(item.id as Outfit); else save.trails.push(item.id);
   wear(save, item);
   return answer;
 }
@@ -137,19 +141,15 @@ export function wear(save: SaveData, item: Item): void {
   }
 }
 
-/** Of the character that is worn. */
-export const perkCount = (save: SaveData): number => PERKS.filter((p) => (levelsOf(save, wornHero(save))[p] ?? 0) > 0).length;
-/** Is there anything that abilities could be switched on for? */
-export const hasAbilities = (save: SaveData): boolean => perkCount(save) > 0 || wornHero(save) !== null;
 /** Abilities for the next usual climb: the bought ones together with those of the character. */
-export const packedPerks = (save: SaveData): number => (save.boost ? withHero(packPerks(levelsOf(save, wornHero(save))), wornHero(save)) : 0);
+export const packedPerks = (save: SaveData): number => withHero(packPerks(levelsOf(save, wornHero(save))), wornHero(save));
 
 /** For testing, from the diagnostics: `all`: everything is owned, `heroes`: every look, but no bought abilities, to feel a character alone. */
 export type Trial = 'off' | 'all' | 'heroes';
 export const nextTrial = (t: Trial): Trial => (t === 'off' ? 'all' : t === 'all' ? 'heroes' : 'off');
 /** A copy of the save to try things on. It is never written, so the real one keeps its things, sparks and records. */
 export function trialSave(save: SaveData, trial: Exclude<Trial, 'off'>): SaveData {
-  const copy: SaveData = { ...save, skins: SKINS.slice(1), outfits: [...ALL_OUTFITS], dressed: { ...save.dressed }, trails: TRAILS.slice(1), perks: {}, heroPerks: {}, gifts: {}, early: { trails: [], perks: {} }, boost: true };
+  const copy: SaveData = { ...save, skins: SKINS.slice(1), outfits: [...ALL_OUTFITS], dressed: { ...save.dressed }, trails: TRAILS.slice(1), perks: {}, heroPerks: {}, gifts: {}, early: { trails: [], perks: {} } };
   if (trial === 'all') {
     const full = (): Levels => Object.fromEntries(PERKS.map((p) => [p, PERK_LEVELS]));
     copy.perks = full();

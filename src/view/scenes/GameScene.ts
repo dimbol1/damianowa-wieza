@@ -118,7 +118,7 @@ export class GameScene extends BaseScene {
     this.flash.enabled = flashes;
 
     const small = smallFont(u), big = bigFont(u);
-    bakeAtlases(this, this.app);
+    bakeAtlases(this, this.app, this.app.climber);
     this.stocked = zoneIndex(this.player.topFloor);
     // After a fall the picture may be drawn anew piece by piece: all at once took 0.3 s and half as much memory again.
     if (this.app.session.phase === 'over') stock.later(this.stocked); else stock.ready(this.stocked);
@@ -151,7 +151,7 @@ export class GameScene extends BaseScene {
 
     this.overdrive.buildAura(this);
     this.shownTier = 0;
-    this.hero = new Hero(this, u, calm, this.app.dress, particles);
+    this.hero = new Hero(this, u, calm, this.app.climber, particles);
     this.hero.reset(this.player, this.sim.tick === 0);
     this.hero.onRelease = () => this.app.audio.zap();
 
@@ -270,12 +270,14 @@ export class GameScene extends BaseScene {
       audio.rescue();
       this.hero.kicked(p);
       this.fx.rescue(p.x, p.y);
+      if (comboFloors > 0) { audio.comboOver(); this.numbers.showOver(); }
     } else if (p.kicked > kicked) {
       audio.kick();
       this.hero.kicked(p);
       this.fx.kick(p.x, p.y, p.vx);
     } else if (floor !== AIR && p.floor === AIR && p.vy > 0 || p.vy > 0 && vy <= 0) {
-      const { kind } = platformAt(this.sim.seed, lastFloor);
+      // Below 0 on the way up after a rescue: then only stars or a wall can throw him higher.
+      const kind = lastFloor < 0 ? Kind.Plain : platformAt(this.sim.seed, lastFloor).kind;
       if (kind === Kind.Spring) audio.spring();
       this.track.jumped(lastFloor, p.x, kind);
       audio.jump(Math.abs(p.vx) / MOVE.maxSpeed, p.comboJumps);
@@ -307,7 +309,8 @@ export class GameScene extends BaseScene {
     if (p.bonus > bonus) {
       if (oldTier) this.news.points(p.bonus - bonus, oldTier);
       else this.numbers.showBonus(p.bonus - bonus);
-      audio.points();
+      // After a rescue the points come with the sound of the end.
+      if (p.lastFloor !== AIR || lastFloor === AIR) audio.points();
     }
     const tier = comboTier(p.comboFloors);
     const again = comboFloors >= TOP_TIER && Math.floor(p.comboFloors / TOP_AGAIN) > Math.floor(comboFloors / TOP_AGAIN);

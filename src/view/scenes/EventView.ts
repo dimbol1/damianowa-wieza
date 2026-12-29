@@ -5,7 +5,7 @@ import { BOLT_WARN, boltFloor, BUG_WARN, bugFloor, FROST, GUST_WARN, Hazard, haz
 import { AIR } from '../../core/movement';
 import type { PlayerState } from '../../core/simulation';
 import { floorY, platformAt } from '../../core/tower';
-import { ARROW, BOLT, CORNER, CRUST, FROST_SIGN, GUST, HOLE, ICON_SIZE, METEOR, SIGN } from '../art/eventArt';
+import { ARROW, BOLT, BUG_COLOR, CORNER, CRUST, EDGE_COLOR, FROST_SIGN, GUST, HOLE, ICON_SIZE, METEOR, SIGN } from '../art/eventArt';
 import type { Layout } from '../layout';
 import type { FlashGuard } from '../scenery/flash';
 
@@ -21,7 +21,6 @@ const ITEMS = 2;
 const ITEM_COLORS = [0xffb347, 0xff8f6b, 0xffd9f0, 0xa4ff4a, 0xfff08a, 0xff6f91, 0xe6a0ff, 0xc6ff3d, 0xffe27a] as const;
 /** Frosty platforms in one view, and marks along the line of a meteor. */
 const FROSTS = 4, MARKS = 9;
-const BUG = 0xff4df0, EDGE = 0xf4ecff;
 /** How dark an eclipse is, and steps until it is so: it comes and goes softly, it is no flash. */
 const DARK = 0.93, DUSK = 24;
 
@@ -70,8 +69,8 @@ export class EventView {
   buildFront(scene: Phaser.Scene, slots: number): void {
     const part = (frame: string): Image => scene.add.image(0, 0, 'base', frame).setVisible(false);
     this.dark = part('solid').setOrigin(0).setDisplaySize(scene.scale.width, scene.scale.height);
-    for (let i = 0; i < slots; i++) this.edges.push(part('white').setTint(EDGE));
-    for (let i = 0; i < 8; i++) this.frames.push(part('white').setTint(BUG));
+    for (let i = 0; i < slots; i++) this.edges.push(part('white').setTint(EDGE_COLOR));
+    for (let i = 0; i < 8; i++) this.frames.push(part('white').setTint(BUG_COLOR));
     for (let i = 0; i < ITEMS; i++) this.halos.push(scene.add.image(0, 0, 'light', 'glow').setBlendMode(Phaser.BlendModes.ADD).setVisible(false));
     for (let i = 0; i < ITEMS; i++) this.items.push(part('boost-1'));
     for (let i = 0; i < FROSTS; i++) { this.crusts.push(part('frost-crust'), part('frost-crust').setFlipX(true)); this.frosts.push(part('frost-sign')); }

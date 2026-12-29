@@ -113,7 +113,14 @@ Więcej produktów dopiero wtedy, gdy będzie wiadomo, że ktoś kupuje. Pakiet�
 
 ### Reklamy
 - **Film z nagrodą, zawsze z wyboru gracza:** podwojenie Iskier po grze (do 3 razy dziennie) albo jedna próbna gra wybraną postacią (raz dziennie). Próba Smoka najlepiej zachęca do zbierania na niego.
-- **Bez „drugiego życia” za film:** psułoby rekordy i ranking.
+- **Dodatkowe życia (decyzja Damiana, 29.12.2026):**
+  - wersja z reklamami: od początku do 3 dodatkowych żyć, każde po obejrzeniu reklamy;
+  - wersja bez reklam (po zakupie): dodatkowe życia są do kupienia.
+- **Pytania do Damiana na początku Etapu 9:**
+  1. Czym płaci się za życia w wersji bez reklam: Sparks czy prawdziwymi pieniędzmi? Zasada 1 mówi, że rzeczy wpływających na grę nie sprzedajemy za pieniądze.
+  2. Co z umiejętnością Second Chance (1-3 ratunki, 600, 2100 i 5500 Sparks): czy to te same życia, czy dodatkowe? Co z graczami, którzy już ją kupili?
+  3. Kiedy ogląda się reklamę: przed grą czy po upadku? Zasada 3 zakazuje reklam w trakcie wspinaczki.
+  4. Czy 3 życia są na jedną grę, czy na dzień? Czy gra z życiem z reklamy liczy się do rekordu?
 - **Pełnoekranowa:** dopiero od 6. gry, najwyżej co 5 minut i co 4 gry, tylko po wspinaczce dłuższej niż minuta. Nigdy po nowym rekordzie, po obejrzanym filmie ani między „Jeszcze raz” a startem gry.
 - Podczas reklamy gra i dźwięk są całkiem zatrzymane.
 

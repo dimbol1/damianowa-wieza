@@ -177,6 +177,29 @@ describe('director', () => {
   });
 });
 
+describe('pace of the background', () => {
+  const run = (d: Director, floor: number, tier: number, steps: number): number[] => Array.from({ length: steps }, () => { d.step(floor, tier); return d.pace; });
+  it('only the clouds and the storm keep it in the longest combo, and the light still follows', () => {
+    expect(ZONE_SPECS.filter((z) => z.steady).map((z) => z.id)).toEqual(['clouds', 'storm']);
+    ZONES.forEach((from, i) => {
+      const d = new Director();
+      d.reset(from);
+      const pace = run(d, from, COMBO.tiers.length, 600);
+      if (ZONE_SPECS[i]!.steady) expect(new Set(pace)).toEqual(new Set([1])); else expect(pace[599]).toBeCloseTo(2.6, 3);
+      expect(d.energy).toBeGreaterThan(0.99);
+    });
+  });
+  it('a gate changes it softly, into a steady zone and out of it', () => {
+    const d = new Director();
+    d.reset(ZONES[1]);
+    let last = run(d, ZONES[1], 8, 600)[599]!;
+    for (const [floor, to] of [[ZONES[2], 1], [ZONES[3], 1], [ZONES[4], 2.6]] as const) {
+      for (const now of run(d, floor, 8, 200)) { expect(Math.abs(now - last)).toBeLessThan(0.02); last = now; }
+      expect(last).toBeCloseTo(to, 3);
+    }
+  });
+});
+
 const mostInSecond = (times: number[], second: number) => Math.max(0, ...times.map((t) => times.filter((v) => v >= t && v < t + second).length));
 
 describe('flashes', () => {

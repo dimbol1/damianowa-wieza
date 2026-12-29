@@ -238,7 +238,10 @@ export function stepPlayer(p: PlayerState, buttons: number, seed: number, tick: 
     p.y = p.cameraY - BODY.height;
     p.vy = RESCUE_SPEED;
     p.floor = AIR;
-    p.kicked = p.scrollV = 0;
+    p.kicked = p.scrollV = p.coyote = 0;
+    // The fall ends the combo, with its points. The way up is a gift, so the landing after it does not begin a new one.
+    finishCombo(p);
+    p.lastFloor = AIR;
     return;
   }
   p.alive = 0;

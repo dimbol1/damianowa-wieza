@@ -3,6 +3,7 @@ import { el } from './dom';
 import { Dialogs } from './dialogs';
 import { DuelPanel } from './duelPanel';
 import { GalleryPanel } from './galleryPanel';
+import { GuidePanel } from './guidePanel';
 import { icon, type Icon } from './icons';
 import { MissionsPanel } from './missionsPanel';
 import { EndPanel, RecordsPanel } from './panels';
@@ -28,9 +29,6 @@ export class Ui {
   readonly dailyNote: HTMLElement;
   /** Labels of the four small buttons, in the order of the row. */
   private readonly labels: HTMLElement[] = [];
-  readonly boostName: HTMLElement;
-  /** Abilities on or off for the next climb. Only for those who have any. */
-  readonly boost: HTMLButtonElement;
   /** Installed and still empty: leads to the import of the save. */
   readonly move: HTMLButtonElement;
   /** Visible only together with the diagnostics. */
@@ -40,6 +38,10 @@ export class Ui {
   readonly update: HTMLButtonElement;
   readonly gallery: HTMLButtonElement;
   readonly galleryPanel: GalleryPanel;
+  /** What lies in every zone: on the start screen and in the pause menu. */
+  readonly guide: HTMLButtonElement;
+  readonly pauseGuide: HTMLButtonElement;
+  readonly guidePanel: GuidePanel;
   readonly end: EndPanel;
   readonly recordsPanel: RecordsPanel;
   readonly settingsPanel: SettingsPanel;
@@ -79,10 +81,7 @@ export class Ui {
     this.update = el('button', 'dev update', this.menu);
     this.update.hidden = true;
     const stack = el('div', 'stack', this.menu);
-    this.boost = el('button', 'boost', this.menu);
-    this.boost.setAttribute('role', 'switch');
-    this.boostName = el('span', '', this.boost);
-    el('i', '', this.boost);
+    this.guide = el('button', 'guide', this.menu);
     this.move = el('button', 'move', stack);
     this.move.hidden = true;
     this.aim = el('p', 'aim', stack);
@@ -116,6 +115,7 @@ export class Ui {
     this.resume = el('button', '', this.pauseVeil);
     this.skipTips = el('button', '', this.pauseVeil);
     const options = el('div', 'options', this.pauseVeil);
+    this.pauseGuide = el('button', '', options);
     this.controls.push(el('button', '', options));
     this.hand.push(el('button', '', options));
     this.settings.push(el('button', '', options));
@@ -129,6 +129,7 @@ export class Ui {
     this.gallery = this.recordsPanel.gallery;
     this.settingsPanel = new SettingsPanel(root);
     this.galleryPanel = new GalleryPanel(root);
+    this.guidePanel = new GuidePanel(root);
     this.controls.push(el('button', '', this.settingsPanel.list));
     this.hand.push(el('button', '', this.settingsPanel.list));
     this.lang = el('button', '', this.settingsPanel.list);
@@ -140,7 +141,7 @@ export class Ui {
     this.rotateTitle = el('h2', '', this.rotateVeil);
     this.rotateBody = el('p', '', this.rotateVeil);
     for (const n of [this.devStart, this.devUnlock, this.hud, this.count, this.pauseVeil, this.errorVeil, this.rotateVeil, this.diag]) n.hidden = true;
-    this.panels = [this.pauseVeil, this.end.veil, this.missionsPanel.veil, this.shopPanel.veil, this.recordsPanel.veil, this.settingsPanel.veil, this.galleryPanel.veil, this.duelPanel.veil, this.errorVeil, this.rotateVeil];
+    this.panels = [this.pauseVeil, this.end.veil, this.missionsPanel.veil, this.shopPanel.veil, this.recordsPanel.veil, this.settingsPanel.veil, this.galleryPanel.veil, this.guidePanel.veil, this.duelPanel.veil, this.errorVeil, this.rotateVeil];
     new Dialogs(this.panels, [this.menu, this.hud], onPanels);
   }
 
@@ -148,7 +149,8 @@ export class Ui {
     this.start.textContent = t.start;
     this.move.textContent = t.moveSave;
     [t.missions, t.shop, t.records, t.settings].forEach((name, i) => { this.labels[i]!.textContent = name; });
-    this.boostName.textContent = t.tabs.perk;
+    this.guide.textContent = t.guideShort;
+    this.pauseGuide.textContent = t.guide;
     this.skipTips.textContent = t.skipTips;
     this.lang.textContent = `${t.languageName}: ${t.language}`;
     this.version.textContent = version;
@@ -176,8 +178,8 @@ export class Ui {
 
   /** Escape: the topmost panel with a way back closes. False when there is none. */
   closeTop(): boolean {
-    const { missionsPanel, shopPanel, recordsPanel, settingsPanel, galleryPanel, duelPanel } = this;
-    const top = ([[duelPanel.veil, duelPanel.later], [galleryPanel.veil, galleryPanel.back], [settingsPanel.veil, settingsPanel.back], [recordsPanel.veil, recordsPanel.back], [shopPanel.veil, shopPanel.back], [missionsPanel.veil, missionsPanel.back]] as const).find(([veil]) => !veil.hidden);
+    const { missionsPanel, shopPanel, recordsPanel, settingsPanel, galleryPanel, guidePanel, duelPanel } = this;
+    const top = ([[duelPanel.veil, duelPanel.later], [guidePanel.veil, guidePanel.back], [galleryPanel.veil, galleryPanel.back], [settingsPanel.veil, settingsPanel.back], [recordsPanel.veil, recordsPanel.back], [shopPanel.veil, shopPanel.back], [missionsPanel.veil, missionsPanel.back]] as const).find(([veil]) => !veil.hidden);
     top?.[1].click();
     return !!top;
   }

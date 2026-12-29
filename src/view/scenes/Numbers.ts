@@ -19,8 +19,8 @@ const fonts = (dpr: number): Record<'score' | 'text', GlyphFont> => ({
 const BAR = { width: 132, height: 8 } as const;
 /** The boost at work: its picture right of the bar, and under it a line that gets shorter, or a dot for every use. */
 const ICON = { size: 34, off: 26, line: 30, name: 100 } as const;
-const POP_FRAMES = 13, BONUS_FRAMES = 78;
-const INK = 0xf4ecff, AMBER = 0xffc46b;
+const POP_FRAMES = 13, BONUS_FRAMES = 78, OVER_FRAMES = 100;
+const INK = 0xf4ecff, AMBER = 0xffc46b, CORAL = 0xff8a9c;
 
 const wide = new Map<string, number>();
 function word(name: string, text: string, dpr: number): Drawing {
@@ -41,7 +41,7 @@ function word(name: string, text: string, dpr: number): Drawing {
 /** For the atlas of solid things. */
 export function numberDrawings(dpr: number, texts: Texts): Drawing[] {
   const f = fonts(dpr);
-  return [...glyphDrawings(f.score), ...glyphDrawings(f.text), word('word-floor', texts.floor, dpr), word('word-combo', texts.combo, dpr),
+  return [...glyphDrawings(f.score), ...glyphDrawings(f.text), word('word-floor', texts.floor, dpr), word('word-combo', texts.combo, dpr), word('word-over', texts.comboOver, dpr),
     ...texts.boosts.map((name, i) => word(`word-boost-${i + 1}`, name, dpr)),
     { name: 'white', width: 8, height: 8, inset: 2, draw: (c) => { c.fillStyle = '#ffffff'; c.fillRect(0, 0, 8, 8); } }];
 }
@@ -58,6 +58,9 @@ export class Numbers {
   private readonly bonus: Glyphs;
   private readonly floorWord: Image;
   private readonly comboWord: Image;
+  /** Stands where the combo was, when a fall has ended it. */
+  private readonly overWord: Image;
+  private overLeft = 0;
   private readonly back: Image;
   private readonly fill: Image;
   private readonly icon: Image;
@@ -94,6 +97,7 @@ export class Numbers {
     this.fill = image('white').setOrigin(0, 0.5);
     this.floorWord = image('word-floor').setOrigin(0, 0.5).setTint(INK);
     this.comboWord = image('word-combo').setOrigin(0, 0.5);
+    this.overWord = image('word-over').setTint(CORAL);
     this.icon = image('boost-1');
     this.iconName = image('word-boost-1').setTint(INK);
     this.undo = image('boost-8');
@@ -111,11 +115,11 @@ export class Numbers {
   }
   reset(): void {
     this.shownScore = this.shownFloor = this.shownCombo = -1;
-    this.pop = this.bonusLeft = this.undoNameLeft = this.nameLeft = this.shownBoost = 0;
+    this.pop = this.bonusLeft = this.undoNameLeft = this.nameLeft = this.shownBoost = this.overLeft = 0;
   }
   hide(): void {
     for (const g of [this.score, this.floor, this.combo, this.worth, this.bonus]) g.hide();
-    for (const i of [this.back, this.fill, this.floorWord, this.comboWord]) i.setVisible(false);
+    for (const i of [this.back, this.fill, this.floorWord, this.comboWord, this.overWord]) i.setVisible(false);
     this.undo.setVisible(false);
     this.undoName.setVisible(false);
     this.hideBoost();
@@ -125,6 +129,7 @@ export class Numbers {
   }
   /** Somebody has just taken it: its name is written for a moment. */
   showBoost(): void { this.shownBoost = 0; this.nameLeft = ICON.name; }
+  showOver(): void { this.overLeft = OVER_FRAMES; }
   showUndo(): void { this.undoNameLeft = ICON.name; }
   private drawUndo(p: PlayerState): void {
     const { dpr } = this, x = this.middle + (BAR.width / 2 + ICON.off) * dpr, y = this.top + (p.boost ? 82 : 20) * dpr, size = ICON.size * dpr;
@@ -198,6 +203,9 @@ export class Numbers {
     this.back.setVisible(on);
     this.fill.setVisible(on);
     this.comboWord.setVisible(on);
+    if (on) this.overLeft = 0;
+    this.overWord.setVisible(this.overLeft > 0);
+    if (this.overLeft > 0) this.overWord.setPosition(middle, top + 17 * dpr).setAlpha(Math.min(1, --this.overLeft / 25));
     if (!on) { this.combo.hide(); this.worth.hide(); return; }
     if (this.pop > 0) this.pop--;
     const size = 1 + 0.35 * (this.pop / POP_FRAMES) ** 2, y = top + 17 * dpr, step = 21 * dpr * 0.56;

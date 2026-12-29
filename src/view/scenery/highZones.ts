@@ -109,7 +109,7 @@ function prism(part: number): { palette: Palette; sky: Sky } {
 
 export const HIGH_ZONES: readonly ZoneSpec[] = [
   {
-    id: 'clouds', song: 'clouds',
+    id: 'clouds', song: 'clouds', steady: true,
     palette: { main: 0xcf95ff, accent: 0xff9fce, night: 0x1a1140 },
     beats: [
       // Inside the cloud: nothing is seen. Then the climber breaks through, and it is quiet.
@@ -125,7 +125,7 @@ export const HIGH_ZONES: readonly ZoneSpec[] = [
     climax: { floor: 8, again: 0 },
   },
   {
-    id: 'storm', song: 'storm',
+    id: 'storm', song: 'storm', steady: true,
     palette: { main: 0xffc02e, accent: 0xff6a3d, night: 0x1a1030 },
     beats: [
       beat(0, L.storm, [0.05, 0.45, 0.9, 0.2], [L.rods, null, L.rain], 0.2, mix(0.9, 0.5, 0.8, 0.2, 0), { bolts: 5 }),
