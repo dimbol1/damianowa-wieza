@@ -1,7 +1,7 @@
 import { BOOST, COMBO, POINTS_PER_FLOOR } from './config';
 import { Boost } from './events';
 import { comboTicks } from './perks';
-import { is } from './powers';
+import { GOLEM, is, masters } from './powers';
 import type { PlayerState } from './simulation';
 
 /** What a run is worth. A combo that is still running counts too. */
@@ -47,8 +47,8 @@ export function landedOn(p: PlayerState, floor: number): void {
   // Thrown up after a fall: nobody has jumped here.
   if (from < 0) return;
   if (gained < COMBO.minFloors) {
-    // The golem may stumble once in every combo. The bar runs on.
-    if (p.comboFloors > 0 && p.power === 0 && is(p, 'golem')) { p.power = 1; return; }
+    // The golem may stumble once in every combo, a master three times. The bar runs on.
+    if (p.comboFloors > 0 && is(p, 'golem') && p.power < (masters(p, 'golem') ? GOLEM.masterStumbles : GOLEM.stumbles)) { p.power++; return; }
     finishCombo(p);
     return;
   }

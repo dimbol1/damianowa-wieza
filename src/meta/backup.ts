@@ -53,6 +53,7 @@ export function mergeSaves(file: SaveData, here: SaveData): SaveData {
     perks: higher(file.perks, here.perks),
     heroPerks: each(file.heroPerks, here.heroPerks),
     gifts: each(file.gifts, here.gifts),
+    mastered: [...new Set([...file.mastered, ...here.mastered])],
     early: { trails: [...new Set([...file.early.trails, ...here.early.trails])], perks: higher(file.early.perks, here.early.perks) },
     daily: joined(checked(file.daily), here.daily, (a, b) => a.day === b.day, (a, b) => (a.day > b.day ? a : b)),
     duel: joined(checked(file.duel), here.duel, (a, b) => a.seed === b.seed && a.perks === b.perks, (_, b) => b),

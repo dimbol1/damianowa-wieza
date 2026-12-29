@@ -44,6 +44,9 @@ export interface DuelBest extends TowerBest { seed: number; target: number; perk
 
 /** Levels of abilities. What is not there is level 0. */
 export type Levels = Partial<Record<Perk, number>>;
+/** Everybody who can be mastered. */
+export const MASTERS = [SKINS[0], ...HEROES] as const;
+export type Master = (typeof MASTERS)[number];
 export interface Early { trails: TrailLook[]; perks: Levels }
 
 export interface SaveData {
@@ -77,6 +80,8 @@ export interface SaveData {
   heroPerks: Partial<Record<HeroId, Levels>>;
   /** What each of them got for nothing when abilities stopped being common to all (v0.9.0): it never costs any sparks. */
   gifts: Partial<Record<HeroId, Levels>>;
+  /** Who is mastered: the characters, and the basic one under the name of his first clothes. */
+  mastered: Master[];
   /** What was bought before the prices went up in v0.5.1: it counts at the old ones. */
   early: Early;
   daily: DayBest | null;
@@ -143,7 +148,7 @@ function parseTower(raw: Partial<TowerBest> | null | undefined, seed: number, pe
 export function freshSave(lang: Lang): SaveData {
   return {
     version: 2, lang, controls: 'slide', leftHanded: false, records: noRecords(), boosted: noRecords(), settings: { ...DEFAULT_SETTINGS },
-    total: 0, gathered: 0, missions: freshMissions(), skins: [], trails: [], skin: SKINS[0], clothes: SKINS[0], outfits: [], dressed: {}, trail: TRAILS[0], perks: {}, heroPerks: {}, gifts: {}, early: { trails: [], perks: {} }, daily: null, duel: null, tips: true,
+    total: 0, gathered: 0, missions: freshMissions(), skins: [], trails: [], skin: SKINS[0], clothes: SKINS[0], outfits: [], dressed: {}, trail: TRAILS[0], perks: {}, heroPerks: {}, gifts: {}, mastered: [], early: { trails: [], perks: {} }, daily: null, duel: null, tips: true,
   };
 }
 
@@ -189,6 +194,8 @@ export function parseSave(text: string | null, fallbackLang: Lang): SaveData {
       if (Object.keys(levels).length) clean.heroPerks[h] = levels;
       if (Object.keys(gift).length) clean.gifts[h] = gift;
     }
+    const { mastered } = raw;
+    if (Array.isArray(mastered)) clean.mastered = MASTERS.filter((m) => mastered.includes(m) && (m === SKINS[0] || clean.skins.includes(m)));
     clean.tips = raw.tips !== false;
     if (raw.bonus && typeof raw.bonus === 'object') clean.bonus = { day: count(raw.bonus.day), challenge: count(raw.bonus.challenge) };
     const { daily, duel } = raw;

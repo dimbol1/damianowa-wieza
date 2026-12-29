@@ -15,6 +15,7 @@ export const NAMES = {
     owl: ['Slow Clock', 'Strike Twelve', 'Wind-Up'],
     dragon: ['Wings', 'Afterburn', 'Thrust'],
   },
+  masterNames: { night: 'Live Wire', paper: 'Tailwind', golem: 'Unshakable', owl: 'Half Past', dragon: 'Skyburst' },
   skins: { night: 'Midnight', fox: 'Neon Fox', bones: 'Bonez', cat: 'Alley Cat', astro: 'Astro', gold: 'Goldrush' },
   outfits: {
     headliner: 'Headliner', sakura: 'Sakura', map: 'Treasure Map', glass: 'Stained Glass', holo: 'Holo',

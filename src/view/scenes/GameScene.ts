@@ -1,13 +1,14 @@
 import Phaser from 'phaser';
 import { comboTier } from '../../core/combo';
 import { DEEP, COMBO, CRUMBLE, MOVE, STEP_HZ, TOWER } from '../../core/config';
-import { AIR } from '../../core/movement';
+import { AIR, strikeEvery } from '../../core/movement';
 import { wallsLit } from '../../core/perks';
-import { is, OWL } from '../../core/powers';
+import { heroOf, is, MASTER } from '../../core/powers';
 import type { PlayerState, SimState } from '../../core/simulation';
 import { Boost, BOLT_WARN, boltFloor, BUG_WARN, bugFloor, FROST, GUST_WARN, Hazard, hazardNow, HOLE_WARN, isFrozen, METEOR_END, METEOR_WARN, shiftNow } from '../../core/events';
 import { Kind, moves, offsetAt, type Platform } from '../../core/elements';
 import { floorY, platformAt, zoneIndex, zoneStart } from '../../core/tower';
+import { isBest } from '../../meta/looks';
 import { ghostFor } from '../../meta/plans';
 import { Ghost } from '../hero/Ghost';
 import { Hero } from '../hero/Hero';
@@ -254,7 +255,7 @@ export class GameScene extends BaseScene {
       this.track.jumped(lastFloor, p.x, platformAt(this.sim.seed, lastFloor).kind);
       this.hero.struck(p, oldTier);
       this.fx.rescue(p.x, p.y);
-    } else if (used && is(p, 'dragon')) {
+    } else if (used && (is(p, 'dragon') || is(p, 'paper'))) {
       audio.beat();
       this.hero.beat();
       this.fx.takeOff(oldTier + 1, p.x, p.y, p.vx);
@@ -291,8 +292,13 @@ export class GameScene extends BaseScene {
       if (p.comboFloors > 0) this.path.land(p.floor);
       if (used) audio.stumble();
       // The clock is heard before it strikes: three jumps, each tick higher than the one before.
-      const left = OWL.every - (p.comboJumps % OWL.every);
+      const every = strikeEvery(p), left = every - (p.comboJumps % every);
       if (is(p, 'owl') && p.comboJumps > 0 && left <= TICKS) audio.tick(TICKS - left);
+    }
+    if (p.perks >= MASTER) {
+      // The basic one has his power all the time: every fourth jump of a combo shows it.
+      const basic = heroOf(p.perks) === null && floor !== AIR && p.floor === AIR && p.vy > 0 && comboFloors > 0 && p.comboJumps % 4 === 0;
+      if (used || basic) this.fx.master(p.x, p.y, isBest(this.app.climber.skin));
     }
     if (taken) {
       if (p.boost !== Boost.Chimney) { audio.points(); this.fx.takeOff(4, p.x, p.y + 0.6, p.vx); }

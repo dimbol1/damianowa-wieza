@@ -145,6 +145,7 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
 .card small { display: block; font-size: 14.5px; opacity: .85; }
 .card-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .card-row > div { flex: 1; }
+.card.master { border-color: var(--amber); }
 .card .mine { color: var(--amber); font-size: 15.5px; }
 .card .met { color: #c9f29b; opacity: 1; }
 .card .unmet { color: #ffb0a0; opacity: 1; }

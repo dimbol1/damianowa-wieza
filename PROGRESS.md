@@ -1,8 +1,25 @@
 # Stan prac
 
-**Hopvolt** (do v0.6.6 „Damianowa Wieża”). **Etapy 0-6** zatwierdzone (v0.6.6, 26.12.2026). **Etap 7 (v0.7.1)** zatwierdzony 26.12.2026. **Etap 8A (v0.8.0, zasady 13)** sprawdzony przez Damiana 27.12.2026. **Etap 8B (v0.8.1 i v0.8.2, zasady 13)** opublikowany 27.12.2026, strefy i płynność zaakceptowane przez Damiana 27.12.2026. **Etap 8C (v0.9.0, zasady 14)** zatwierdzony przez Damiana 27.12.2026. **Etap 8D (v0.9.1, zasady 14)** zatwierdzony przez Damiana 29.12.2026: 20 skórek postaci. **Etap 8E (v0.9.2, zasady 15)** opublikowany 29.12.2026, czeka na sprawdzenie przez Damiana.
+**Hopvolt** (do v0.6.6 „Damianowa Wieża”). **Etapy 0-6** zatwierdzone (v0.6.6, 26.12.2026). **Etap 7 (v0.7.1)** zatwierdzony 26.12.2026. **Etap 8A (v0.8.0, zasady 13)** sprawdzony przez Damiana 27.12.2026. **Etap 8B (v0.8.1 i v0.8.2, zasady 13)** opublikowany 27.12.2026, strefy i płynność zaakceptowane przez Damiana 27.12.2026. **Etap 8C (v0.9.0, zasady 14)** zatwierdzony przez Damiana 27.12.2026. **Etap 8D (v0.9.1, zasady 14)** zatwierdzony przez Damiana 29.12.2026: 20 skórek postaci. **Etap 8E (v0.9.2, zasady 15)** opublikowany 29.12.2026, czeka na sprawdzenie przez Damiana. **Etap 8F (v0.9.3, zasady 15)** gotowy 29.12.2026: Mistrzostwo postaci.
 
 Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` na `main`). Rekordy Damiana: 654 piętra, combo 632, z umiejętnościami 1684 piętra, combo 1443, wynik 2 096 679.
+
+## Nowe w v0.9.3: Mistrzostwo postaci (zasady 15)
+- **Jedno ulepszenie na postać,** kupowane raz w zakładce Umiejętności (`MASTER_TERMS`, `save.mastered`). W wyzwaniach nie działa, jak wszystkie umiejętności.
+- **W zasadach:** `MASTER` (8192) dodane do `perks`, sprawdza to `masters()`. Bez niego gra daje to samo co v0.9.2, więc zasady zostają 15, a rekordy, duchy i przerwane gry są ważne.
+- **Efekt:** iskry dookoła, gdy ulepszona moc zadziała, a w najdroższej skórce (`isBest`) także szeroka fala światła. Bez nowych tekstur.
+- Bot przeciętny (2, 4, 4) z kompletem umiejętności, **start od 600. piętra**, 45 tych samych wież, mediana pięter:
+
+| Postać | Mistrzostwo | Cena, strefa | Bez | Z | Lepszy wynik |
+|---|---|---|---|---|---|
+| Midnight | Live Wire: skok o próg combo wyżej | 2500, Zero-G | 958 | 1144 | 33 z 45 |
+| Origami | Tailwind: uniesienie 20 j./s raz w locie | 3000, Zero-G | 921 | 984 | 25 z 45 |
+| Mossy | Unshakable: 3 potknięcia | 3500, Nebula | 1035 | 1406 | 27 z 45 |
+| Sowa | Half Past: zegar co 6. skok | 4500, Out of Time | 1194 | 1812 | 32 z 45 |
+| Smok | Skyburst: machnięcie 26 zamiast 20 j./s | 6000, Glitch | 2725 | 3945 | 39 z 45 |
+
+- Prawie bezbłędny bot ze Smokiem i Mistrzostwem: 3 gry, 22,0-23,4 min, ok. 7500-8000 pięter. Gra nadal zawsze się kończy.
+- Do sprawdzenia na iPhonie: czy uniesienie Origami przy przytrzymanym skoku jest wygodne, czy skrzydła Smoka nie są za mocne, czy fala światła nie zasłania platform.
 
 ## Nowe w v0.9.2 (zasady 15)
 - **Umiejętności zawsze działają,** przełącznika i pola `boost` nie ma. Gra pokazuje jeden rekord (`bestOf`), lista wspinaczek przyjmuje gry z umiejętnościami, a wybrana z listy gra się z tymi, które wtedy były.

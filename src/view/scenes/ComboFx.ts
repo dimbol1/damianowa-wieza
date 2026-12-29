@@ -28,6 +28,8 @@ export class ComboFx {
   private ringLeft = 0;
   private ringX = 0;
   private ringY = 0;
+  /** The wave of a mastered power in the best skin reaches further. */
+  private ringWide = 3;
 
   constructor(scene: Phaser.Scene, layout: Layout, height: number, private readonly calm: boolean, private readonly flash: FlashGuard, particles: number) {
     const { tower, unit } = layout;
@@ -55,6 +57,7 @@ export class ComboFx {
     if (flash) this.pulse = 1;
     if (this.calm) return flash;
     this.ringLeft = RING_LIFE;
+    this.ringWide = 3;
     this.ringX = x;
     this.ringY = y + 0.6;
     // The two highest thresholds also throw sparks from both walls for a while.
@@ -82,9 +85,20 @@ export class ComboFx {
   rescue(x: number, y: number): void {
     if (this.calm) return;
     this.ringLeft = RING_LIFE;
+    this.ringWide = 3;
     this.ringX = x;
     this.ringY = y + 1;
     for (let i = 0; i < 26; i++) this.spark(x + (Math.random() - 0.5) * 0.4, y + Math.random(), (Math.random() - 0.5) * 5, 8 + Math.random() * 22);
+  }
+  /** A mastered power at work: sparks all around, and in the best skin of the character also a wide wave of light. */
+  master(x: number, y: number, best: boolean): void {
+    if (this.calm) return;
+    for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2; this.spark(x, y + 0.6, Math.cos(a) * 8, 4 + Math.sin(a) * 8); }
+    if (!best) return;
+    this.ringLeft = RING_LIFE;
+    this.ringWide = 5.5;
+    this.ringX = x;
+    this.ringY = y + 0.6;
   }
   private spark(x: number, y: number, vx: number, vy: number): void {
     if (!this.count) return;
@@ -125,7 +139,7 @@ export class ComboFx {
     this.ring.setVisible(this.ringLeft > 0);
     if (this.ringLeft > 0) {
       const age = 1 - this.ringLeft / RING_LIFE;
-      this.ring.setPosition(toX(this.ringX), toY(this.ringY)).setScale(0.6 + age * 3).setAlpha((1 - age) * 0.8);
+      this.ring.setPosition(toX(this.ringX), toY(this.ringY)).setScale(0.6 + age * this.ringWide).setAlpha((1 - age) * 0.8);
     }
     for (let i = 0; i < this.count; i++) {
       const at = i * 5, left = this.data[at + 4]!;

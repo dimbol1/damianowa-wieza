@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { RULES_VERSION } from '../src/core/config';
 import { packPerks, PERKS_MOST } from '../src/core/perks';
-import { HEROES, heroOf, withHero } from '../src/core/powers';
+import { HEROES, heroOf, MASTER, withHero } from '../src/core/powers';
 import { createSim, stepSim } from '../src/core/simulation';
 import { ACHIEVEMENTS, reached } from '../src/meta/achievements';
 import { exportBackup, importBackup } from '../src/meta/backup';
@@ -170,7 +170,7 @@ describe('shop', () => {
       expect(sparks(t)).toBe(sparks(save));
       for (const id of HEROES) { expect(termsOf(t, { kind: 'skin', id })).toBeNull(); t.skin = id; expect(heroOf(packedPerks(t))).toBe(id); }
     }
-    expect(packedPerks(all)).toBe(withHero(PERKS_MOST, 'dragon'));
+    expect(packedPerks(all)).toBe(withHero(PERKS_MOST, 'dragon') + MASTER);
     expect(packedPerks(heroes)).toBe(withHero(0, 'dragon'));
     buy(heroes, { kind: 'perk', id: 'combo' });
     expect(JSON.stringify(save)).toBe(before);
@@ -236,7 +236,7 @@ describe('save', () => {
     expect([old.daily.replay.rules, old.duel.replay.rules, JSON.parse(RUNS_V061).length]).toEqual([8, 8, 3]);
     // Everything but the two ghosts is exactly as it was, and the character that was owned keeps the abilities.
     const { boost: _switch, ...rest } = old;
-    const kept = { ...rest, clothes: 'night', outfits: [], dressed: {}, heroPerks: { paper: old.perks }, gifts: { paper: old.perks }, daily: { ...old.daily, replay: null }, duel: { ...old.duel, replay: null } };
+    const kept = { ...rest, clothes: 'night', outfits: [], dressed: {}, heroPerks: { paper: old.perks }, gifts: { paper: old.perks }, mastered: [], daily: { ...old.daily, replay: null }, duel: { ...old.duel, replay: null } };
     expect(save).toEqual(kept);
     expect(sparks(save)).toBe(SPARKS_V061);
     const board = new LocalLeaderboard(store);

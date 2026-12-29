@@ -11,7 +11,7 @@ import { platformAt } from '../src/core/tower';
 const { Left, Right, Jump } = Button;
 
 /** A plan for one jump: run this way for some steps, jump, then steer to a floor. */
-interface Plan { run: number; wait: number; target: number; /** Dragon: beats the wings once he rises slower than this. */ beat?: number }
+interface Plan { run: number; wait: number; target: number; /** Dragon: beats the wings once he rises slower than this. Origami: glides. */ beat?: number }
 export interface Skill {
   /** Steps of random error in the moment of the jump. */
   jitter: number;
@@ -19,6 +19,8 @@ export interface Skill {
   lag: number;
   /** Highest jump the player tries, in floors. */
   reach: number;
+  /** Origami holds the jump to glide. Left out: no, as in the climbs measured before. */
+  glide?: boolean;
 }
 
 const clone = (p: PlayerState): PlayerState => ({ ...p });
@@ -40,17 +42,19 @@ function steer(p: PlayerState, seed: number, target: number, tick: number): numb
 
 /** When the dragon beats his wings: not at all, on the way up, at the top, on the way down. Without them he is measured as somebody else. */
 const BEATS = [-Infinity, 8, 0, -8], WING_REACH = 3;
-const flap = (p: PlayerState, beat: number): number => (p.vy < beat && (p.buttons & Jump) === 0 && canBeat(p) ? Jump : 0);
+/** When the crane spreads his wings: not at all, at the top, when he falls. He holds the jump until he lands. */
+const GLIDES = [-Infinity, -1, -7];
+const flap = (p: PlayerState, beat: number): number => (is(p, 'paper') ? (p.vy < beat ? Jump : 0) : p.vy < beat && (p.buttons & Jump) === 0 && canBeat(p) ? Jump : 0);
 
 const WAITS = [0, 2, 5, 9, 14, 20, 28, 38];
 
 /** Tries plans in a private copy of the player, using the real rules. */
-function choose(p: PlayerState, seed: number, tick: number, usual: number): Plan {
+function choose(p: PlayerState, seed: number, tick: number, usual: number, glide = false): Plan {
   const wings = is(p, 'dragon'), reach = wings ? usual + WING_REACH : usual;
   let best: Plan = { run: p.x > TOWER.width / 2 ? Left : Right, wait: 0, target: p.floor + 1 }, bestValue = -1e9;
   for (const run of [Left, Right])
     for (const wait of WAITS)
-      for (let up = 1; up <= reach; up++) for (const beat of wings ? BEATS : [-Infinity]) {
+      for (let up = 1; up <= reach; up++) for (const beat of wings ? BEATS : glide && is(p, 'paper') ? GLIDES : [-Infinity]) {
         const c = clone(p), target = p.floor + up;
         c.buttons = 0;
         let t = 0, left = 0;
@@ -78,7 +82,7 @@ export function play(seed: number, skill: Skill, maxTicks: number, onInput?: (bu
   const lagged: number[] = new Array(skill.lag).fill(0) as number[];
   while (p.alive && sim.tick < maxTicks) {
     if (p.floor !== AIR && (!plan || jumped)) {
-      plan = choose(p, sim.seed, sim.tick, skill.reach);
+      plan = choose(p, sim.seed, sim.tick, skill.reach, skill.glide);
       plan.wait = Math.max(0, plan.wait + rng.int(2 * skill.jitter + 1) - skill.jitter);
       age = 0;
       jumped = false;

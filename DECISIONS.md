@@ -358,3 +358,12 @@
 - **Cloud Nine i Voltage:** `steady` w `ZoneSpec`, przejście między tempami trwa 2 s.
 - **Życia w Etapie 9 (Damian):** z reklamami do 3 od początku, każde za reklamę; bez reklam do kupienia. Zastępuje „Bez drugiego życia za film”. Pytania są w `PLAN.md`.
 - **Przyciski: „Soczewka” (Damian, 29.12.2026)** z trzech szkiców. Wypalone jest tylko szkło, znak i gałka, światło po wciśnięciu to gotowa poświata z atlasu świateł, więc pamięci nie przybywa.
+
+## v0.9.3: Mistrzostwo postaci (zasady 15)
+- **Damian (29.12.2026):** ulepszenie dla wszystkich pięciu postaci. Skórki nadal nie dają mocy, najlepsza dostaje tylko dodatkowy efekt.
+- **Smok +30%, nie +15%:** przy +15% mediana bota prawie się nie ruszyła (2725 → 2772 na 45 wieżach).
+- **Mossy 3 potknięcia, nie 2:** dwa dawały 1035 → 1139, za blisko Midnight.
+- **Origami unosi się, zamiast szybować wolniej:** wolniejsze opadanie i szybszy lot na boki pogarszały wynik bota (921 → 808), sam zatrzymany pasek combo nic nie zmieniał. Naciśnięcie tuż przed lądowaniem to nadal następny skok.
+- **Ratunek zachowujący combo odrzucony:** połowa combo nic nie dawała botowi.
+- **Mistrzostwo bez zniżki 20%,** bo każde ma własną cenę. Wymaga tylko strefy.
+- Bot umie szybować, gdy ma `glide: true`. Bez tego gra jak dawniej, żeby stare wzorce pasowały.

@@ -25,6 +25,7 @@ Dłuższe combo podnosi skok z rozbiegu. Od combo 10 ściany świecą: dotknięc
 - **Sparks (✦)** dostaje się za wysokość (1 za 5 pięter), progi combo (razem do 230), misje i osiągnięcia oraz po 50 za pierwszą ukończoną grę dnia, wyzwanie dnia i pobity rekord. Kupuje się za nie skórki, ślady, umiejętności i postacie.
 - **Postacie** (Origami, Mossy, Tick-Tock Owl, Wawel) mają własne zestawy umiejętności, które łączą się z kupionymi. W wyzwaniach i linkach postać to sam wygląd. Podstawowa postać (Midnight) jest pierwsza na liście w sklepie.
 - **Umiejętności** ułatwiają wspinaczkę. Każda postać ma własne poziomy: podstawowa płaci pełną cenę, pozostałe 80%. Gry z nimi mają osobne rekordy, a wyłącza się je jednym przyciskiem na ekranie startowym.
+- **Mistrzostwo:** jedno ulepszenie własnej mocy na postać, za Sparks, po dojściu do wskazanej strefy.
 - **Wyzwanie dnia:** jedna wieża dla wszystkich, nowa o 00:00 UTC.
 - **Wyślij wyzwanie** na ekranie końcowym daje link do tej samej wieży z wynikiem do pobicia. Działa w tej samej wersji zasad (od v0.6.6 zasady 12, starsze linki pokazują o tym komunikat).
 - **Duch** to Twoja najlepsza gra na tej samej wieży. Można go wyłączyć w ustawieniach.

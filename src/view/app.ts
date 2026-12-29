@@ -38,7 +38,7 @@ import { goOffline, mayReload, REST_MS, Updates } from './updates';
 
 /** After such a break the times are taken as they are. */
 const LONG_MS = 60;
-const VERSION = 'v0.9.2 · Etap 8E';
+const VERSION = 'v0.9.3 · Etap 8F';
 const KEEP_RUN_MS = 5000;
 /** Longer than this, a frame is visibly late. */
 const LATE_MS = 25;

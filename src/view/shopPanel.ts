@@ -4,7 +4,7 @@ import type { Texts } from '../locales/pl';
 import { HEROES, type HeroId } from '../core/powers';
 import { heroOfLook, isHero, isOutfit, OUTFITS, SKINS, TRAILS, type Look } from '../meta/looks';
 import { bestOf, type SaveData } from '../meta/save';
-import { canBuy, levelsOf, lookOf, ownedHeroes, sparks, termsOf, wornHero, type Item, type Terms } from '../meta/shop';
+import { canBuy, isMastered, levelsOf, lookOf, ownedHeroes, sparks, termsOf, wornHero, type Item, type Terms } from '../meta/shop';
 import { drawDressed, drawHero, drawTrail, RUN_POSE } from './art/heroPicture';
 import { arrowTabs } from './dialogs';
 import { count, el } from './dom';
@@ -21,6 +21,7 @@ const FRAMING: Readonly<Record<HeroId, readonly [x: number, y: number, size: num
 export const heroName = (hero: HeroId | null | undefined, t: Texts): string => (hero ? t.heroes[hero] : t.skins[SKINS[0]]);
 const lookName = (look: Look, t: Texts): string => (isOutfit(look) ? t.outfits[look] : isHero(look) ? t.heroes[look] : t.skins[look]);
 export const itemName = (item: Item, t: Texts): string => (item.kind === 'perk' ? t.forHero.replace('$', t.perkNames[item.id]).replace('#', heroName(item.hero, t)) 
+  : item.kind === 'master' ? t.forHero.replace('$', t.masterNames[item.id]).replace('#', heroName(isHero(item.id) ? item.id : null, t))
   : item.kind === 'trail' ? t.trails[item.id]
   : item.kind === 'skin' && isHero(item.id) ? t.heroes[item.id]
   // A skin always says whose it is.
@@ -104,6 +105,7 @@ export class ShopPanel {
       if (!id) el('p', '', side).textContent = t.basicHero;
       const powers = el('ul', 'powers', side);
       if (id) for (const [power, text] of t.powers[id]) { const li = el('li', '', powers); el('b', '', li).textContent = power!; li.append(`: ${text}`); }
+      if (isMastered(save, id)) { const li = el('li', '', powers); el('b', '', li).textContent = `★ ${t.masterNames[id ?? SKINS[0]]}`; li.append(`: ${t.masterText[id ?? SKINS[0]]}`); }
       if (terms) { const row = el('div', 'card-row', card); this.needs(el('div', '', row), terms); this.buyButton(row, item, terms.price); continue; }
       const b = el('button', '', card);
       b.dataset.key = item.id;
@@ -118,6 +120,7 @@ export class ShopPanel {
     const { save, texts: t, list } = this;
     this.whoFor(t.perkFor, t.perkEach);
     el('p', 'hint', list).textContent = `${this.who ? `${t.perkCheaper} ` : ''}${t.perkHint} ${t.totalPoints}: ${count(save.total)}.`;
+    this.masterCard();
     for (const id of PERKS) {
       const level = levelsOf(save, this.who)[id] ?? 0, item: Item = { kind: 'perk', id, ...(this.who ? { hero: this.who } : {}) }, terms = termsOf(save, item);
       const card = el('div', 'card', list), top = el('div', 'card-row', card);
@@ -132,6 +135,18 @@ export class ShopPanel {
       this.needs(what, terms);
       this.buyButton(next, item, terms.price);
     }
+  }
+  /** The one step that makes the power of the character itself stronger. */
+  private masterCard(): void {
+    const { save, texts: t } = this, id = this.who ?? SKINS[0], item: Item = { kind: 'master', id }, terms = termsOf(save, item);
+    const card = el('div', 'card master', this.list), top = el('div', 'card-row', card);
+    el('strong', '', top).textContent = `★ ${t.masterNames[id]}`;
+    el('small', '', top).textContent = t.mastery;
+    if (!terms) { el('p', 'mine', card).textContent = `✓ ${t.masterText[id]}`; el('small', '', card).textContent = t.mastered; return; }
+    const next = el('div', 'card-row', card), what = el('div', '', next);
+    el('p', '', what).textContent = t.masterText[id];
+    this.needs(what, terms);
+    this.buyButton(next, item, terms.price);
   }
   /** Whose abilities or skins these are: one button for everybody who is owned. */
   private whoFor(title: string, each: string): void {
@@ -186,7 +201,7 @@ export class ShopPanel {
   private buyButton(parent: HTMLElement, item: Item, price: number): void {
     const b = el('button', 'buy', parent);
     b.textContent = `${this.texts.buy} ${count(price)} ✦`;
-    b.dataset.key = item.id;
+    b.dataset.key = item.kind === 'master' ? 'master' : item.id;
     const { texts: t } = this, name = itemName(item, t);
     b.setAttribute('aria-label', `${t.buy}: ${name}, ${t.sparks}: ${count(price)}`);
     b.disabled = canBuy(this.save, item) !== 'ok';

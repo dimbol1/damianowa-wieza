@@ -1,8 +1,7 @@
 import Phaser from 'phaser';
 import { BODY, COMBO, MOVE } from '../../core/config';
-import { Button } from '../../core/input';
-import { AIR } from '../../core/movement';
-import { is, OWL } from '../../core/powers';
+import { AIR, glides, strikeEvery } from '../../core/movement';
+import { is } from '../../core/powers';
 import type { PlayerState } from '../../core/simulation';
 import { platformAt } from '../../core/tower';
 import type { Dress } from '../art/baseArt';
@@ -125,9 +124,9 @@ export class Hero {
     body.x = p.x; body.y = p.y; body.vx = p.vx; body.vy = p.vy;
     body.facing = this.facing; body.angle = this.spin.angle; body.ground = this.ground;
     // What only characters do.
-    body.gliding = (p.buttons & Button.Jump) !== 0 && p.vy < 0 && is(p, 'paper');
+    body.gliding = glides(p);
     // During the strike itself the hand stays at the top.
-    body.strike = !is(p, 'owl') ? 0 : p.power ? 1 : (p.comboJumps % OWL.every) / OWL.every;
+    body.strike = !is(p, 'owl') ? 0 : p.power ? 1 : (p.comboJumps % strikeEvery(p)) / strikeEvery(p);
     body.energy += (tier / COMBO.tiers.length - body.energy) * 0.08;
     return body;
   }

@@ -27,5 +27,7 @@ export type Dressed = Partial<Record<HeroId, Outfit>>;
 export type Look = Skin | Outfit;
 export const ALL_OUTFITS: readonly Outfit[] = HEROES.flatMap((h) => OUTFITS[h]);
 export const isOutfit = (v: unknown): v is Outfit => ALL_OUTFITS.includes(v as Outfit);
+/** The last and dearest look of its character: his mastered power shows more light in it. */
+export const isBest = (look: Look): boolean => look === CLOTHES[CLOTHES.length - 1] || HEROES.some((h) => OUTFITS[h][OUTFITS[h].length - 1] === look);
 /** Whose look it is. Null: the basic character. */
 export const heroOfLook = (look: Look): HeroId | null => HEROES.find((h) => h === look || (OUTFITS[h] as readonly Look[]).includes(look)) ?? null;

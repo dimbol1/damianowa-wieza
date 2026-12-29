@@ -74,6 +74,8 @@ Robi się je na początku 8A jako osobną wersję 0.7.2, bez zmiany zasad, żeby
 2. **8B (v0.8.1, zasady bez zmian):** wygląd i muzyka Glitch i Infinity, równe 60 klatek, grzanie przy 120, pomiary długiej gry.
 3. **8C (v0.9.0, zasady 14):** Sowa, umiejętności osobno dla każdej postaci, podstawowa postać w sklepie.
 4. **8D (v0.9.1):** 20 skórek dla postaci.
+5. **8E (v0.9.2):** poprawki po 8D.
+6. **8F (v0.9.3):** Mistrzostwo postaci.
 
 Kilka krótkich rozmów zamiast jednej długiej, bo każda kolejna odpowiedź w długiej rozmowie kosztuje więcej.
 

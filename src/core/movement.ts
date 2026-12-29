@@ -4,7 +4,7 @@ import { boostReached, boostTicks, Boost, fallMost, hazardStarts, hazardStep, is
 import { isGone, Kind, offsetAt } from './elements';
 import { Button } from './input';
 import { comboTicks, PERK, perkLevel, RESCUE_SPEED, wallsLit } from './perks';
-import { DRAGON, GOLEM, is, OWL, PAPER } from './powers';
+import { DRAGON, GOLEM, is, masters, NIGHT, OWL, PAPER } from './powers';
 import type { PlayerState } from './simulation';
 import { floorY, platformAt, zoneStart } from './tower';
 
@@ -63,8 +63,13 @@ function landsSoon(p: PlayerState, seed: number, tick: number): boolean {
   return false;
 }
 
+/** The clock strikes with every so many jumps of a combo. */
+export const strikeEvery = (p: PlayerState): number => (masters(p, 'owl') ? OWL.masterEvery : OWL.every);
 /** Will the next jump off a platform be the one with which the clock strikes? A combo that ends sets the hand back to 0. */
-export const strikesNext = (p: PlayerState): boolean => is(p, 'owl') && p.comboJumps % OWL.every === OWL.every - 1;
+export const strikesNext = (p: PlayerState): boolean => {
+  const every = strikeEvery(p);
+  return is(p, 'owl') && p.comboJumps % every === every - 1;
+};
 
 /** Distance the platform under the feet moves in this step. */
 function carried(p: PlayerState, seed: number, tick: number): number {
@@ -72,6 +77,9 @@ function carried(p: PlayerState, seed: number, tick: number): number {
   const f = platformAt(seed, p.floor);
   return offsetAt(f, tick + 1) - offsetAt(f, tick);
 }
+
+/** Origami spreads his wings: falling with a held jump. */
+export const glides = (p: PlayerState): boolean => (p.buttons & Button.Jump) !== 0 && p.vy < 0 && is(p, 'paper');
 
 function steer(p: PlayerState, seed: number): void {
   let dir = ((p.buttons & Button.Right) !== 0 ? 1 : 0) - ((p.buttons & Button.Left) !== 0 ? 1 : 0);
@@ -129,7 +137,7 @@ function moveUpDown(p: PlayerState, seed: number, tick: number): void {
     p.floor = f;
     p.coyote = 0;
     p.kicked = 0;
-    if (is(p, 'dragon') || is(p, 'owl')) p.power = 0;
+    if (is(p, 'dragon') || is(p, 'owl') || is(p, 'paper')) p.power = 0;
     // Landing again on a platform that is already breaking does not make it new.
     if (f !== p.crackFloor && platformAt(seed, f).kind === Kind.Crumble && !is(p, 'golem')) { p.crackFloor = f; p.crackTicks = 0; }
     hazardStarts(p, seed, p.topFloor, f);
@@ -194,7 +202,7 @@ export function stepPlayer(p: PlayerState, buttons: number, seed: number, tick: 
   let carry = carried(p, seed, tick);
   if (p.buffer > 0 && (p.floor !== AIR || p.coyote > 0)) {
     const charged = p.boost === Boost.Charge ? 1 : 0;
-    p.vy = jumpSpeed(p.vx, Math.min(COMBO.tiers.length, comboTier(p.comboFloors) + charged));
+    p.vy = jumpSpeed(p.vx, Math.min(COMBO.tiers.length, comboTier(p.comboFloors) + charged + (masters(p, null) ? NIGHT.ahead : 0)));
     if (charged && --p.boostLeft <= 0) endBoost(p);
     if (p.perks > 0) p.vy = Math.min(SPRING.most, p.vy + PERK.jump[perkLevel(p.perks, 'jump')]!);
     if (is(p, 'owl')) p.vy = Math.max(OWL.jump, p.vy);
@@ -214,7 +222,7 @@ export function stepPlayer(p: PlayerState, buttons: number, seed: number, tick: 
     p.kicked = 1;
     p.buffer = 0;
   } else if (p.buffer > 0 && canBeat(p) && !landsSoon(p, seed, tick)) {
-    p.vy = DRAGON.beat;
+    p.vy = masters(p, 'dragon') ? DRAGON.masterBeat : DRAGON.beat;
     p.power++;
     p.buffer = 0;
     if (p.comboTicks > 0) p.comboTicks = comboTicks(p.perks);
@@ -223,6 +231,8 @@ export function stepPlayer(p: PlayerState, buttons: number, seed: number, tick: 
     p.buffer = 0;
     endBoost(p);
   }
+  // The wings of a master catch the wind. A press just before the landing stays the next jump.
+  if (glides(p) && p.floor === AIR && p.power === 0 && masters(p, 'paper') && !landsSoon(p, seed, tick)) { p.vy = PAPER.masterLift; p.power = 1; p.buffer = 0; }
   if (p.buffer > 0) p.buffer--;
   if (p.coyote > 0) p.coyote--;
   if (p.boost !== Boost.Glow) countDown(p, tick);
