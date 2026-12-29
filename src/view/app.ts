@@ -6,10 +6,10 @@ import { exportBackup, importBackup } from '../meta/backup';
 import { readBench, writeBench, type Bench } from '../meta/bench';
 import { BlackBox } from '../meta/blackBox';
 import { climbPlan, planAgain, trainingPlan, type Plan } from '../meta/plans';
-import { findSave, leaveSave } from '../meta/handover';
+import { dropSave, findSave, leaveSave } from '../meta/handover';
 import { isHero } from '../meta/looks';
 import type { Dress } from './art/baseArt';
-import { bestOf, FULL_RATE, hasSave, loadSave, writeSave, type SaveData } from '../meta/save';
+import { bestOf, FULL_RATE, hasSave, loadSave, startOver, writeSave, type SaveData } from '../meta/save';
 import { lookFor, lookOf, nextGoal, nextTrial, packedPerks, trialSave, type Trial } from '../meta/shop';
 import { Tips } from '../meta/tips';
 import { LocalLeaderboard } from '../services/leaderboard';
@@ -38,7 +38,7 @@ import { goOffline, mayReload, REST_MS, Updates } from './updates';
 
 /** After such a break the times are taken as they are. */
 const LONG_MS = 60;
-const VERSION = 'v0.9.4 · Etap 8G';
+const VERSION = 'v0.9.5 · Etap 8H';
 const KEEP_RUN_MS = 5000;
 /** Longer than this, a frame is visibly late. */
 const LATE_MS = 25;
@@ -429,8 +429,17 @@ export class App implements Host {
     this.ui.move.addEventListener('click', () => records.click());
     const fill = async () => panel.fill(this.save, await this.board.top(5), this.texts);
     panel.onChase = ({ replay }) => this.extras.accept({ seed: replay.seed, target: replay.result.score }, { best: replay.result, replay });
-    records.addEventListener('click', () => { panel.message.textContent = ''; void fill(); panel.veil.hidden = false; });
+    records.addEventListener('click', () => { panel.message.textContent = ''; panel.asking(false); void fill(); panel.veil.hidden = false; });
     panel.back.addEventListener('click', () => { panel.veil.hidden = true; });
+    panel.resetYes.addEventListener('click', () => void (async () => {
+      await Promise.all([this.board.clear(), dropSave()]);
+      this.setSave(startOver(this.save), 'off');
+      writeSave(store, this.save);
+      panel.asking(false);
+      await fill();
+      panel.message.textContent = this.texts.resetDone;
+      panel.reset.focus({ preventScroll: true });
+    })());
     panel.exportSave.addEventListener('click', () => void (async () => {
       const done = await giveFile('hopvolt-save.txt', await exportBackup(this.save, this.board), this.coarse.matches);
       panel.message.textContent = done ? '' : this.texts.exportFailed;
@@ -449,16 +458,20 @@ export class App implements Host {
   private async takeOver(text: string): Promise<boolean> {
     const save = await importBackup(text, this.save, this.board);
     if (!save) return false;
+    this.setSave(save);
+    return true;
+  }
+  /** Another save takes the place of this one. */
+  private setSave(save: SaveData, trial = this.trial): void {
     this.save = save;
     // A test goes on with a copy of the new save.
-    this.setTrial(this.trial);
+    this.setTrial(trial);
     this.applySettings();
     this.applyControls();
     this.applyLanguage();
     // Also draws the climber in his new clothes.
     this.applyQuality();
     this.refresh();
-    return true;
   }
   /** The first start from the home screen: Safari may have left the save of the browser there. */
   private async moveIn(): Promise<void> {

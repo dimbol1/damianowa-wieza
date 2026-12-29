@@ -186,7 +186,12 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
 .medals li > i { flex: none; width: 20px; height: 20px; border-radius: 10px; border: 1.5px solid rgb(244 236 255 / .5); font: 600 14px/17px system-ui; text-align: center; }
 .medals .got > i { color: var(--night); background: var(--amber); border-color: var(--amber); }
 .medals span { flex: 1; line-height: 1.15; }
+.medals small { display: block; font-size: 13.5px; opacity: .85; }
+.sheet h4 { margin: 12px 0 0; font-size: 16px; text-align: left; }
 .records-panel table { margin: 0 auto; }
+.records-panel .reset { margin-top: 18px; }
+.records-panel .ask { padding: 12px; border: 1.5px solid var(--amber); border-radius: 12px; }
+.records-panel .ask p { margin: 0 auto; font-size: 16px; }
 .climbs { display: flex; flex-direction: column; gap: 6px; }
 .climbs button { display: flex; justify-content: space-between; align-items: center; }
 .gains { list-style: none; margin: 0; padding: 0; width: min(290px, 100%); font-size: 16px; }

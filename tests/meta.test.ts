@@ -22,6 +22,7 @@ import { Ghost } from '../src/view/hero/Ghost';
 import { RunKeeper } from '../src/view/runKeeper';
 import { play } from './bot';
 import { GOLDEN } from './golden';
+import { added, net } from './added';
 import { RUNS_V061, SAVE_V061, SPARKS_V061 } from './saveV061';
 
 function memory(start: Record<string, string> = {}) {
@@ -86,7 +87,7 @@ describe('missions', () => {
 
 describe('achievements and sparks', () => {
   it('what was reached before counts at once', () => {
-    const save = parseSave(V1, 'pl'), got = reached(save.records).map((a) => a.id);
+    const save = parseSave(V1, 'pl'), got = reached(save).map((a) => a.id);
     expect(got).toContain('zone-6');
     expect(got).toContain('combo-500');
     expect(got).toContain('floor-500');
@@ -132,7 +133,7 @@ describe('shop', () => {
     save.gathered = 160;
     expect(buy(save, { kind: 'skin', id: 'fox' })).toBe('ok');
     expect(buy(save, { kind: 'skin', id: 'fox' })).toBe('have');
-    expect([save.skin, sparks(save), canBuy(save, { kind: 'trail', id: 'ribbon' })]).toEqual(['fox', 10, 'have']);
+    expect([save.skin, net(save), canBuy(save, { kind: 'trail', id: 'ribbon' })]).toEqual(['fox', 10, 'have']);
   });
   it('the better a character, the more he asks for, and his abilities always work', () => {
     for (let i = 1; i < HEROES.length; i++) for (const key of ['price', 'points', 'zone', 'combo'] as const) expect(HERO_TERMS[HEROES[i]!][key]).toBeGreaterThan(HERO_TERMS[HEROES[i - 1]!][key]);
@@ -145,10 +146,10 @@ describe('shop', () => {
     save.boosted = result(10, 150);
     expect(canBuy(save, owl)).toBe('points');
     save.total = terms.points;
-    const before = sparks(save);
+    const before = net(save);
     expect(packedPerks(save)).toBe(0);
     expect(buy(save, owl)).toBe('ok');
-    expect(sparks(save)).toBe(before - terms.price);
+    expect(net(save)).toBe(before - terms.price);
     expect([save.skin, heroOf(packedPerks(save))]).toEqual(['owl', 'owl']);
     save.perks.jump = 2;
     save.heroPerks.owl = { jump: 2 };
@@ -180,19 +181,19 @@ describe('shop', () => {
     const old = { ...JSON.parse(V1), version: 2, boosted: { score: 384325, floor: 963, combo: 569 }, total: 9e6, gathered: 3000, skins: ['astro'], trails: ['helix', 'stars'], trail: 'helix', perks: { combo: 3, jump: 1 }, boost: true };
     const save = parseSave(JSON.stringify(old), 'pl'), free = parseSave(JSON.stringify({ ...old, skins: [], trails: [], perks: {} }), 'pl');
     // 600 for the skin, 400 and 600 for the trails, 80 + 250 + 600 and 150 for the abilities: as it was in v0.5.0.
-    expect(sparks(free) - sparks(save)).toBe(2680);
+    expect(net(free) - net(save)).toBe(2680);
     expect(save).toMatchObject({ trails: ['helix', 'stars'], trail: 'helix', perks: { combo: 3, jump: 1 } });
-    const left = sparks(save);
+    const left = net(save);
     expect(buy(save, { kind: 'perk', id: 'jump' })).toBe('ok');
     expect(buy(save, { kind: 'trail', id: 'beads' })).toBe('ok');
     const now = left - TERMS.jump[1]!.price - TRAIL_TERMS.beads.price;
-    expect(sparks(save)).toBe(now);
+    expect(net(save)).toBe(now);
     const again = parseSave(JSON.stringify(save), 'pl'), board = new LocalLeaderboard(memory());
     expect(again).toEqual(save);
-    expect(sparks((await importBackup(await exportBackup(save, board), freshSave('pl'), board))!)).toBe(now);
+    expect(net((await importBackup(await exportBackup(save, board), freshSave('pl'), board))!)).toBe(now);
     // An old file on top of it takes nothing away either.
     const both = (await importBackup(JSON.stringify({ game: 'damianowa-wieza', version: 1, save: old, runs: [] }), save, board))!;
-    expect([sparks(both), both.perks, both.trails.length]).toEqual([now, { combo: 3, jump: 2 }, 3]);
+    expect([net(both), both.perks, both.trails.length]).toEqual([now, { combo: 3, jump: 2 }, 3]);
   });
   it('a list of old purchases that nobody could have made is cut to what is owned', () => {
     const odd = parseSave(JSON.stringify({ ...freshSave('pl'), trails: ['beads'], perks: { run: 1 }, early: { trails: ['beads', 'stars', 5], perks: { run: 9, wall: 2 } } }), 'pl');
@@ -238,7 +239,7 @@ describe('save', () => {
     const { boost: _switch, ...rest } = old;
     const kept = { ...rest, clothes: 'night', outfits: [], dressed: {}, heroPerks: { paper: old.perks }, gifts: { paper: old.perks }, mastered: [], daily: { ...old.daily, replay: null }, duel: { ...old.duel, replay: null } };
     expect(save).toEqual(kept);
-    expect(sparks(save)).toBe(SPARKS_V061);
+    expect(sparks(save)).toBe(SPARKS_V061 + added(save));
     const board = new LocalLeaderboard(store);
     expect(await board.top(10)).toEqual([]);
     writeSave(store, save);
@@ -247,7 +248,7 @@ describe('save', () => {
     const file = JSON.stringify({ game: 'damianowa-wieza', version: 1, save: old, runs: JSON.parse(RUNS_V061) });
     const moved = (await importBackup(file, freshSave('pl'), board))!;
     expect(moved).toEqual(kept);
-    expect(sparks(moved)).toBe(SPARKS_V061);
+    expect(sparks(moved)).toBe(SPARKS_V061 + added(moved));
     // The next climb adds to it.
     const replay = record(4, 900);
     settleRun(save, climbPlan(0), replay, statsOf(replay));

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { net } from './added';
 import { PERK_LEVELS, packPerks, PERKS, PERKS_MOST, type Perk } from '../src/core/perks';
 import { HEROES, withHero, type HeroId } from '../src/core/powers';
 import { exportBackup, importBackup, mergeSaves } from '../src/meta/backup';
@@ -33,7 +34,7 @@ describe('abilities from before v0.9.0', () => {
       for (let n = 0; n <= PERKS_MOST; n++) {
         const perks = unpack(n), early = n % 3 === 0 ? perks : {}, old = before(heroes, perks, early), once = parseSave(old.text, 'pl'), twice = parseSave(JSON.stringify(once), 'pl');
         const fine = [once, twice, mergeSaves(once, freshSave('pl')), mergeSaves(parseSave(old.text, 'pl'), twice), mergeSaves(twice, parseSave(old.text, 'pl'))].every((s) =>
-          sparks(s) === old.sparks && packPerks(s.perks) === n && HEROES.every((h) => packPerks(levelsOf(s, h)) === (heroes.includes(h) ? n : 0)));
+          net(s) === old.sparks && packPerks(s.perks) === n && HEROES.every((h) => packPerks(levelsOf(s, h)) === (heroes.includes(h) ? n : 0)));
         if (!fine) throw new Error(`${heroes.join('+')} with ${JSON.stringify(perks)}`);
       }
     }
@@ -41,16 +42,16 @@ describe('abilities from before v0.9.0', () => {
   it('the same through a real file of a backup, in both directions', async () => {
     const board = new LocalLeaderboard(memory()), old = before(['paper', 'dragon'], { jump: 2, run: 3 }, { run: 1 }), file = `{"game":"damianowa-wieza","version":1,"save":${old.text},"runs":[]}`;
     const moved = (await importBackup(file, freshSave('pl'), board))!;
-    expect(sparks(moved)).toBe(old.sparks);
+    expect(net(moved)).toBe(old.sparks);
     expect(moved).toMatchObject({ heroPerks: { paper: { jump: 2, run: 3 }, dragon: { jump: 2, run: 3 } }, gifts: { paper: { jump: 2, run: 3 }, dragon: { jump: 2, run: 3 } } });
     const again = (await importBackup(await exportBackup(moved, board), freshSave('pl'), board))!;
-    expect([again.heroPerks, again.gifts, sparks(again)]).toEqual([moved.heroPerks, moved.gifts, old.sparks]);
+    expect([again.heroPerks, again.gifts, net(again)]).toEqual([moved.heroPerks, moved.gifts, old.sparks]);
   });
   it('they move once: later purchases cost sparks, and an old file on top changes nothing', async () => {
     const old = before(['paper'], { jump: 1 }, {}), save = parseSave(old.text, 'pl'), board = new LocalLeaderboard(memory());
     Object.assign(save, { total: 1e9, records: { score: 1, floor: 5000, combo: 900 } });
-    let left = sparks(save);
-    const pay = (item: Parameters<typeof buy>[1], price: number) => { expect(buy(save, item)).toBe('ok'); left -= price; expect(sparks(save)).toBe(left); };
+    let left = net(save);
+    const pay = (item: Parameters<typeof buy>[1], price: number) => { expect(buy(save, item)).toBe('ok'); left -= price; expect(net(save)).toBe(left); };
     pay({ kind: 'perk', id: 'jump', hero: 'paper' }, 1200 * 0.8);
     pay({ kind: 'perk', id: 'jump' }, 1200);
     pay({ kind: 'skin', id: 'golem' }, HERO_TERMS.golem.price);
@@ -60,7 +61,7 @@ describe('abilities from before v0.9.0', () => {
     const read = parseSave(JSON.stringify(save), 'pl');
     expect(read).toEqual(save);
     const file = `{"game":"damianowa-wieza","version":1,"save":${old.text},"runs":[]}`, both = (await importBackup(file, save, board))!;
-    expect([both.perks, both.heroPerks, both.gifts, sparks(both)]).toEqual([{ jump: 2 }, { paper: { jump: 2 }, golem: { combo: 1 } }, { paper: { jump: 1 } }, left]);
+    expect([both.perks, both.heroPerks, both.gifts, net(both)]).toEqual([{ jump: 2 }, { paper: { jump: 2 }, golem: { combo: 1 } }, { paper: { jump: 1 } }, left]);
   });
   it('damaged lists are cut to what is owned and to what exists', () => {
     const base = { ...freshSave('pl'), skins: ['paper'], perks: { jump: 2 } };
@@ -71,7 +72,7 @@ describe('abilities from before v0.9.0', () => {
 
 describe('abilities of every character', () => {
   it('the basic one pays 25 710 for all of them, everybody else 80%, with the same terms', () => {
-    const save = rich(['owl']), all = (hero?: HeroId) => { const had = sparks(save); for (const id of PERKS) for (let l = 0; l < PERK_LEVELS; l++) expect(buy(save, { kind: 'perk', id, ...(hero ? { hero } : {}) })).toBe('ok'); return had - sparks(save); };
+    const save = rich(['owl']), all = (hero?: HeroId) => { const had = net(save); for (const id of PERKS) for (let l = 0; l < PERK_LEVELS; l++) expect(buy(save, { kind: 'perk', id, ...(hero ? { hero } : {}) })).toBe('ok'); return had - net(save); };
     for (const id of PERKS) expect(termsOf(save, { kind: 'perk', id, hero: 'owl' })).toEqual({ ...TERMS[id][0]!, price: heroPrice(TERMS[id][0]!.price) });
     expect([all(), all('owl')]).toEqual([25710, 20568]);
     expect(canBuy(save, { kind: 'perk', id: 'jump', hero: 'owl' })).toBe('have');
@@ -103,7 +104,7 @@ describe('abilities of every character', () => {
     expect(canAfford(save)).toBe(false);
     save.perks = { ...full, jump: 1 };
     expect(nextGoal(save)!.item).toEqual({ kind: 'perk', id: 'jump' });
-    for (const [t, base] of [[pl, 'Midnight'], [en, 'Midnight']] as const) expect([itemName({ kind: 'perk', id: 'jump' }, t), itemName({ kind: 'perk', id: 'jump', hero: 'dragon' }, t)]).toEqual([`Moon Boots (${base})`, 'Moon Boots (Wawel)']);
+    for (const [t, base] of [[pl, 'Midnight'], [en, 'Midnight']] as const) expect([itemName({ kind: 'perk', id: 'jump' }, t), itemName({ kind: 'perk', id: 'jump', hero: 'dragon' }, t)]).toEqual([`Moon Boots (${base})`, 'Moon Boots (Draco)']);
   });
   it('a test with everything unlocked gives all of them, with the characters alone none', () => {
     const save = rich(['paper']), all = trialSave(save, 'all'), heroes = trialSave(save, 'heroes');

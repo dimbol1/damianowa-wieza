@@ -63,7 +63,7 @@ export type Answer = 'ok' | 'have' | 'sparks' | 'points' | 'zone' | 'combo';
 /** Never below 0, also when an imported save brings more things than sparks. */
 export function sparks(save: SaveData): number {
   let sum = save.gathered;
-  for (const a of reached(bestOf(save))) sum += a.reward;
+  for (const a of reached(save)) sum += a.reward;
   for (const id of save.skins) sum -= skinTerms(id).price;
   for (const id of save.mastered) sum -= MASTER_TERMS[id].price;
   for (const id of save.outfits) sum -= OUTFIT_TERMS[id].price;

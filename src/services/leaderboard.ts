@@ -9,6 +9,8 @@ export interface LeaderboardService {
   /** Checks the run by playing it again. Returns its place (from 1), 0 when it is too low, -1 when it is not true. */
   submit(entry: Entry): Promise<number>;
   top(count: number): Promise<Entry[]>;
+  /** Forgets every run. */
+  clear(): Promise<void>;
 }
 
 /** The first name of the game, kept for good: under another key players would lose what they have. */
@@ -35,6 +37,10 @@ export class LocalLeaderboard implements LeaderboardService {
 
   async top(count: number): Promise<Entry[]> {
     return this.read().slice(0, count);
+  }
+
+  async clear(): Promise<void> {
+    try { this.store().setItem(KEY, '[]'); } catch { /* No storage: nothing is kept. */ }
   }
 
   /** Runs from other versions of the rules cannot be compared, so they are left out. */

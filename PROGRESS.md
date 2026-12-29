@@ -1,8 +1,27 @@
 # Stan prac
 
-**Hopvolt** (do v0.6.6 „Damianowa Wieża”). **Etapy 0-6** zatwierdzone (v0.6.6, 26.12.2026). **Etap 7 (v0.7.1)** zatwierdzony 26.12.2026. **Etap 8A (v0.8.0, zasady 13)** sprawdzony przez Damiana 27.12.2026. **Etap 8B (v0.8.1 i v0.8.2, zasady 13)** opublikowany 27.12.2026, strefy i płynność zaakceptowane przez Damiana 27.12.2026. **Etap 8C (v0.9.0, zasady 14)** zatwierdzony przez Damiana 27.12.2026. **Etap 8D (v0.9.1, zasady 14)** zatwierdzony przez Damiana 29.12.2026: 20 skórek postaci. **Etap 8E (v0.9.2, zasady 15)** opublikowany 29.12.2026, czeka na sprawdzenie przez Damiana. **Etap 8F (v0.9.3, zasady 15)** gotowy 29.12.2026: Mistrzostwo postaci. **Etap 8G (v0.9.4, zasady 15)** 29.12.2026: reakcja Smoka na skok i rytm klatek, czeka na sprawdzenie przez Damiana.
+**Hopvolt** (do v0.6.6 „Damianowa Wieża”). **Etapy 0-6** zatwierdzone (v0.6.6, 26.12.2026). **Etap 7 (v0.7.1)** zatwierdzony 26.12.2026. **Etap 8A (v0.8.0, zasady 13)** sprawdzony przez Damiana 27.12.2026. **Etap 8B (v0.8.1 i v0.8.2, zasady 13)** opublikowany 27.12.2026, strefy i płynność zaakceptowane przez Damiana 27.12.2026. **Etap 8C (v0.9.0, zasady 14)** zatwierdzony przez Damiana 27.12.2026. **Etap 8D (v0.9.1, zasady 14)** zatwierdzony przez Damiana 29.12.2026: 20 skórek postaci. **Etap 8E (v0.9.2, zasady 15)** opublikowany 29.12.2026, czeka na sprawdzenie przez Damiana. **Etap 8F (v0.9.3, zasady 15)** gotowy 29.12.2026: Mistrzostwo postaci. **Etap 8G (v0.9.4, zasady 15)** 29.12.2026: reakcja Smoka na skok i rytm klatek, czeka na sprawdzenie przez Damiana. **Etap 8H (v0.9.5, zasady 15)** 29.12.2026: Draco, nowe osiągnięcia, „Zacznij od nowa”.
 
 Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` na `main`). Rekordy Damiana: 654 piętra, combo 632, z umiejętnościami 1684 piętra, combo 1443, wynik 2 096 679.
+
+## Nowe w v0.9.5: Draco, osiągnięcia, czysty start (zasady 15)
+- **Smok nazywa się Draco** (wcześniej Wawel). W kodzie i zapisie dalej `dragon`.
+- **Osiągnięcia 24 → 55** w trzech grupach: nowe progi pięter i combo, wynik, suma punktów, misje, postacie, skórki, ślady, komplet umiejętności, Mistrzostwo. Dalej nie ma ich w zapisie: wynikają z rekordów, sum i zakupów, więc stare zapisy dostają je od razu. Zakup, który daje osiągnięcie, pokazuje to w sklepie.
+- **Rekordy → „Zacznij od nowa”** z pytaniem: kasuje postęp, listę wspinaczek i kopię dla gry z ikony (`startOver`, `dropSave`), zostawia ustawienia.
+- **Zarabianie od zera** (`tools/economy.ts`, mediana 6 wież, 8 gier dziennie, w tym jedno wyzwanie dnia, najpierw postacie, bez kupowania skórek). Bot uczący się: 6 gier bardzo słabo, do 20. słabo, do 60. średnio, potem przeciętnie. Bot jest równiejszy niż człowiek.
+
+| Po grze | Minuty gry | Zarobione przed | Zarobione po | Rekord pięter |
+|---|---|---|---|---|
+| 1 | 0,6 | 166 | 176 | 62 |
+| 5 | 3 | 662 | 702 | 121 |
+| 10 | 9 | 2001 | 2111 | 290 |
+| 20 | 18 | 2952 | 3142 | 305 |
+| 40 | 59 | 8197 | 8640 | 758 |
+| 80 | 156 | 17 745 | 18 824 | 990 |
+| 120 | 275 | 32 570 | 34 136 | 1445 |
+
+- Pierwsza umiejętność po ok. 3 minutach, Origami po ok. 30, Mossy po ok. 2 h 15 min, Sowa po ok. 4 h, Smoka nie kupił żaden bot w 120 gier.
+- Gracz, który się nie poprawia (bot najsłabszy), po 120 grach ma 5390 ✦, a z rzeczy innych niż wygląd kupił 4-6 (mediana 5): resztę blokują strefy, combo i suma punktów, nie Iskry. Cen nie zmieniano, decyzja Damiana.
 
 ## Nowe w v0.9.4: reakcja na skok i rytm klatek (zasady 15)
 - **Uwagi Damiana (iPhone, v0.9.3, 60 klatek):** dużo mikroprzycięć i słaba reakcja na skok. Panel: 475 z 15 517 klatek dłuższych niż 2 odświeżenia (3,1%, tak samo jak w v0.8.2), 6 z winy gry, `uneven 151`.

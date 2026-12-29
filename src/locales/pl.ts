@@ -41,6 +41,12 @@ export const pl = {
   imported: 'Zapis wczytany.',
   moveSave: 'Masz zapis w przeglądarce? Przenieś go',
   moveHint: 'Gra z ekranu początkowego może mieć osobny zapis. Aby go przenieść, wyeksportuj zapis w przeglądarce do Plików, a tutaj go zaimportuj.',
+  /** The button, the question, and the answer that does it. */
+  reset: 'Zacznij od nowa',
+  resetAsk: 'Skasować postęp w tym telefonie? Znikną rekordy, Sparks, misje, postacie i zakupy. Ustawienia zostaną. Bez wyeksportowanego zapisu nie da się tego cofnąć.',
+  resetYes: 'Tak, skasuj postęp',
+  resetNo: 'Anuluj',
+  resetDone: 'Gotowe. Zaczynasz od zera.',
   importFailed: 'To nie jest zapis tej gry.',
   exportFailed: 'Nie udało się zapisać pliku.',
   kickHint: 'Od combo 10 ściany świecą. Dotknij skoku przy ścianie, aby się od niej wybić.',
@@ -131,7 +137,13 @@ export const pl = {
     bounces: 'Odbij się od ścian w jednej grze: $', kicks: 'Wybij się od świecącej ściany w jednej grze: $', springs: 'Skocz ze sprężyny w jednej grze: $',
     jumps: 'Skocz w jednej grze: $', sumFloors: 'Przejdź łącznie $ pięter', sumPoints: 'Zbierz łącznie $ pkt', sumJumps: 'Skocz łącznie $ razy', sumRuns: 'Zagraj $ gier',
   },
-  achievementText: { zone: 'Strefa: $', combo: 'Combo $', floor: '$. piętro' },
+  achievementText: {
+    zone: 'Strefa: $', floor: '$. piętro', combo: 'Combo $', score: '$ pkt w jednej grze', points: 'Łącznie $ pkt', missions: 'Ukończone misje: $',
+    heroes: 'Zdobyte postacie: $', skins: 'Zdobyte skórki: $', trails: 'Zdobyte ślady: $', kit: 'Wszystkie umiejętności jednej postaci', masters: 'Mistrzostwo postaci: $',
+  },
+  /** In the order of `GROUPS`. */
+  achievementGroups: ['Wspinaczka', 'Combo i punkty', 'Misje i kolekcja'],
+  achievementNews: 'Osiągnięcie: $',
   /** An ability and whose it is. */
   forHero: '$ (#)',
   tabs: { hero: 'Postacie', perk: 'Umiejętności', skin: 'Skórki', trail: 'Ślady' },

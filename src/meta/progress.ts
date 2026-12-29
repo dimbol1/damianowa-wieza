@@ -1,6 +1,6 @@
 import { comboTier, type RunResult } from '../core/combo';
 import type { Replay } from '../services/replay';
-import { isReached, ACHIEVEMENTS, type Achievement } from './achievements';
+import { reached, reachedSince, type Achievement } from './achievements';
 import { settleMissions, type Mission } from './missions';
 import type { Plan } from './plans';
 import { bestOf, betterRecords, duelOn, noRecords, type SaveData, type TowerBest } from './save';
@@ -45,14 +45,14 @@ function better(old: TowerBest | null, replay: Replay): TowerBest {
  * `day`: today, 0 for a climb that was left and not finished: it brings no bonus for the day.
  */
 export function settleRun(save: SaveData, plan: Plan, replay: Replay, stats: RunStats, day = 0): Rewards {
-  const { result } = replay, before = bestOf(save), perks = replay.perks ?? 0;
+  const { result } = replay, before = bestOf(save), had = reached(save), perks = replay.perks ?? 0;
   if (perks) save.boosted = betterRecords(save.boosted, result);
   else save.records = betterRecords(save.records, result);
   if (plan.mode === 'daily') save.daily = { day: plan.day, ...better(save.daily?.day === plan.day ? save.daily : null, replay) };
   if (plan.mode === 'duel') save.duel = { seed: replay.seed, target: plan.target, ...(perks ? { perks } : {}), ...better(duelOn(save, replay.seed, perks), replay) };
   save.total += result.score;
-  const missions = settleMissions(save.missions, result, stats), after = bestOf(save);
-  const achievements = ACHIEVEMENTS.filter((a) => isReached(a, after) && !isReached(a, before));
+  const missions = settleMissions(save.missions, result, stats);
+  const achievements = reachedSince(had, save);
   const bonuses = settleBonuses(save, plan, result.score, before.score, day);
   const gathered = runSparks(result) + missions.reduce((n, m) => n + m.reward, 0) + bonuses.reduce((n, b) => n + BONUS[b], 0);
   save.gathered += gathered;

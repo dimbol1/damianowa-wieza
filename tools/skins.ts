@@ -19,7 +19,7 @@ const ROWS: Record<HeroId, readonly Row[]> = {
   owl: [['Cuckoo', 900, '', 'daszek, kukułka, szyszka'], ['Night Owl', 1400, '', 'szlafmyca i księżyc'], ['Captain Tock', 2100, '', 'czapka, ster, kotwica'], ['Black Tie', 3000, 'combo 220', 'frak, cylinder, monokl'], ['Crown Jewel', 4200, 'piętro 1500', 'korona, rubiny, gronostaj']],
   dragon: [['Hot Sauce', 1500, '', 'papryczki i liście'], ['Bumbledrake', 2300, '', 'paski, czułki, plaster miodu'], ['Sir Scales', 3400, '', 'zbroja, pióropusz, sztandar'], ['Fossil', 4800, 'combo 450', 'kości i ogień w środku'], ['Starborn', 7000, 'piętro 2500', 'galaktyka i planety']],
 };
-const TITLE: Record<HeroId, string> = { paper: 'Origami', golem: 'Mossy', owl: 'Tick-Tock Owl', dragon: 'Wawel' };
+const TITLE: Record<HeroId, string> = { paper: 'Origami', golem: 'Mossy', owl: 'Tick-Tock Owl', dragon: 'Draco' };
 const POWER: Record<HeroId, string> = { paper: 'szybowanie na skrzydłach', golem: 'na platformie, głazy krążą', owl: 'wszystkie 12 świateł przed uderzeniem', dragon: 'lot na skrzydłach' };
 const IDS = Object.keys(HERO_SKINS) as HeroId[];
 const base = { ...HERO_ART };

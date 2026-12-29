@@ -23,7 +23,7 @@ Dłuższe combo podnosi skok z rozbiegu. Od combo 10 ściany świecą: dotknięc
 
 ## Misje, sklep i wyzwania
 - **Sparks (✦)** dostaje się za wysokość (1 za 5 pięter), progi combo (razem do 230), misje i osiągnięcia oraz po 50 za pierwszą ukończoną grę dnia, wyzwanie dnia i pobity rekord. Kupuje się za nie skórki, ślady, umiejętności i postacie.
-- **Postacie** (Origami, Mossy, Tick-Tock Owl, Wawel) mają własne zestawy umiejętności, które łączą się z kupionymi. W wyzwaniach i linkach postać to sam wygląd. Podstawowa postać (Midnight) jest pierwsza na liście w sklepie.
+- **Postacie** (Origami, Mossy, Tick-Tock Owl, Draco) mają własne zestawy umiejętności, które łączą się z kupionymi. W wyzwaniach i linkach postać to sam wygląd. Podstawowa postać (Midnight) jest pierwsza na liście w sklepie.
 - **Umiejętności** ułatwiają wspinaczkę. Każda postać ma własne poziomy: podstawowa płaci pełną cenę, pozostałe 80%. Gry z nimi mają osobne rekordy, a wyłącza się je jednym przyciskiem na ekranie startowym.
 - **Mistrzostwo:** jedno ulepszenie własnej mocy na postać, za Sparks, po dojściu do wskazanej strefy.
 - **Wyzwanie dnia:** jedna wieża dla wszystkich, nowa o 00:00 UTC.
@@ -31,7 +31,7 @@ Dłuższe combo podnosi skok z rozbiegu. Od combo 10 ściany świecą: dotknięc
 - **Duch** to Twoja najlepsza gra na tej samej wieży. Można go wyłączyć w ustawieniach.
 
 ## Zapis
-Menu → Rekordy → Eksportuj zapis tworzy plik, który można wczytać na innym telefonie. Import niczego nie odbiera: z obu zapisów zostaje to, co lepsze.
+Menu → Rekordy → Eksportuj zapis tworzy plik, który można wczytać na innym telefonie. Import niczego nie odbiera: z obu zapisów zostaje to, co lepsze. **Zacznij od nowa** w tym samym miejscu kasuje postęp w tym telefonie i zostawia ustawienia.
 
 **Zapis po instalacji na iPhonie.** Gra z ekranu początkowego ma w iOS osobną pamięć niż Safari. Gra próbuje przenieść zapis sama. Jeśli po instalacji Sparks (✦) pokazują 0:
 1. Otwórz grę w Safari → Rekordy → Eksportuj zapis → „Zachowaj w Plikach”.

@@ -115,6 +115,12 @@ export class RecordsPanel {
   /** One of the best climbs was chosen: the same tower again, against the own ghost. */
   onChase: (entry: Entry) => void = () => undefined;
   readonly file: HTMLInputElement;
+  /** Everything from the beginning: a button, a question, and only then it happens. */
+  readonly reset: HTMLButtonElement;
+  readonly resetYes: HTMLButtonElement;
+  private readonly resetNo: HTMLButtonElement;
+  private readonly ask: HTMLElement;
+  private readonly question: HTMLElement;
   readonly message: HTMLElement;
   private readonly title: HTMLElement;
   private readonly rows: HTMLElement;
@@ -138,14 +144,29 @@ export class RecordsPanel {
     this.importSave = el('button', '', box);
     this.message = el('p', 'message', list);
     this.message.setAttribute('role', 'status');
+    this.reset = el('button', 'reset', list);
+    this.ask = el('div', 'ask', list);
+    this.question = el('p', '', this.ask);
+    this.question.tabIndex = -1;
+    const answers = el('div', 'pair', this.ask);
+    this.resetNo = el('button', '', answers);
+    this.resetYes = el('button', '', answers);
+    this.reset.addEventListener('click', () => { this.message.textContent = ''; this.asking(true); this.question.focus({ preventScroll: true }); this.ask.scrollIntoView({ block: 'nearest' }); });
+    this.resetNo.addEventListener('click', () => { this.asking(false); this.reset.focus({ preventScroll: true }); });
+    this.asking(false);
     this.back = el('button', '', this.veil);
     this.file = el('input', '', this.veil);
     this.file.type = 'file';
     this.file.hidden = true;
     this.veil.hidden = true;
   }
+  asking(on: boolean): void { this.ask.hidden = !on; this.reset.hidden = on; }
   setTexts(t: Texts): void {
     this.title.textContent = t.records;
+    this.reset.textContent = t.reset;
+    this.question.textContent = t.resetAsk;
+    this.resetYes.textContent = t.resetYes;
+    this.resetNo.textContent = t.resetNo;
     this.runsTitle.textContent = t.bestRuns;
     this.exportSave.textContent = t.exportSave;
     this.importSave.textContent = t.importSave;

@@ -3,10 +3,12 @@ import { nextDayAt, dayOf } from '../meta/day';
 import { challengeLink, readChallenge, type Challenge, type LinkAnswer } from '../meta/link';
 import { dailyPlan, duelPlan, type Plan } from '../meta/plans';
 import { duelOn, noRecords, type SaveData, type TowerBest } from '../meta/save';
+import { reached, reachedSince } from '../meta/achievements';
 import { aimOf } from '../meta/aim';
 import { buy, canAfford, sparks, wear } from '../meta/shop';
 import { count, el, floors } from './dom';
 import { shareLink } from './files';
+import { achievementText } from './missionsPanel';
 import type { Ui } from './ui';
 
 /** What the extras need from the game around them. */
@@ -35,7 +37,10 @@ export class Extras {
     ui.shop.addEventListener('click', () => shopPanel.open(host.closet, host.texts));
     ui.daily.addEventListener('click', () => host.play(dailyPlan(Date.now())));
     shopPanel.onBuy = (item) => {
+      const had = reached(host.closet);
       if (buy(host.closet, item) !== 'ok') return;
+      const news = reachedSince(had, host.closet), { texts: t } = host;
+      shopPanel.tell(news.length ? `${t.achievementNews.replace('$', news.map((a) => achievementText(a, t)).join(' · '))}, +${count(news.reduce((n, a) => n + a.reward, 0))} ✦` : '');
       host.write();
       host.chime();
       if (item.kind !== 'perk') host.redress();

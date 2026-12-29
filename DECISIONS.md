@@ -204,7 +204,7 @@
 
 **Iskry i zapis**
 - Zapis trzyma tylko Iskry z gier i misji. Te z osiągnięć wynikają z rekordów, a wydane z posiadanych rzeczy. Dzięki temu import tego samego pliku dwa razy niczego nie podwaja.
-- Osiągnięcia nie są zapisywane: rekord nigdy nie spada, więc zawsze da się je policzyć, a stare zaliczają się od razu.
+- Osiągnięcia nie są zapisywane: rekord nigdy nie spada, więc zawsze da się je policzyć, a stare zaliczają się od razu. Od v0.9.5 liczą się też z sum, misji i zakupów, które także nigdy nie maleją.
 - Suma punktów po przejściu z v0.4.1 zaczyna się od rekordu, bo starsze gry nie były sumowane. Lista misji pomija wtedy te banalne dla gracza z takim rekordem.
 - Misje i osiągnięcia liczą się też w grach z umiejętnościami. Trening nie daje nic.
 

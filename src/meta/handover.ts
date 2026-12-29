@@ -12,6 +12,14 @@ export async function leaveSave(text: string): Promise<void> {
     // No such storage here.
   }
 }
+/** After starting over nobody may find the old one there. */
+export async function dropSave(): Promise<void> {
+  try {
+    await caches.delete(BOX);
+  } catch {
+    // Nothing was left either.
+  }
+}
 export async function findSave(): Promise<string | null> {
   try {
     return (await (await (await caches.open(BOX)).match(NAME))?.text()) ?? null;

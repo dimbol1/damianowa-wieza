@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { net } from './added';
 import { MOVE, SPRING, STEP_HZ, TOWER } from '../src/core/config';
 import { AIR, jumpSpeed } from '../src/core/movement';
 import { isPerks, perkLevel, PERKS, PERKS_MOST } from '../src/core/perks';
@@ -97,8 +98,8 @@ describe('shop and save', () => {
   it('is bought once, for one character, and works only for him', () => {
     const save = rich();
     for (const id of MASTERS) {
-      const had = sparks(save);
-      expect([buy(save, of(id)), buy(save, of(id)), had - sparks(save)]).toEqual(['ok', 'have', MASTER_TERMS[id].price]);
+      const had = net(save);
+      expect([buy(save, of(id)), buy(save, of(id)), had - net(save)]).toEqual(['ok', 'have', MASTER_TERMS[id].price]);
       save.skin = id;
       expect(packedPerks(save)).toBe(withHero(0, id === SKINS[0] ? null : id) + MASTER + (id === 'dragon' ? RECALL : 0));
       save.mastered = save.mastered.filter((m) => m !== id);

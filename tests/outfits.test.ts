@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { net } from './added';
 import { packPerks } from '../src/core/perks';
 import { HEROES, heroOf, RECALL, withHero, type HeroId } from '../src/core/powers';
 import { exportBackup, importBackup, mergeSaves } from '../src/meta/backup';
@@ -62,9 +63,9 @@ describe('skins of the characters in the save', () => {
   it('abilities still move to the characters once, and buying a skin does not start it again', () => {
     const { heroPerks: _h, gifts: _g, ...old } = JSON.parse(older({ ...rich(['paper']), perks: { jump: 1 } })) as SaveData, save = parseSave(JSON.stringify(old), 'pl');
     expect([save.heroPerks, save.gifts]).toEqual([{ paper: { jump: 1 } }, { paper: { jump: 1 } }]);
-    const left = sparks(save);
+    const left = net(save);
     expect(buy(save, of('holo'))).toBe('ok');
-    expect([sparks(save), sparks(again(save)), again(save).heroPerks]).toEqual([left - 1500, left - 1500, { paper: { jump: 1 } }]);
+    expect([net(save), net(again(save)), again(save).heroPerks]).toEqual([left - 1500, left - 1500, { paper: { jump: 1 } }]);
   });
   it('everybody comes back in what he wore last, also the basic character', () => {
     const save = rich(['fox', 'paper', 'owl']);
@@ -104,12 +105,12 @@ describe('skins of the characters in the save', () => {
     expect([...both.outfits].sort()).toEqual(['captain', 'holo', 'map']);
     // The file decides for those it knows, the others stay as they are here.
     expect([both.dressed, lookOf(both)]).toEqual([{ paper: 'map', owl: 'captain' }, 'map']);
-    expect(sparks(both)).toBe(sparks(rich(['paper', 'owl'])) - 1500 - 700 - 2100);
+    expect(net(both)).toBe(net(rich(['paper', 'owl'])) - 1500 - 700 - 2100);
     expect(again(both)).toEqual(both);
     expect(sparks(mergeSaves(both, both))).toBe(sparks(both));
   });
   it('the next purchase and the dot look at the character that is worn, and say whose skin it is', () => {
-    const save: SaveData = { ...freshSave('pl'), skins: ['paper', 'golem'], skin: 'paper', gathered: 5250, records: { score: 0, floor: 60, combo: 5 } };
+    const save: SaveData = { ...freshSave('pl'), skins: ['paper', 'golem'], skin: 'paper', gathered: 4800, records: { score: 0, floor: 60, combo: 5 } };
     expect(sparks(save)).toBeLessThan(300);
     const goal = nextGoal(save)!;
     expect(goal.item).toEqual(of('headliner'));

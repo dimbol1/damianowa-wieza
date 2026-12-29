@@ -8,7 +8,7 @@ export const NAMES = {
   boosts: ['Espresso', 'Updraft', 'Featherfall', 'Overcharge', 'Time Out', 'Magnet', 'Stardust', 'CTRL+Z', 'Supernova'],
   sparks: 'Sparks',
   perkNames: { combo: 'Combo Keeper', run: 'Turbo Sneakers', jump: 'Moon Boots', wall: 'Gecko Gloves', rescue: 'Second Chance' },
-  heroes: { paper: 'Origami', golem: 'Mossy', owl: 'Tick-Tock Owl', dragon: 'Wawel' },
+  heroes: { paper: 'Origami', golem: 'Mossy', owl: 'Tick-Tock Owl', dragon: 'Draco' },
   powerNames: {
     paper: ['Glide', 'Hairpin', 'Air Step'],
     golem: ['Heavyweight', 'Full Send', 'Stubborn'],

@@ -14,6 +14,7 @@ import { InputLog, makeReplay, playReplay, ReplayInput, type Replay } from '../s
 import { Ghost } from '../src/view/hero/Ghost';
 import { RunKeeper } from '../src/view/runKeeper';
 import { play } from './bot';
+import { added } from './added';
 import { RUNS_V091, SAVE_V091, SPARKS_V091 } from './saveV091';
 
 const memory = (start: Record<string, string> = {}) => { const data = new Map(Object.entries(start)), s = { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v) }; return () => s; };
@@ -32,7 +33,7 @@ describe('a save of v0.9.1, with the switch on and off', () => {
     const file = JSON.stringify({ game: 'damianowa-wieza', version: 1, save: { ...old, boost }, runs: JSON.parse(RUNS_V091) });
     const copy = (await importBackup(file, freshSave('en'), board))!, onTop = (await importBackup(file, once, board))!, own = (await importBackup(await exportBackup(once, board), freshSave('en'), board))!;
     for (const s of [once, loadSave(store, 'pl'), copy, onTop, own]) {
-      expect(sparks(s)).toBe(SPARKS_V091);
+      expect(sparks(s)).toBe(SPARKS_V091 + added(s));
       for (const key of ['records', 'boosted', 'skins', 'outfits', 'dressed', 'skin', 'clothes', 'trails', 'trail', 'perks', 'heroPerks', 'gifts', 'early', 'total', 'gathered', 'missions', 'settings', 'bonus'] as const) expect(s[key], key).toEqual(old[key]);
       expect([packedPerks(s), lookOf(s)]).toEqual([GOLEM, 'rocky']);
       expect(bestOf(s)).toEqual(old.boosted);

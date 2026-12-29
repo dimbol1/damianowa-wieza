@@ -11,6 +11,7 @@ import { LocalLeaderboard } from '../src/services/leaderboard';
 import { LocalMatchService } from '../src/services/match';
 import type { Replay } from '../src/services/replay';
 import { RunKeeper } from '../src/view/runKeeper';
+import { added } from './added';
 import { SAVE_V061, SPARKS_V061 } from './saveV061';
 
 const DAY = 86_400_000, TODAY = 20813;
@@ -101,11 +102,12 @@ describe('a bonus is paid once', () => {
 describe('nobody loses anything', () => {
   it('a save of v0.6.1 has the same sparks and gets the bonus from today on', () => {
     const save = parseSave(SAVE_V061, 'pl'), before = JSON.stringify(save);
-    expect(sparks(save)).toBe(SPARKS_V061);
+    expect(sparks(save)).toBe(SPARKS_V061 + added(save));
+    const had = sparks(save);
     expect(parseSave(before, 'pl')).toEqual(save);
     const got = climb(save, 10, TODAY);
     expect(got.bonuses).toEqual(['day']);
-    expect(sparks(save)).toBe(SPARKS_V061 + got.sparks);
+    expect(sparks(save)).toBe(had + got.sparks);
   });
 });
 

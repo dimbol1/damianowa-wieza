@@ -61,7 +61,7 @@ export interface SaveData {
   settings: Settings;
   /** Points from all runs together. */
   total: number;
-  /** Sparks from runs and missions. Those from achievements follow from the records, those spent from what is owned. */
+  /** Sparks from runs and missions. Those from achievements follow from the records, the sums and what is owned, those spent from what is owned. */
   gathered: number;
   missions: MissionState;
   skins: Skin[];
@@ -151,6 +151,9 @@ export function freshSave(lang: Lang): SaveData {
     total: 0, gathered: 0, missions: freshMissions(), skins: [], trails: [], skin: SKINS[0], clothes: SKINS[0], outfits: [], dressed: {}, trail: TRAILS[0], perks: {}, heroPerks: {}, gifts: {}, mastered: [], early: { trails: [], perks: {} }, daily: null, duel: null, tips: true,
   };
 }
+
+/** Everything from the beginning, but on this phone as it was set. The hints of the first climb come back. */
+export const startOver = (old: SaveData): SaveData => ({ ...freshSave(old.lang), controls: old.controls, leftHanded: old.leftHanded, settings: { ...old.settings } });
 
 export function parseSave(text: string | null, fallbackLang: Lang): SaveData {
   const clean = freshSave(fallbackLang);

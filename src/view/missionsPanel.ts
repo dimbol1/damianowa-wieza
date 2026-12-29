@@ -1,6 +1,6 @@
-import { ACHIEVEMENTS, isReached, type Achievement } from '../meta/achievements';
+import { ACHIEVEMENTS, GROUPS, isReached, standing, type Achievement } from '../meta/achievements';
 import { missionAt, type Mission } from '../meta/missions';
-import { bestOf, type SaveData } from '../meta/save';
+import type { SaveData } from '../meta/save';
 import { sparks } from '../meta/shop';
 import type { Texts } from '../locales/pl';
 import { count, el } from './dom';
@@ -43,15 +43,20 @@ export class MissionsPanel {
       el('small', '', card).textContent = `${count(have)} / ${count(m.target)}`;
     }
     el('p', 'hint', this.list).textContent = t.missionsHint;
-    const best = bestOf(save);
-    el('h3', '', this.list).textContent = `${t.achievements}: ${ACHIEVEMENTS.filter((a) => isReached(a, best)).length} / ${ACHIEVEMENTS.length}`;
-    const grid = el('ul', 'medals', this.list);
-    for (const a of ACHIEVEMENTS) {
-      const got = isReached(a, best), item = el('li', got ? 'got' : '', grid);
-      // A mark and not only a colour says that it is done.
-      el('i', '', item).textContent = got ? '✓' : '';
-      el('span', '', item).textContent = achievementText(a, t);
-      el('b', 'prize', item).textContent = `+${a.reward}`;
-    }
+    el('h3', '', this.list).textContent = `${t.achievements}: ${ACHIEVEMENTS.filter((a) => isReached(a, save)).length} / ${ACHIEVEMENTS.length}`;
+    GROUPS.forEach((kinds, i) => {
+      el('h4', '', this.list).textContent = t.achievementGroups[i]!;
+      const grid = el('ul', 'medals', this.list);
+      for (const a of ACHIEVEMENTS.filter((x) => kinds.includes(x.kind))) {
+        const got = isReached(a, save), item = el('li', got ? 'got' : '', grid);
+        // A mark and not only a colour says that it is done.
+        el('i', '', item).textContent = got ? '✓' : '';
+        const text = el('span', '', item);
+        text.textContent = achievementText(a, t);
+        // Things that are gathered one by one: how many there are.
+        if (!got && i === GROUPS.length - 1 && a.at > 1) el('small', '', text).textContent = `${count(standing(a.kind, save))} / ${count(a.at)}`;
+        el('b', 'prize', item).textContent = `+${count(a.reward)}`;
+      }
+    });
   }
 }

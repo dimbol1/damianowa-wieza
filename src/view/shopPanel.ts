@@ -36,6 +36,8 @@ export class ShopPanel {
   private readonly title: HTMLElement;
   private readonly purse: HTMLElement;
   private readonly tabs = {} as Record<Tab, HTMLButtonElement>;
+  /** What buying something has brought besides. */
+  private readonly news: HTMLElement;
   private readonly list: HTMLElement;
   private tab: Tab = 'hero';
   /** Whose abilities and skins are shown, and who was worn then: whoever is put on is shown next. */
@@ -54,9 +56,12 @@ export class ShopPanel {
     for (const tab of TABS) {
       const b = (this.tabs[tab] = el('button', '', row));
       b.setAttribute('role', 'tab');
-      b.addEventListener('click', () => { this.tab = tab; this.fill(this.save, this.texts); this.list.scrollTop = 0; });
+      b.addEventListener('click', () => { this.tab = tab; this.tell(''); this.fill(this.save, this.texts); this.list.scrollTop = 0; });
     }
     arrowTabs(row);
+    this.news = el('p', 'message', this.veil);
+    this.news.setAttribute('role', 'status');
+    this.tell('');
     this.list = el('div', 'scroll', this.veil);
     this.list.setAttribute('role', 'tabpanel');
     this.back = el('button', '', this.veil);
@@ -64,7 +69,9 @@ export class ShopPanel {
     this.veil.hidden = true;
   }
 
-  open(save: SaveData, t: Texts): void { this.veil.hidden = false; this.who = wornHero(save); this.fill(save, t); this.list.scrollTop = 0; }
+  tell(text: string): void { this.news.textContent = text; this.news.style.display = text ? '' : 'none'; }
+
+  open(save: SaveData, t: Texts): void { this.veil.hidden = false; this.tell(''); this.who = wornHero(save); this.fill(save, t); this.list.scrollTop = 0; }
 
   fill(save: SaveData, t: Texts): void {
     // The list is made anew. Whoever uses a keyboard stays on the same button.
