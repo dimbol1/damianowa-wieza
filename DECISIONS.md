@@ -342,3 +342,9 @@
 - **Prezenty (`gifts`) zamiast poprawki w `gathered`:** kopia zapisu bierze wyższe z obu stron, a suma dopisana do Sparks mogłaby policzyć się dwa razy.
 - **Kropka przy sklepie i „Następny zakup” patrzą na wybraną postać.** Umiejętności pozostałych pojawiają się dopiero, gdy nie ma nic innego, bo przy pięciu postaciach zawsze byłoby coś taniego.
 - Podstawowa postać nazywa się Midnight, jak jej pierwsza skórka. W sklepie widać ją w założonej skórce, a „Wybierz” zakłada Midnight. Pamiętanie skórki osobno dla każdej postaci jest w 8D.
+
+## v0.9.1: skórki postaci (zasady 14)
+- **Skórka postaci to osobne pole, nie pozycja na `SKINS`:** moce biorą się z `save.skin`, więc skórka nie może ich ruszyć.
+- **W zakładce skórek wybór postaci jak przy umiejętnościach.** Pierwsza karta to wygląd podstawowy. „Załóż” i „Kup” od razu wybierają też tę postać, tak jak zakup postaci.
+- **Kopia zapisu:** posiadane skórki łączą się z obu stron. O tym, co postać nosi, decyduje plik, jeśli ją zna.
+- **Skórki Midnight liczą się do kropki i „Następnego zakupu” tylko, gdy Midnight jest wybrana,** tak samo jak skórki pozostałych postaci. Przy skórce zawsze stoi w nawiasie, czyja jest.

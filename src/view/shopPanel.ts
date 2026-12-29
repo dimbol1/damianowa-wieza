@@ -228,5 +228,14 @@ export class ShopPanel {
       at(91, 38, () => drawTrail(c, 34 * dpr, item.id, 2.5));
       at(100, 54, () => drawHero(c, 34 * dpr, RUN_POSE, lookOf(this.save)));
     }
+    if (item.kind === 'trail') return;
+    // Rays reach further than the picture, so they fade at its edges instead of being cut.
+    c.globalCompositeOperation = 'destination-in';
+    for (const [x, y] of [[canvas.width, 0], [0, canvas.height]] as const) {
+      const g = c.createLinearGradient(0, 0, x, y), edge = (12 * dpr) / (x + y);
+      for (const [stop, alpha] of [[0, 0], [edge, 1], [1 - edge, 1], [1, 0]] as const) g.addColorStop(stop, `rgba(0,0,0,${alpha})`);
+      c.fillStyle = g;
+      c.fillRect(0, 0, canvas.width, canvas.height);
+    }
   }
 }

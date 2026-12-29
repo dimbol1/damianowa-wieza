@@ -1,15 +1,23 @@
 # Stan prac
 
-**Hopvolt** (do v0.6.6 „Damianowa Wieża”). **Etapy 0-6** zatwierdzone (v0.6.6, 26.12.2026). **Etap 7 (v0.7.1)** zatwierdzony 26.12.2026. **Etap 8A (v0.8.0, zasady 13)** sprawdzony przez Damiana 27.12.2026. **Etap 8B (v0.8.1 i v0.8.2, zasady 13)** opublikowany 27.12.2026, strefy i płynność zaakceptowane przez Damiana 27.12.2026. **Etap 8C (v0.9.0, zasady 14)** zatwierdzony przez Damiana 27.12.2026. **W toku: 8D (v0.9.1)**, 20 skórek postaci, na gałęzi `etap-8d`: część A (szkice) czeka na wybór Damiana.
+**Hopvolt** (do v0.6.6 „Damianowa Wieża”). **Etapy 0-6** zatwierdzone (v0.6.6, 26.12.2026). **Etap 7 (v0.7.1)** zatwierdzony 26.12.2026. **Etap 8A (v0.8.0, zasady 13)** sprawdzony przez Damiana 27.12.2026. **Etap 8B (v0.8.1 i v0.8.2, zasady 13)** opublikowany 27.12.2026, strefy i płynność zaakceptowane przez Damiana 27.12.2026. **Etap 8C (v0.9.0, zasady 14)** zatwierdzony przez Damiana 27.12.2026. **Etap 8D (v0.9.1, zasady 14)** opublikowany 29.12.2026: 20 skórek postaci, czeka na sprawdzenie przez Damiana na iPhonie.
 
 Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` na `main`). Rekordy Damiana: 654 piętra, combo 632, z umiejętnościami 1684 piętra, combo 1443, wynik 2 096 679.
 
-## W toku: 8D, gałąź `etap-8d`
-- Część A gotowa: 20 skórek w `src/view/art/heroes/skins/`, gra ich jeszcze nie używa. Pliki postaci to teraz `makePaper`, `makeGolem`, `makeOwl`, `makeDragon`, oryginały są co do piksela takie same.
-- Arkusze: `tools/szkice-8d/`. Nowe robi `npx vite` i `/tools/skins.html`, a `check()` w konsoli mierzy, co wystaje i ile lamp Sowy jest zasłoniętych. Test: `tests/heroSkins.test.ts`.
-- **Damian 27.12.2026:** szkice, nazwy, ceny i wymogi ok (`ROWS` w `tools/skins.ts`). Czwarta skórka każdej postaci ma robić duży efekt „wow”, a piąta ma być naprawdę premium: świecić i mieć własne animacje.
-- Zrobione na to, czeka na jego ocenę filmików (`tools/film.html?paper`, `golem`, `owl`, `dragon`): nowe pola w `ShowLook`: `fx` (promienie, reflektory, błyski, płomienie), `rimCycle` (obrys zmienia kolor), `foil` (światło na skrzydłach), `fountain`, `ring`. Liczy je `showModel.ts`, obrazki są w `heroes/skins/light.ts`. Obrys barwi `Hero.ts`. Stare skórki ich nie używają.
-- **Do zmierzenia w części B:** duże światła to więcej malowania na klatkę. Sprawdzić draw calls, tekstury i grzanie na skórkach 5, 10, 15, 20, a na niskiej jakości zostawić tylko część `fx`. Obrazek w sklepie nie barwi obrysu ani skrzydeł (`Tints` w `heroPicture.ts`).
+## Nowe w v0.9.1: 20 skórek postaci (zasady 14)
+- **Damian 29.12.2026:** wszystkie 20 skórek ok, razem z efektami, nazwami, cenami i wymogami. Czwarta skórka każdej postaci ma efekt „wow”, piąta jest premium.
+- **Zapis:** `save.skin` dalej mówi, kto się wspina, i tylko z niego wynikają moce. Nowe pola: `outfits` (posiadane skórki postaci), `dressed` (co nosi każda postać), `clothes` (ostatnia skórka Midnight). O wygląd pyta się tylko `lookOf(save)`, zakłada `wear(save, item)`. Testy: `tests/outfits.test.ts`.
+- **Rysunki:** `src/view/art/heroes/skins/`, lista w `OUTFITS` (`looks.ts`), ceny w `OUTFIT_TERMS` (`shop.ts`). Arkusze: `npx vite` i `/tools/skins.html`, filmiki: `/tools/film.html?paper`.
+- **Pomiar** (Chrome, 402 × 714, jakość wysoka, bot od pięter 0, 1500 i 2500, oryginał → skórki 5, 10, 15, 20):
+
+| | Oryginały | Skórki 5, 10, 15, 20 |
+|---|---|---|
+| Draw calls w grze, średnio / najwięcej | 18-21 / 27 | 24-27 / 37 |
+| Malowanie w grze, mln pikseli na klatkę | 6,0-7,9 | 6,4-8,3 (+5-9%) |
+| Malowanie w menu, mln pikseli na klatkę | 3,0-3,1 | 3,7-3,9 (+21-29%) |
+| Tekstury w grze / w menu, MB | 65-81 / 91-93 | 65-81 / 93-94 |
+
+- Na 402 × 874 (cały ekran iPhone'a 16 Pro) tekstury w menu 96-98 → 98-99,5 MB przy limicie 100: **zapas jest mały**, nowa grafika w menu wymaga pomiaru. Na niskiej jakości zostaje jedno duże światło (`POOR`, `WIDE` w `showModel.ts`): malowanie w grze +3-5%. Prawdziwego grzania ten pomiar nie pokazuje, to tylko telefon.
 
 ## Nowe w v0.9.0 (zasady 14)
 - **Sowa, „Strike Twelve”:** co 12. skok w combo bije zegar i wyrzuca ją z prędkością 41,2 j./s (`OWL.every`, `OWL.strike`), z miejsca 9 pięter. Liczy się z `comboJumps`, a `power` = 1 trwa tylko w tym locie. Cofania upadku nie ma. Na obręczy tarczy zapala się 12 świateł, po jednym na skok, trzy ostatnie skoki tykają, potem dzwon.
