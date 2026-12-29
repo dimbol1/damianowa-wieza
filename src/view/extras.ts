@@ -2,10 +2,10 @@ import type { Texts } from '../locales/pl';
 import { nextDayAt, dayOf } from '../meta/day';
 import { challengeLink, readChallenge, type Challenge, type LinkAnswer } from '../meta/link';
 import { dailyPlan, duelPlan, type Plan } from '../meta/plans';
-import { noRecords, type SaveData, type TowerBest } from '../meta/save';
+import { duelOn, noRecords, type SaveData, type TowerBest } from '../meta/save';
 import { aimOf } from '../meta/aim';
-import { buy, canAfford, hasAbilities, sparks, wear } from '../meta/shop';
-import { count, floors } from './dom';
+import { buy, canAfford, sparks, wear } from '../meta/shop';
+import { count, el, floors } from './dom';
 import { shareLink } from './files';
 import type { Ui } from './ui';
 
@@ -34,8 +34,6 @@ export class Extras {
     ui.missions.addEventListener('click', () => missionsPanel.open(host.saved, host.texts));
     ui.shop.addEventListener('click', () => shopPanel.open(host.closet, host.texts));
     ui.daily.addEventListener('click', () => host.play(dailyPlan(Date.now())));
-    ui.boost.addEventListener('click', () => { this.toggleBoost(); ui.boost.blur(); });
-    shopPanel.onBoost = () => this.toggleBoost();
     shopPanel.onBuy = (item) => {
       if (buy(host.closet, item) !== 'ok') return;
       host.write();
@@ -59,12 +57,12 @@ export class Extras {
     this.read();
   }
 
-  /** `own`: what the player has already done on this tower, for the ghost. */
+  /** `own`: what the player has already done on this tower, for the ghost. An own climb is climbed again with the abilities it had. */
   accept({ seed, target }: Challenge, own: TowerBest = { best: noRecords(), replay: null }): void {
-    const { saved } = this.host, old = saved.duel?.seed === seed ? saved.duel : null;
-    saved.duel = { seed, target, ...(old?.replay && (own.replay === null || old.best.score >= own.best.score) ? { best: old.best, replay: old.replay } : own) };
+    const { saved } = this.host, perks = own.replay?.perks ?? 0, old = duelOn(saved, seed, perks);
+    saved.duel = { seed, target, ...(perks ? { perks } : {}), ...(old?.replay && (own.replay === null || old.best.score >= own.best.score) ? { best: old.best, replay: old.replay } : own) };
     this.host.write();
-    this.host.play(duelPlan({ seed, target }));
+    this.host.play(duelPlan({ seed, target }, perks));
   }
 
   /** The address is read once and cleaned, so reloading the page does not ask again. */
@@ -85,22 +83,15 @@ export class Extras {
     return done === 'copied' ? t.linkCopied : done === 'failed' ? t.linkFailed : '';
   }
 
-  private toggleBoost(): void {
-    this.host.closet.boost = !this.host.closet.boost;
-    this.host.write();
-    this.refresh();
-  }
-
   /** Everything in the menu that follows from the save. Never called during a climb. */
   refresh(): void {
     const { ui, host: { saved, closet, texts: t } } = this, now = Date.now(), left = Math.ceil((nextDayAt(now) - now) / 60000);
     ui.purse.textContent = `✦ ${count(sparks(saved))}`;
     ui.purse.setAttribute('aria-label', `${t.sparks}: ${count(sparks(saved))}`);
-    ui.boost.hidden = !hasAbilities(closet);
-    ui.boost.setAttribute('aria-checked', String(closet.boost));
     const best = saved.daily?.day === dayOf(now) ? saved.daily.best.score : 0;
     const next = t.dailyNext.replace('$', left >= 60 ? t.hours.replace('$', String(Math.floor(left / 60))) : t.minutes.replace('$', String(left)));
     ui.dailyName.textContent = t.daily;
+    el('span', '', ui.dailyName).textContent = t.clean;
     ui.dailyNote.textContent = `${best ? t.dailyBest.replace('$', count(best)) : t.dailyNew} · ${next}`;
     const aim = aimOf(saved);
     ui.aim.textContent = aim.kind === 'new' ? t.goalNew : aim.kind === 'next' ? t.goalNext.replace('#', floors(aim.floors, t.floors)) : t.goalBest.replace('$', count(aim.floor)).replace('#', t.zones[aim.zone]!);

@@ -118,7 +118,7 @@ export class GameScene extends BaseScene {
     this.flash.enabled = flashes;
 
     const small = smallFont(u), big = bigFont(u);
-    bakeAtlases(this, this.app);
+    bakeAtlases(this, this.app, this.app.climber);
     this.stocked = zoneIndex(this.player.topFloor);
     // After a fall the picture may be drawn anew piece by piece: all at once took 0.3 s and half as much memory again.
     if (this.app.session.phase === 'over') stock.later(this.stocked); else stock.ready(this.stocked);
@@ -151,7 +151,7 @@ export class GameScene extends BaseScene {
 
     this.overdrive.buildAura(this);
     this.shownTier = 0;
-    this.hero = new Hero(this, u, calm, this.app.dress, particles);
+    this.hero = new Hero(this, u, calm, this.app.climber, particles);
     this.hero.reset(this.player, this.sim.tick === 0);
     this.hero.onRelease = () => this.app.audio.zap();
 

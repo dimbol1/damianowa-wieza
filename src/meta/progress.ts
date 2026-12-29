@@ -3,7 +3,7 @@ import type { Replay } from '../services/replay';
 import { isReached, ACHIEVEMENTS, type Achievement } from './achievements';
 import { settleMissions, type Mission } from './missions';
 import type { Plan } from './plans';
-import { bestOf, betterRecords, noRecords, type SaveData, type TowerBest } from './save';
+import { bestOf, betterRecords, duelOn, noRecords, type SaveData, type TowerBest } from './save';
 import type { RunStats } from './stats';
 
 /** Extra sparks: the first finished climb of a day, the first one on the tower of the day, a new best score. */
@@ -45,15 +45,15 @@ function better(old: TowerBest | null, replay: Replay): TowerBest {
  * `day`: today, 0 for a climb that was left and not finished: it brings no bonus for the day.
  */
 export function settleRun(save: SaveData, plan: Plan, replay: Replay, stats: RunStats, day = 0): Rewards {
-  const { result } = replay, before = bestOf(save), best = (replay.perks ? save.boosted : save.records).score;
-  if (replay.perks) save.boosted = betterRecords(save.boosted, result);
+  const { result } = replay, before = bestOf(save), perks = replay.perks ?? 0;
+  if (perks) save.boosted = betterRecords(save.boosted, result);
   else save.records = betterRecords(save.records, result);
   if (plan.mode === 'daily') save.daily = { day: plan.day, ...better(save.daily?.day === plan.day ? save.daily : null, replay) };
-  if (plan.mode === 'duel') save.duel = { seed: replay.seed, target: plan.target, ...better(save.duel?.seed === replay.seed ? save.duel : null, replay) };
+  if (plan.mode === 'duel') save.duel = { seed: replay.seed, target: plan.target, ...(perks ? { perks } : {}), ...better(duelOn(save, replay.seed, perks), replay) };
   save.total += result.score;
   const missions = settleMissions(save.missions, result, stats), after = bestOf(save);
   const achievements = ACHIEVEMENTS.filter((a) => isReached(a, after) && !isReached(a, before));
-  const bonuses = settleBonuses(save, plan, result.score, best, day);
+  const bonuses = settleBonuses(save, plan, result.score, before.score, day);
   const gathered = runSparks(result) + missions.reduce((n, m) => n + m.reward, 0) + bonuses.reduce((n, b) => n + BONUS[b], 0);
   save.gathered += gathered;
   return { sparks: gathered + achievements.reduce((n, a) => n + a.reward, 0), height: heightSparks(result), combo: comboSparks(result), missions, achievements, bonuses };

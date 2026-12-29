@@ -4,7 +4,7 @@ import type { Texts } from '../locales/pl';
 import { HEROES, type HeroId } from '../core/powers';
 import { heroOfLook, isHero, isOutfit, OUTFITS, SKINS, TRAILS, type Look } from '../meta/looks';
 import { bestOf, type SaveData } from '../meta/save';
-import { canBuy, hasAbilities, levelsOf, lookOf, ownedHeroes, sparks, termsOf, wornHero, type Item, type Terms } from '../meta/shop';
+import { canBuy, levelsOf, lookOf, ownedHeroes, sparks, termsOf, wornHero, type Item, type Terms } from '../meta/shop';
 import { drawDressed, drawHero, drawTrail, RUN_POSE } from './art/heroPicture';
 import { arrowTabs } from './dialogs';
 import { count, el } from './dom';
@@ -32,7 +32,6 @@ export class ShopPanel {
   readonly back: HTMLButtonElement;
   onBuy: (item: Item) => void = () => undefined;
   onWear: (item: Item) => void = () => undefined;
-  onBoost: () => void = () => undefined;
   private readonly title: HTMLElement;
   private readonly purse: HTMLElement;
   private readonly tabs = {} as Record<Tab, HTMLButtonElement>;
@@ -92,21 +91,9 @@ export class ShopPanel {
     if (active) (this.list.querySelector<HTMLElement>(`[data-key='${active}']:enabled`) ?? this.title).focus({ preventScroll: true });
   }
 
-  private boostSwitch(): void {
-    const { save, texts: t } = this;
-    if (!hasAbilities(save)) return;
-    const b = el('button', 'switch', this.list);
-    b.dataset.key = 'boost';
-    b.setAttribute('role', 'switch');
-    b.setAttribute('aria-checked', String(save.boost));
-    b.textContent = save.boost ? t.boostOn : t.boostOff;
-    b.addEventListener('click', () => this.onBoost());
-  }
-
   /** One wide card for every character: the picture, what he can do, what he costs. */
   private fillHeroes(): void {
     const { save, texts: t, list } = this;
-    this.boostSwitch();
     el('p', 'hint', list).textContent = `${t.heroHint} ${t.totalPoints}: ${count(save.total)}.`;
     for (const id of [null, ...HEROES]) {
       // The basic character is shown in the clothes that are worn, and chosen in those everybody has.
@@ -130,8 +117,7 @@ export class ShopPanel {
   private fillPerks(): void {
     const { save, texts: t, list } = this;
     this.whoFor(t.perkFor, t.perkEach);
-    this.boostSwitch();
-    el('p', 'hint', list).textContent = `${this.who ? `${t.perkCheaper} ` : ''}${t.boostHint} ${t.totalPoints}: ${count(save.total)}.`;
+    el('p', 'hint', list).textContent = `${this.who ? `${t.perkCheaper} ` : ''}${t.perkHint} ${t.totalPoints}: ${count(save.total)}.`;
     for (const id of PERKS) {
       const level = levelsOf(save, this.who)[id] ?? 0, item: Item = { kind: 'perk', id, ...(this.who ? { hero: this.who } : {}) }, terms = termsOf(save, item);
       const card = el('div', 'card', list), top = el('div', 'card-row', card);

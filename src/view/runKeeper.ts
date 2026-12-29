@@ -4,7 +4,7 @@ import { createSim, stepSim, type SimState } from '../core/simulation';
 import { climbPlan, type Plan } from '../meta/plans';
 import { dayOf } from '../meta/day';
 import { noRewards, settleRun, type Rewards } from '../meta/progress';
-import { noRecords, writeSave, type SaveData, type TextStore } from '../meta/save';
+import { bestOf, duelOn, noRecords, writeSave, type SaveData, type TextStore } from '../meta/save';
 import { RunStats } from '../meta/stats';
 import { clearRun, restoreRun, storeRun } from '../meta/suspended';
 import type { LeaderboardService } from '../services/leaderboard';
@@ -13,7 +13,7 @@ import { InputLog, makeReplay, ReplayInput, type Replay } from '../services/repl
 
 export interface Finished {
   result: RunResult;
-  /** Records from before this run: of climbs with or without abilities, like this one. */
+  /** Records from before this run. */
   before: RunResult;
   /** The same on the tower of the day or of the duel. */
   beforeHere: RunResult | null;
@@ -82,16 +82,15 @@ export class RunKeeper {
     this.open = false;
     clearRun(this.store);
     const save = this.save(), { plan } = this, replay = makeReplay(this.sim, this.log), { result } = replay;
-    const before = replay.perks ? save.boosted : save.records;
+    const before = bestOf(save);
     const beforeHere = plan.mode === 'daily' ? (save.daily?.day === plan.day ? save.daily.best : noRecords())
-      : plan.mode === 'duel' ? (save.duel?.seed === replay.seed ? save.duel.best : noRecords()) : null;
+      : plan.mode === 'duel' ? duelOn(save, replay.seed, replay.perks ?? 0)?.best ?? noRecords() : null;
     const counts = plan.mode !== 'training';
     let rewards = noRewards();
     if (counts && result.score > 0) {
       rewards = settleRun(save, plan, replay, this.stats, this.sim.players[0]!.alive ? 0 : dayOf(now));
       writeSave(this.store, save);
-      if (!replay.perks) void this.board.submit({ at: now, replay }).then((place) => { this.lastCheck = place < 0 ? 'ERROR' : 'ok'; });
-      else this.lastCheck = '-';
+      void this.board.submit({ at: now, replay }).then((place) => { this.lastCheck = place < 0 ? 'ERROR' : 'ok'; });
     }
     return { result, before, beforeHere, counts, plan, replay, rewards };
   }

@@ -28,9 +28,6 @@ export class Ui {
   readonly dailyNote: HTMLElement;
   /** Labels of the four small buttons, in the order of the row. */
   private readonly labels: HTMLElement[] = [];
-  readonly boostName: HTMLElement;
-  /** Abilities on or off for the next climb. Only for those who have any. */
-  readonly boost: HTMLButtonElement;
   /** Installed and still empty: leads to the import of the save. */
   readonly move: HTMLButtonElement;
   /** Visible only together with the diagnostics. */
@@ -79,10 +76,6 @@ export class Ui {
     this.update = el('button', 'dev update', this.menu);
     this.update.hidden = true;
     const stack = el('div', 'stack', this.menu);
-    this.boost = el('button', 'boost', this.menu);
-    this.boost.setAttribute('role', 'switch');
-    this.boostName = el('span', '', this.boost);
-    el('i', '', this.boost);
     this.move = el('button', 'move', stack);
     this.move.hidden = true;
     this.aim = el('p', 'aim', stack);
@@ -148,7 +141,6 @@ export class Ui {
     this.start.textContent = t.start;
     this.move.textContent = t.moveSave;
     [t.missions, t.shop, t.records, t.settings].forEach((name, i) => { this.labels[i]!.textContent = name; });
-    this.boostName.textContent = t.tabs.perk;
     this.skipTips.textContent = t.skipTips;
     this.lang.textContent = `${t.languageName}: ${t.language}`;
     this.version.textContent = version;

@@ -1,7 +1,7 @@
 import type { RunResult } from '../core/combo';
 import { zoneIndex } from '../core/tower';
 import type { Texts } from '../locales/pl';
-import type { SaveData } from '../meta/save';
+import { bestOf, type SaveData } from '../meta/save';
 import type { Entry } from '../services/leaderboard';
 import { count, el } from './dom';
 import { BONUS } from '../meta/progress';
@@ -62,7 +62,7 @@ export class EndPanel {
     // On the tower of the day or of a duel this is what the climb was about. The usual records stand in the table.
     const { plan, beforeHere, rewards } = run, daily = plan.mode === 'daily', duel = plan.mode === 'duel';
     const goal = duel ? plan.target : daily ? beforeHere!.score : before.score, missing = goal - result.score + (duel && result.score === goal ? 1 : 0);
-    this.label.textContent = run.replay.perks ? `${t.score} ${t.boosted}` : t.score;
+    this.label.textContent = t.score;
     this.score.textContent = n(result.score);
     this.record.classList.toggle('new', counts && missing < 0);
     this.record.textContent = !counts ? t.notSaved
@@ -153,22 +153,16 @@ export class RecordsPanel {
     this.back.textContent = t.back;
   }
   fill(save: SaveData, runs: readonly Entry[], t: Texts): void {
-    const { records: a, boosted: b } = save, both = b.score > 0;
+    const best = bestOf(save);
     this.rows.replaceChildren();
-    if (both) { const tr = el('tr', 'names', this.rows); el('th', '', tr); el('td', '', tr).textContent = t.clean; el('td', '', tr).textContent = t.boosted; }
-    for (const [name, key] of [[t.score, 'score'], [t.floor, 'floor'], [t.bestCombo, 'combo']] as const) {
-      const tr = el('tr', '', this.rows);
-      el('th', '', tr).textContent = name;
-      el('td', '', tr).textContent = count(a[key]);
-      if (both) el('td', '', tr).textContent = count(b[key]);
-    }
-    showZone(this.zone, Math.max(a.floor, b.floor), t);
+    for (const [name, key] of [[t.score, 'score'], [t.floor, 'floor'], [t.bestCombo, 'combo']] as const) row(this.rows, name, count(best[key]));
+    showZone(this.zone, best.floor, t);
     this.runs.replaceChildren();
     el('p', 'hint', this.runs).textContent = runs.length ? t.chase : t.noRuns;
     runs.forEach((entry, i) => {
       const { result: r } = entry.replay, button = el('button', '', this.runs);
       el('span', '', button).textContent = `${i + 1}. ${count(r.score)}`;
-      el('small', '', button).textContent = `${t.floor.toLowerCase()} ${count(r.floor)} · ${t.combo.toLowerCase()} ${count(r.combo)}`;
+      el('small', '', button).textContent = `${t.floor.toLowerCase()} ${count(r.floor)} · ${t.combo.toLowerCase()} ${count(r.combo)}${entry.replay.perks ? ` · ${t.boosted}` : ''}`;
       button.addEventListener('click', () => this.onChase(entry));
     });
   }

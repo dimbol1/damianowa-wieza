@@ -125,9 +125,7 @@ export const pl = {
   /** An ability and whose it is. */
   forHero: '$ (#)',
   tabs: { hero: 'Postacie', perk: 'Umiejętności', skin: 'Skórki', trail: 'Ślady' },
-  boostOn: 'Umiejętności: wł.',
-  boostOff: 'Umiejętności: wył.',
-  boostHint: 'Gry z umiejętnościami mają osobne rekordy. Wyzwania są zawsze bez nich.',
+  perkHint: 'Działają w każdej wspinaczce, ale nie w wyzwaniach: tam każdy ma równe szanse.',
   totalPoints: 'Suma punktów z gier',
   level: 'Poziom $',
   buy: 'Kup',

@@ -4,7 +4,7 @@ import { HEROES, heroOf, withHero, type HeroId } from '../src/core/powers';
 import { exportBackup, importBackup, mergeSaves } from '../src/meta/backup';
 import { ALL_OUTFITS, heroOfLook, isSkin, OUTFITS, SKINS, type Look, type Outfit } from '../src/meta/looks';
 import { freshSave, parseSave, type SaveData } from '../src/meta/save';
-import { buy, canAfford, canBuy, hasAbilities, HERO_TERMS, lookOf, nextGoal, OUTFIT_TERMS, packedPerks, sparks, termsOf, trialSave, wear, wornHero, type Item } from '../src/meta/shop';
+import { buy, canAfford, canBuy, HERO_TERMS, lookOf, nextGoal, OUTFIT_TERMS, packedPerks, sparks, termsOf, trialSave, wear, wornHero, type Item } from '../src/meta/shop';
 import { LocalLeaderboard } from '../src/services/leaderboard';
 import { en } from '../src/locales/en';
 import { pl } from '../src/locales/pl';
@@ -36,20 +36,20 @@ describe('skins of the characters in the save', () => {
   });
   it('powers and abilities are the same in every skin, and in none', () => {
     for (const h of HEROES) {
-      const save = { ...rich(), outfits: [...ALL_OUTFITS], skin: h, boost: true, heroPerks: { [h]: { jump: 2, wall: 1 } } } as SaveData;
-      const plain = [packedPerks(save), hasAbilities(save), wornHero(save)];
-      expect(plain).toEqual([withHero(packPerks({ jump: 2, wall: 1 }), h), true, h]);
+      const save = { ...rich(), outfits: [...ALL_OUTFITS], skin: h, heroPerks: { [h]: { jump: 2, wall: 1 } } } as SaveData;
+      const plain = [packedPerks(save), wornHero(save)];
+      expect(plain).toEqual([withHero(packPerks({ jump: 2, wall: 1 }), h), h]);
       for (const o of [...OUTFITS[h], h]) {
         wear(save, of(o));
         expect(lookOf(save)).toBe(o);
-        for (const s of [save, again(save)]) expect([packedPerks(s), hasAbilities(s), wornHero(s), heroOf(packedPerks(s))]).toEqual([...plain, h]);
+        for (const s of [save, again(save)]) expect([packedPerks(s), wornHero(s), heroOf(packedPerks(s))]).toEqual([...plain, h]);
       }
     }
   });
   it('a save from before v0.9.1 looks the same and has the same sparks and abilities: read once, twice and from a copy', async () => {
     const board = new LocalLeaderboard(memory());
     for (const skin of ['night', 'fox', ...HEROES] as const) {
-      const was: SaveData = { ...rich(['fox', ...HEROES]), skin, boost: true, perks: { run: 1 }, heroPerks: { paper: { jump: 2 }, dragon: { combo: 3 } }, gifts: { paper: { jump: 1 } } };
+      const was: SaveData = { ...rich(['fox', ...HEROES]), skin, perks: { run: 1 }, heroPerks: { paper: { jump: 2 }, dragon: { combo: 3 } }, gifts: { paper: { jump: 1 } } };
       const once = parseSave(older(was), 'pl'), file = `{"game":"damianowa-wieza","version":1,"save":${older(was)},"runs":[]}`;
       for (const s of [once, again(once), (await importBackup(file, freshSave('pl'), board))!, (await importBackup(await exportBackup(once, board), once, board))!]) {
         expect([lookOf(s), sparks(s), packedPerks(s), s.heroPerks, s.gifts, s.outfits, s.dressed]).toEqual([skin, sparks(was), packedPerks(was), was.heroPerks, was.gifts, [], {}]);

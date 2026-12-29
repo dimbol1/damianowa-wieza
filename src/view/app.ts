@@ -10,7 +10,7 @@ import { findSave, leaveSave } from '../meta/handover';
 import { isHero } from '../meta/looks';
 import type { Dress } from './art/baseArt';
 import { bestOf, FULL_RATE, hasSave, loadSave, writeSave, type SaveData } from '../meta/save';
-import { lookOf, nextGoal, nextTrial, packedPerks, trialSave, type Trial } from '../meta/shop';
+import { lookFor, lookOf, nextGoal, nextTrial, packedPerks, trialSave, type Trial } from '../meta/shop';
 import { Tips } from '../meta/tips';
 import { LocalLeaderboard } from '../services/leaderboard';
 import { LocalMatchService } from '../services/match';
@@ -155,6 +155,8 @@ export class App implements Host {
   /** Read it, change it only through the menus. */
   get saved(): SaveData { return this.save; }
   get dress(): Dress { return { skin: lookOf(this.closet), trail: this.closet.trail }; }
+  /** Whoever climbs now. In an own climb from the list it is the one who climbed then. */
+  get climber(): Dress { return { skin: lookFor(this.closet, this.runs.plan.perks), trail: this.closet.trail }; }
   get closet(): SaveData { return this.trialCopy ?? this.save; }
   get byTouch(): boolean { return this.coarse.matches; }
   get texts(): Texts { return this.save.lang === 'pl' ? pl : en; }

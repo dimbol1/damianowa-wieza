@@ -60,11 +60,12 @@ describe('a bonus is paid once', () => {
     expect(climb(save, 5, TODAY + 1, plan).bonuses).toEqual(['day']);
     expect(climb(save, 5, TODAY + 1, dailyPlan((TODAY + 1) * DAY)).bonuses).toEqual(['challenge']);
   });
-  it('for a record that was really beaten, with and without abilities apart', () => {
+  it('for a record that was really beaten, with or without abilities: there is one', () => {
     const save = freshSave('pl');
     expect([climb(save, 100), climb(save, 100), climb(save, 101), climb(save, 101)].map((r) => r.bonuses)).toEqual([[], [], ['record'], []]);
     const boosted = (score: number) => settleRun(save, climbPlan(3), replay(result(1, 0, score), 3), stats()).bonuses;
-    expect([boosted(50), boosted(60), boosted(60)]).toEqual([[], ['record'], []]);
+    expect([boosted(50), boosted(101), boosted(120), boosted(120)]).toEqual([[], [], ['record'], []]);
+    expect([climb(save, 119), climb(save, 121)].map((r) => r.bonuses)).toEqual([[], ['record']]);
   });
   it('not again after loading the page or importing any save', async () => {
     const board = new LocalLeaderboard(memory()), store = memory(), save = freshSave('pl'), plan = dailyPlan(TODAY * DAY);
