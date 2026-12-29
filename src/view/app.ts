@@ -33,6 +33,7 @@ import { RunKeeper } from './runKeeper';
 import { Stock } from './scenery/stock';
 import { Session, type Phase } from './session';
 import { Ui } from './ui';
+import { seenZone } from './zoneGuide';
 import { goOffline, mayReload, REST_MS, Updates } from './updates';
 
 /** After such a break the times are taken as they are. */
@@ -353,6 +354,11 @@ export class App implements Host {
       this.save.lang = this.save.lang === 'pl' ? 'en' : 'pl';
       writeSave(store, this.save);
       this.applyLanguage();
+    });
+    ui.guide.addEventListener('click', () => ui.guidePanel.open(this.highestZone, null, this.texts));
+    ui.pauseGuide.addEventListener('click', () => {
+      const { sim, plan } = this.runs, top = sim?.players[0]?.topFloor ?? 0;
+      ui.guidePanel.open(seenZone(bestOf(this.save).floor, top, plan.mode === 'training'), zoneIndex(top), this.texts);
     });
     ui.gallery.addEventListener('click', () => { ui.recordsPanel.veil.hidden = true; ui.galleryPanel.open(this.highestZone); });
     ui.galleryPanel.onShow = (zone) => { this.showcase = zone; this.onLayout(); this.refresh(); };

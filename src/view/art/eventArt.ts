@@ -6,6 +6,8 @@ import { tube, type Path } from './tube';
 export const ICON_SIZE = 1.5, GUST = { width: 3.4, height: 0.9 } as const, SIGN = 1.3, CORNER = { width: 0.55, height: 1.3 } as const, BOLT = { width: 1.8, height: 8 } as const,
   FROST_SIGN = 1.15, CRUST = { width: 2.6, height: 0.8 } as const, METEOR = { width: 4.2, height: 1.7 } as const, ARROW = 0.75, HOLE = 4.2;
 
+/** The frames of a bug, and the edges that an eclipse leaves. */
+export const BUG_COLOR = 0xff4df0, EDGE_COLOR = 0xf4ecff;
 const AMBER = '#ffb347', ROSE = '#ff6f91', LIME = '#a4ff4a', GOLD = '#ffe27a', CREAM = '#fff1d6', PINK = '#ff9ad5', FIRE = '#ff8a4a', VIOLET = '#d58cff';
 const shape = (c: Ctx, fill: string | CanvasGradient, path: Path): void => { c.fillStyle = fill; c.beginPath(); path(c); c.fill(); };
 

@@ -33,7 +33,7 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
 .aim { position: absolute; left: 0; right: 0; bottom: calc(var(--k, 1) * 196px); margin: 0; text-align: center; font-size: max(15px, calc(var(--k, 1) * 18px)); text-shadow: 0 0 8px var(--night), 0 0 3px var(--night); }
 .stack .row { position: relative; height: calc(var(--k, 1) * 128px); margin-bottom: calc(var(--k, 1) * 14px); }
 /* One family: dark glass, a bright rim, and a lip below that sinks when it is pressed. */
-.face, #ui .daily, .purse { border: 2px solid var(--tone); background: linear-gradient(rgb(255 255 255 / .2), rgb(255 255 255 / .04) 42%, transparent 43%), linear-gradient(#1b2a63, #101a47 50%, #0a1030);
+.face, #ui .daily, .purse, #ui .guide { border: 2px solid var(--tone); background: linear-gradient(rgb(255 255 255 / .2), rgb(255 255 255 / .04) 42%, transparent 43%), linear-gradient(#1b2a63, #101a47 50%, #0a1030);
   box-shadow: 0 var(--lip) 0 -1px var(--under), 0 calc(var(--lip) + 1px) 12px -2px var(--tone); }
 #ui .start { position: absolute; left: 50%; top: calc(var(--k, 1) * 10px); width: calc(var(--k, 1) * 116px); height: calc(var(--k, 1) * 116px); min-height: 0; margin-left: calc(var(--k, 1) * -58px); padding: 0; border: 0; border-radius: 50%;
   font: 400 calc(var(--k, 1) * 36px)/1 'Tilt Neon', sans-serif; -webkit-text-stroke: calc(var(--k, 1) * 1.6px) #0a1030; color: #0a1030;
@@ -50,21 +50,23 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
 .face { --lip: calc(var(--k, 1) * 5px); display: grid; place-items: center; width: calc(var(--k, 1) * 56px); height: calc(var(--k, 1) * 56px); margin: 0 auto; border-radius: calc(var(--k, 1) * 17px); color: var(--tone); }
 .face svg { width: 56%; filter: drop-shadow(0 0 5px var(--tone)); }
 .tile .name { display: block; margin: calc(var(--k, 1) * 9px) -6px 0; font-size: max(12px, calc(var(--k, 1) * 13.5px)); line-height: 1.1; white-space: nowrap; text-shadow: 0 0 5px var(--night); }
-.tile:active .face, #ui .daily:active { transform: translateY(calc(var(--lip) * .8)); box-shadow: 0 1px 0 -1px var(--under), 0 0 14px -1px var(--tone); }
+.tile:active .face, #ui .daily:active, #ui .guide:active { transform: translateY(calc(var(--lip) * .8)); box-shadow: 0 1px 0 -1px var(--under), 0 0 14px -1px var(--tone); }
 /* Only when the sparks are really enough for something new. */
 .tile.news .face::after { content: ''; position: absolute; top: calc(var(--k, 1) * -4px); right: calc(var(--k, 1) * -1px); width: 13px; height: 13px; border: 2px solid var(--night); border-radius: 50%; background: var(--lime); }
 #ui .daily { --tone: var(--magenta); --under: #8a005c; --lip: calc(var(--k, 1) * 4px); display: flex; align-items: center; gap: calc(var(--k, 1) * 12px); width: calc(var(--k, 1) * 358px); min-height: 46px; height: calc(var(--k, 1) * 52px); margin: 0 auto; padding: 0 calc(var(--k, 1) * 12px); border-radius: calc(var(--k, 1) * 17px); line-height: 1.15; text-align: left; }
 .daily .words { flex: 1; min-width: 0; }
-.daily b, .daily b span { margin-left: 8px; font-size: max(12.5px, calc(var(--k, 1) * 13px)); color: var(--lime); }
-.daily small { display: block; white-space: nowrap; }
+.daily b, .daily small { display: block; white-space: nowrap; }
 .daily b span { margin-left: 8px; font-size: max(12.5px, calc(var(--k, 1) * 13px)); color: var(--lime); }
 .daily small { font-size: max(12.5px, calc(var(--k, 1) * 13px)); color: #a9c8ff; }
 .daily svg { flex: none; width: calc(var(--k, 1) * 34px); }
 .daily svg:last-child { width: calc(var(--k, 1) * 24px); color: var(--magenta); }
 #ui .move { position: absolute; left: 50%; bottom: calc(var(--k, 1) * 228px); transform: translateX(-50%); white-space: nowrap; font-size: 15.5px; border-color: var(--amber); color: var(--amber); }
-.purse { --lip: 3px; height: 36px; min-height: 0; border-radius: 18px; font-size: 16px; }
+.purse, #ui .guide { --lip: 3px; height: 36px; min-height: 0; border-radius: 18px; font-size: 16px; }
 .purse { --tone: #00f5e9; --under: #03807c; display: grid; place-items: center; padding: 0 14px; white-space: nowrap; color: var(--tone); }
 .menu .purse { position: absolute; top: 8px; left: 14px; }
+#ui .guide { --tone: var(--lime); --under: #5f8500; position: absolute; top: 8px; right: 14px; padding: 0 14px; }
+/* Easier to hit than it looks. */
+#ui .guide::after { content: ''; position: absolute; inset: -6px; }
 #ui .version { position: absolute; left: 8px; bottom: 0; min-height: 0; height: 22px; padding: 0 8px; border: 0; background: none; font-size: 12px; line-height: 22px; opacity: .7; }
 #ui .version::after { content: ''; position: absolute; inset: -4px -10px -6px; }
 .veil { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
@@ -197,6 +199,23 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
 .duel p { max-width: 34ch; }
 .veil.duel { background: rgb(11 10 31 / .94); }
 
+/* The guide to the zones. */
+.zone .card-row small { white-space: nowrap; }
+.zone > p { margin-top: 2px; font-size: 15.5px; }
+.zone.now { border-color: var(--amber); }
+.zone .here { display: block; color: var(--amber); font-size: 14.5px; }
+.zone.secret { border-style: dashed; opacity: .75; }
+.note { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+.note > div { flex: 1; }
+.note canvas { flex: none; }
+.note small { color: #c9f29b; line-height: 1.2; }
+.note.hazard small { color: #ffb0a0; }
+.note.kind small { color: #a9c8ff; }
+.note b { font-size: 18px; line-height: 1.2; }
+.note p { font-size: 15.5px; line-height: 1.25; }
+.lent { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; margin-top: 8px; font-size: 15px; }
+.lent span { display: flex; align-items: center; gap: 8px; }
+
 /* The picture of the zone is behind it, so only the edges are darkened. */
 .gallery { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; align-items: center; pointer-events: auto; text-align: center;
   padding: calc(env(safe-area-inset-top, 0px) + 18px) 18px calc(env(safe-area-inset-bottom, 0px) + 22px);
@@ -221,7 +240,7 @@ button:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
 /* High contrast: solid panels, full lines, no pale letters. */
 .contrast button { background: #05040f; border-color: #ffffff; }
 .contrast .menu { --cyan: #ffffff; --blue: #ffffff; --magenta: #ffffff; }
-.contrast .face, .contrast #ui .daily, .contrast .purse { background: #05040f; }
+.contrast .face, .contrast #ui .daily, .contrast .purse, .contrast #ui .guide { background: #05040f; }
 .contrast .aim { padding: 3px 0; background: #05040f; }
 .contrast .veil, .contrast .end, .contrast .gallery { background: rgb(5 4 15 / .96); }
 .contrast .card { background: #05040f; border-color: rgb(255 255 255 / .75); }

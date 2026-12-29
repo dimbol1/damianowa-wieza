@@ -39,11 +39,11 @@ export function boostTicks(boost: number): number {
 }
 
 /** What each zone has, in the order of ZONES. The street has its boost only in its second half. */
-const ZONE_BOOST: readonly number[] = [Boost.Espresso, Boost.Chimney, Boost.Feather, Boost.Charge, Boost.Glow, Boost.Magnet, Boost.Dust, Boost.None, Boost.Undo, Boost.Nova];
-const ZONE_HAZARD: readonly number[] = [Hazard.None, Hazard.None, Hazard.Gust, Hazard.Bolt, Hazard.Frost, Hazard.Meteor, Hazard.Hole, Hazard.None, Hazard.Bug, Hazard.Eclipse];
-const BOOSTS_FROM = 25;
+export const ZONE_BOOST: readonly number[] = [Boost.Espresso, Boost.Chimney, Boost.Feather, Boost.Charge, Boost.Glow, Boost.Magnet, Boost.Dust, Boost.None, Boost.Undo, Boost.Nova];
+export const ZONE_HAZARD: readonly number[] = [Hazard.None, Hazard.None, Hazard.Gust, Hazard.Bolt, Hazard.Frost, Hazard.Meteor, Hazard.Hole, Hazard.None, Hazard.Bug, Hazard.Eclipse];
+export const BOOSTS_FROM = 25;
 /** Beyond time every hundred floors borrows from another zone. Each time all layouts are through, the list moves on by one. The frost comes first: it is the mildest. */
-const BORROWED = [4, 2, 3, 5, 6] as const;
+export const BORROWED = [4, 2, 3, 5, 6] as const;
 /** The zone whose boost and hazard are met on this floor. */
 export function eventZone(floor: number): number {
   let zone = 0;

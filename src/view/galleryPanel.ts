@@ -1,6 +1,7 @@
 import { ZONES } from '../core/config';
 import type { Texts } from '../locales/pl';
 import { el } from './dom';
+import { zoneSummary } from './zoneGuide';
 
 /** Sideways way of a finger that turns the page, screen points. */
 const SWIPE = 45;
@@ -71,7 +72,7 @@ export class GalleryPanel {
     const { zone, texts: t } = this, seen = zone <= this.highest;
     this.name.textContent = t.zones[zone]!;
     this.from.textContent = zone ? t.fromFloor.replace('$', String(ZONES[zone])) : t.fromStart;
-    this.news.textContent = seen ? t.zoneNews[zone]! : '';
+    this.news.textContent = seen ? zoneSummary(zone, t) : '';
     this.cover.hidden = seen;
     this.coverText.textContent = t.zoneHidden.replace('$', String(ZONES[zone]));
     this.previous.disabled = zone === 0;
