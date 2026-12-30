@@ -1,5 +1,5 @@
 /** All gameplay tuning lives here. Units: j. (tower units), seconds. */
-export const RULES_VERSION = 15;
+export const RULES_VERSION = 16;
 export const STEP_HZ = 60;
 export const STEP_S = 1 / STEP_HZ;
 /** Longer gaps pause the game instead of being caught up. */
@@ -14,12 +14,16 @@ export const BODY = { half: 0.35, height: 1.25 } as const;
 export const MOVE = {
   maxSpeed: 12,
   acceleration: 12,
+  /** Speeding up in the air: on the way up, and while falling, when there is a platform to hit. */
+  airAcceleration: 15,
+  fallAcceleration: 18,
   /** Slowing down with no direction held. In the air momentum is mostly kept. */
   groundBrake: 20,
   airBrake: 3,
   /** Holding the opposite direction. */
   groundTurn: 32,
-  airTurn: 30,
+  airTurn: 36,
+  fallTurn: 42,
   gravity: 40,
   maxFall: 36,
   /** Five floors need 99% of the top speed, six are out of reach. */

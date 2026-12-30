@@ -87,6 +87,18 @@ function carried(p: PlayerState, seed: number, tick: number): number {
 /** Origami spreads his wings: falling with a held jump. */
 export const glides = (p: PlayerState): boolean => (p.buttons & Button.Jump) !== 0 && p.vy < 0 && is(p, 'paper');
 
+function groundRate(p: PlayerState, turning: boolean, ice: boolean): number {
+  if (turning) return ice ? ICE.turn : MOVE.groundTurn;
+  return runAcceleration(comboTier(p.comboFloors)) + (p.boost === Boost.Espresso ? BOOST.espressoRun : 0) + PERK.run[perkLevel(p.perks, 'run')]!;
+}
+/** In the air the steering is quickest while falling: then there is a platform to hit. */
+function airRate(p: PlayerState, turning: boolean): number {
+  const falling = p.vy < 0;
+  if (turning) { const by = is(p, 'paper') ? PAPER : MOVE; return falling ? by.fallTurn : by.airTurn; }
+  if (is(p, 'dragon')) return falling ? DRAGON.fall : DRAGON.air;
+  return falling ? MOVE.fallAcceleration : MOVE.airAcceleration;
+}
+
 function steer(p: PlayerState, seed: number): void {
   let dir = ((p.buttons & Button.Right) !== 0 ? 1 : 0) - ((p.buttons & Button.Left) !== 0 ? 1 : 0);
   const grounded = p.floor !== AIR;
@@ -102,8 +114,7 @@ function steer(p: PlayerState, seed: number): void {
     p.vx = Math.sign(p.vx) * Math.max(0, Math.abs(p.vx) - brake * STEP_S) + 0;
     return;
   }
-  const turning = dir * p.vx < 0;
-  const rate = turning ? (!grounded ? (is(p, 'paper') ? PAPER.airTurn : MOVE.airTurn) : ice ? ICE.turn : MOVE.groundTurn) : grounded ? runAcceleration(comboTier(p.comboFloors)) + (p.boost === Boost.Espresso ? BOOST.espressoRun : 0) + PERK.run[perkLevel(p.perks, 'run')]! : is(p, 'dragon') ? DRAGON.air : MOVE.acceleration;
+  const rate = grounded ? groundRate(p, dir * p.vx < 0, ice) : airRate(p, dir * p.vx < 0);
   p.vx = Math.max(-MOVE.maxSpeed, Math.min(MOVE.maxSpeed, p.vx + dir * rate * STEP_S));
 }
 

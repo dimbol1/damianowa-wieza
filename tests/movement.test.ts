@@ -163,7 +163,8 @@ describe('climbing', () => {
     expect(ground[0]).toBeCloseTo(3, 5);
     expect(ground[8]).toBeCloseTo(6, 5);
     for (let i = 1; i < ground.length; i++) expect(ground[i]).toBeGreaterThan(ground[i - 1]!);
-    expect(speedAfter({ comboFloors: 200, floor: AIR, y: 11.1 })).toBeCloseTo(3, 5);
+    const air = { floor: AIR, y: 11.1 } as const;
+    expect(speedAfter({ ...air, comboFloors: 200 })).toBe(speedAfter({ ...air, comboFloors: 0 }));
   });
   describe('kick off the wall', () => {
     const atWall = { x: TOWER.width - BODY.half - 0.05, y: 21, vx: 10, vy: -3, floor: AIR, cameraY: 10, lastFloor: 5 };

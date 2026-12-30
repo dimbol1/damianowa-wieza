@@ -29,8 +29,9 @@ export const PAPER = {
   glide: 7,
   /** Mastered: opening the wings lifts once in a flight, upward speed, j./s. */
   masterLift: 20,
-  /** Turning back in the air, j./s². */
-  airTurn: 48,
+  /** Turning back in the air on the way up and while falling, j./s². */
+  airTurn: 56,
+  fallTurn: 64,
   /** Steps after leaving an edge in which a jump still works. */
   coyote: 0.25 * STEP_HZ,
 } as const;
@@ -54,8 +55,9 @@ export const DRAGON = {
   masterBeat: 26,
   /** While he rises faster than this, the wings would be wasted. */
   below: 12,
-  /** Speeding up in the air, j./s². */
-  air: 22,
+  /** Speeding up in the air on the way up and while falling, j./s². */
+  air: 25,
+  fall: 28,
   /** Two beats in a flight from this combo on. */
   twiceFrom: 50,
 } as const;

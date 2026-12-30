@@ -23,6 +23,27 @@ describe('scheme A: slide', () => {
     t.up(1);
     expect(t.held()).toBe(0);
   });
+  it('needs 20 px back to turn around, both ways', () => {
+    for (const side of [1, -1]) {
+      const t = touch('slide'), there = side > 0 ? Right : Left, back = side > 0 ? Left : Right;
+      t.down(1, 100, 600);
+      t.move(1, 100 + side * 60, 600);
+      expect(t.held()).toBe(there);
+      t.move(1, 100 + side * 40, 600);
+      expect(t.held()).not.toBe(back);
+      t.move(1, 100 + side * 39, 600);
+      expect(t.held()).toBe(back);
+    }
+  });
+  it('a trembling thumb neither turns nor lets go, and one that rests does not start', () => {
+    const tremble = [3, -2, 1, -3, 2, 0, -1, 3, -3], t = touch('slide');
+    t.down(1, 100, 600);
+    for (const by of tremble) { t.move(1, 100 + by, 600 - by); expect(t.held()).toBe(0); }
+    for (const [x, way] of [[130, Right], [70, Left]] as const) {
+      t.move(1, x, 600);
+      for (let i = 0; i < 20; i++) for (const by of tremble) { t.move(1, x + by, 600 + by); expect(t.held()).toBe(way); }
+    }
+  });
 });
 
 describe('scheme B: buttons', () => {

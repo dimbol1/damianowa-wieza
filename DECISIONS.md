@@ -24,7 +24,7 @@
 - Po odbiciu od ściany przez 0,15 s kciuk może jeszcze wskazywać ścianę bez utraty prędkości. Kontakt wolniejszy niż 2 j./s tylko zatrzymuje.
 - Jedno dotknięcie = jeden skok (potwierdzone przez Damiana). Przytrzymanie nie powtarza skoku i nie zmienia jego wysokości.
 - Kamera jest w core, bo jej dolna krawędź decyduje o upadku, więc musi być deterministyczna. Tylko się wznosi. Postać stoi 6,5 j. nad krawędzią (nad kciukami), a w locie kamera rusza dopiero, gdy stopy są 13 j. nad nią. Z najwyższego skoku zawsze da się wrócić na to samo piętro.
-- Sterowanie A: środek podąża za kciukiem (najwyżej 20 px za nim), więc zmiana kierunku to zawsze ok. 27 px, a nie droga do punktu startu.
+- Sterowanie A: środek podąża za kciukiem (najwyżej 20 px za nim), więc zmiana kierunku to zawsze ok. 27 px (od v0.9.8: 14 px i 20 px), a nie droga do punktu startu.
 - Sterowanie B: aktywna jest cała połowa ekranu, nie tylko narysowane kółka. Kciuk może przejechać z przycisku na przycisk.
 - Tryb dla leworęcznych zamienia połowy ekranu, ale „lewo” zostaje po lewej.
 - Wybór Damiana: domyślnie A, B zostaje do włączenia w menu (szyld i pauza). Przycisk A/B w trakcie gry usunięty.
@@ -377,3 +377,12 @@
 
 ## v0.9.6: wymogi (zasady 15)
 - **`earlyHeroes` osobno od `early`:** brak `early` oznacza zapis sprzed v0.5.1, a brak `earlyHeroes` sprzed v0.9.6, więc jednej listy nie dałoby się odróżnić.
+
+## v0.9.8: sterowanie w locie (zasady 16)
+- **Łagodniejszy wariant z dwóch:** oba mieszczą się w limicie Damiana (+25% dla Midnight, wyszło +15% i +17%), a ma być „trochę” szybciej. Przy wariancie 2 podmuch i czarna dziura zabierałyby przy spadaniu już tylko 36-41% rozpędzania, przy wybranym 44-50%, w v0.9.7 było 67-75%.
+- **Osobne rozpędzanie w powietrzu** (`airAcceleration`, `fallAcceleration`): `acceleration` jest wspólne z ziemią i z premią za combo.
+- **Spadanie to `vy < 0`,** bez progu i bez płynnego przejścia. Różnica 3-8 j./s² na szczycie skoku nie tworzy szarpnięcia, bo zmienia się przyspieszenie, a nie prędkość.
+- **Origami i Draco też szybciej,** o tyle, żeby przewaga nad resztą została: zawracanie Origami o ok. 55%, rozpędzanie Draco o 55-67%.
+- **Zasady 16, a nie znacznik w `perks`:** znacznik był dobry dla samego Smoka, a tu zmienia się każda gra.
+- **Wzorce nagrane od nowa** dopiero po sprawdzeniu, że nowy kod ze starymi liczbami daje w 300 grach wszystkich postaci to samo co v0.9.7. Dawne `rules13.test.ts` to teraz `rules16.test.ts`.
+- **Etap 8J ma numer v0.9.8,** bo v0.9.7 zajął w międzyczasie Etap 8K.

@@ -4,8 +4,8 @@ import type { Controls } from '../meta/save';
 export interface Finger { id: number; x: number; y: number; originX: number; role: 'move' | 'jump' }
 
 /** Thumb travel before a direction counts, and how far the centre may lag behind the thumb. CSS pixels. */
-const DEAD_PX = 7;
-export const TRAIL_PX = 20;
+const DEAD_PX = 6;
+export const TRAIL_PX = 14;
 
 /** Turns fingers into buttons for both control schemes. No browser objects, so it can be tested. */
 export class TouchControls {

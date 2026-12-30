@@ -1,8 +1,36 @@
 # Stan prac
 
-**Hopvolt** (do v0.6.6 „Damianowa Wieża”). **Etapy 0-6** zatwierdzone (v0.6.6, 26.12.2026). **Etap 7 (v0.7.1)** zatwierdzony 26.12.2026. **Etap 8A (v0.8.0, zasady 13)** sprawdzony przez Damiana 27.12.2026. **Etap 8B (v0.8.1 i v0.8.2, zasady 13)** opublikowany 27.12.2026, strefy i płynność zaakceptowane przez Damiana 27.12.2026. **Etap 8C (v0.9.0, zasady 14)** zatwierdzony przez Damiana 27.12.2026. **Etap 8D (v0.9.1, zasady 14)** zatwierdzony przez Damiana 29.12.2026: 20 skórek postaci. **Etap 8E (v0.9.2, zasady 15)** opublikowany 29.12.2026, czeka na sprawdzenie przez Damiana. **Etap 8F (v0.9.3, zasady 15)** gotowy 29.12.2026: Mistrzostwo postaci. **Etap 8G (v0.9.4, zasady 15)** 29.12.2026: reakcja Smoka na skok i rytm klatek, czeka na sprawdzenie przez Damiana. **Etap 8H (v0.9.5, zasady 15)** 29.12.2026: Draco, nowe osiągnięcia, „Zacznij od nowa”. **Etap 8I (v0.9.6, zasady 15)** 30.12.2026: nowe wymogi postaci i umiejętności. **Etap 8K (v0.9.7, zasady 15)** 30.12.2026: wyższe combo skórek.
+**Hopvolt** (do v0.6.6 „Damianowa Wieża”). **Etapy 0-6** zatwierdzone (v0.6.6, 26.12.2026). **Etap 7 (v0.7.1)** zatwierdzony 26.12.2026. **Etap 8A (v0.8.0, zasady 13)** sprawdzony przez Damiana 27.12.2026. **Etap 8B (v0.8.1 i v0.8.2, zasady 13)** opublikowany 27.12.2026, strefy i płynność zaakceptowane przez Damiana 27.12.2026. **Etap 8C (v0.9.0, zasady 14)** zatwierdzony przez Damiana 27.12.2026. **Etap 8D (v0.9.1, zasady 14)** zatwierdzony przez Damiana 29.12.2026: 20 skórek postaci. **Etap 8E (v0.9.2, zasady 15)** opublikowany 29.12.2026, czeka na sprawdzenie przez Damiana. **Etap 8F (v0.9.3, zasady 15)** gotowy 29.12.2026: Mistrzostwo postaci. **Etap 8G (v0.9.4, zasady 15)** 29.12.2026: reakcja Smoka na skok i rytm klatek, czeka na sprawdzenie przez Damiana. **Etap 8H (v0.9.5, zasady 15)** 29.12.2026: Draco, nowe osiągnięcia, „Zacznij od nowa”. **Etap 8I (v0.9.6, zasady 15)** 30.12.2026: nowe wymogi postaci i umiejętności. **Etap 8K (v0.9.7, zasady 15)** 30.12.2026: wyższe combo skórek. **Etap 8J (v0.9.8, zasady 16)** opublikowany 30.12.2026: szybsze sterowanie w locie, czeka na sprawdzenie przez Damiana.
 
 Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` na `main`). Rekordy Damiana: 654 piętra, combo 632, z umiejętnościami 1684 piętra, combo 1443, wynik 2 096 679.
+
+## Nowe w v0.9.8: sterowanie w locie (zasady 16)
+Na życzenie Damiana: trochę szybciej na boki w powietrzu, najmocniej przy spadaniu. Ziemia, lód, skok, spadanie i `maxSpeed` bez zmian. Wartości w j./s² (`MOVE`, `PAPER`, `DRAGON`, wybiera je `airRate`):
+
+| | v0.9.7 | Wznoszenie | Spadanie |
+|---|---|---|---|
+| Rozpędzanie | 12 | 15 | 18 |
+| Zawracanie | 30 | 36 | 42 |
+| Draco, rozpędzanie | 22 | 25 | 28 |
+| Origami, zawracanie | 48 | 56 | 64 |
+| Pełny zwrot | 1,4 s | 1,13 s | 0,95 s |
+
+- **Kciuk (przesuwanie):** zmiana kierunku po 20 px zamiast 27 (`TRAIL_PX` 14, `DEAD_PX` 6).
+- **Zasady 16:** lista wspinaczek, duchy, linki i przerwana gra z v0.9.7 odpadają. Reszta zapisu zostaje (`tests/steering.test.ts`, `tests/saveV097.ts`).
+- Bot przeciętny (2, 4, 4), te same wieże, mediana pięter (combo). Wariant 2 to 18 / 22 i 40 / 48, Origami 62 / 72, Draco 28 / 32:
+
+| Postać, 300 wież | v0.9.7 | **Wariant 1, wybrany** | Wariant 2 |
+|---|---|---|---|
+| Midnight bez umiejętności, od 0 | 314 (87) | **361 (116)** | 368 (101) |
+| Midnight bez umiejętności, od 600 | 662 (28) | **678 (36)** | 679 (34) |
+| Midnight, komplet, od 600 | 984 (110) | **996 (116)** | 1047 (120) |
+| Origami, komplet, od 600 | 884 (80) | **940 (86)** | 963 (92) |
+| Mossy, komplet, od 600 | 1139 (202) | **1181 (227)** | 1158 (226) |
+| Sowa, komplet, od 600 | 1445 (324) | **1443 (298)** | 1441 (289) |
+| Draco, komplet, od 600 | 2719 (770) | **3040 (928)** | 3244 (992) |
+
+- Prawie bezbłędny bot (0, 1, 5): 18 z 18 gier skończonych, najdłuższa 23,3 min, tak jak w v0.9.7 (23,4).
+- Do sprawdzenia na iPhonie: wąskie platformy, zawracanie przy spadaniu, odbicie od ściany, Origami i Draco, oba rodzaje sterowania.
 
 ## Nowe w v0.9.7: wyższe combo skórek (zasady 15)
 Na życzenie Damiana. Zmienia się tylko combo czwartej skórki każdej postaci (`OUTFIT_TERMS`). Ceny w Iskrach bez zmian, pozostałe skórki dalej bez wymogu combo.
@@ -52,12 +80,9 @@ Na życzenie Damiana. Strefy, ceny umiejętności, skórki, ślady i Mistrzostwo
 - Gracz, który się nie poprawia (bot najsłabszy), po 120 grach ma 5390 ✦, a z rzeczy innych niż wygląd kupił 4-6 (mediana 5): resztę blokują strefy, combo i suma punktów, nie Iskry. Cen nie zmieniano, decyzja Damiana.
 
 ## Nowe w v0.9.4: reakcja na skok i rytm klatek (zasady 15)
-- **Uwagi Damiana (iPhone, v0.9.3, 60 klatek):** dużo mikroprzycięć i słaba reakcja na skok. Panel: 475 z 15 517 klatek dłuższych niż 2 odświeżenia (3,1%, tak samo jak w v0.8.2), 6 z winy gry, `uneven 151`.
-- **Smok pamięta naciśnięcie** (`RECALL`, `keepsPress`), gdy wznosi się za szybko na skrzydła. Wcześniej ginęło po 0,13 s, po najwyższym skoku przez 0,6 s. W symulacji ginęło 64% naciśnięć w tej fazie, teraz 1,7%. Bot ze startem od 600. piętra, 24 wieże po 10 minut: mediana 3562 → ok. 3565.
-- **Każde naciśnięcie Smoka w powietrzu ma odpowiedź:** iskry w górę i ton, gdy skrzydła zaraz zadziałają, iskry w dół i głuchy ton, gdy machnięć już nie ma.
-- **Seria szybkich wywołań po zgubionym odświeżeniu** (25, 4, 4 ms) nie liczy się już za dużo (`Refresh.rush`). Na szumie jak z iPhone'a klatek z błędnym czasem gry jest przy 60 klatkach 37 → poniżej 1 na 1000, przy 120 34 → 26-32.
-- **Przy 60 klatkach obraz jest 4 ms za grą, a nie 12** (`FixedStep.settle`, `counted`).
-- Do sprawdzenia na iPhonie: czy skrzydła reagują tak, jak się spodziewa, czy ton nie męczy, `uneven` bliskie 0 i mniej `pairs`. Klatek zgubionych przez telefon (`refreshes 3` i `4+`) ta zmiana nie usuwa.
+- **Smok pamięta naciśnięcie** (`RECALL`, `keepsPress`), gdy wznosi się za szybko na skrzydła, i odpowiada iskrami i tonem na każde naciśnięcie w powietrzu.
+- **Klatki:** seria szybkich wywołań po zgubionym odświeżeniu nie liczy się za dużo (`Refresh.rush`), a przy 60 klatkach obraz jest 4 ms za grą, a nie 12 (`FixedStep.settle`, `counted`).
+- Do sprawdzenia na iPhonie: czy ton nie męczy, `uneven` bliskie 0 i mniej `pairs`.
 
 ## Nowe w v0.9.3: Mistrzostwo postaci (zasady 15)
 - **Jedno ulepszenie na postać,** kupowane raz w zakładce Umiejętności (`MASTER_TERMS`, `save.mastered`). W wyzwaniach nie działa, jak wszystkie umiejętności.
@@ -77,13 +102,8 @@ Na życzenie Damiana. Strefy, ceny umiejętności, skórki, ślady i Mistrzostwo
 - Do sprawdzenia na iPhonie: czy uniesienie Origami przy przytrzymanym skoku jest wygodne, czy skrzydła Smoka nie są za mocne, czy fala światła nie zasłania platform.
 
 ## Nowe w v0.9.2 (zasady 15)
-- **Umiejętności zawsze działają,** przełącznika i pola `boost` nie ma. Gra pokazuje jeden rekord (`bestOf`), lista wspinaczek przyjmuje gry z umiejętnościami, a wybrana z listy gra się z tymi, które wtedy były.
-- **Przewodnik po strefach** (`guidePanel.ts`, `zoneGuide.ts`, `art/guideArt.ts`) w menu i w pauzie, teksty wspólne z galerią.
-- **Ratunek kończy combo** (`tests/rescue.test.ts`), napis „Koniec combo” i dźwięk.
-- **Cloud Nine i Voltage:** stałe tempo tła (`steady`).
-- **Przyciski „Soczewka”** (wybór Damiana, `art/padArt.ts`). Szkice: `/tools/pads.html`.
-- Pomiar (Chrome, 402 × 874, jakość wysoka, 10 stref, oba kciuki wciśnięte), v0.9.1 → v0.9.2: draw calls najwięcej 20 → 22 (z przyciskami wciśniętymi, tury testu są losowe), tekstury bez zmian (menu 67, gra 72 MB). Przyciski zasłaniają w spoczynku 16% (przesuwanie) i 13% (przyciski), wcześniej 18% i 13%, wciśnięte 29% i 18% zamiast 44% i 35%, bez dodanego światła.
-- Do sprawdzenia na iPhonie: czytelność przycisków w ruchu, dźwięk końca combo, przewijanie przewodnika.
+- Umiejętności zawsze działają i jest jeden rekord (`bestOf`), przewodnik po strefach w menu i w pauzie (`guidePanel.ts`, `zoneGuide.ts`), ratunek kończy combo, stałe tempo tła w Cloud Nine i Voltage (`steady`), przyciski „Soczewka” (`art/padArt.ts`, szkice `/tools/pads.html`).
+- Przyciski zasłaniają w spoczynku 16% (przesuwanie) i 13% (przyciski) ekranu.
 
 ## Nowe w v0.9.1: 20 skórek postaci (zasady 14)
 - **Damian 29.12.2026:** wszystkie 20 skórek ok, razem z efektami, nazwami, cenami i wymogami. Czwarta skórka każdej postaci ma efekt „wow”, piąta jest premium.
@@ -114,7 +134,7 @@ Na życzenie Damiana. Strefy, ceny umiejętności, skórki, ślady i Mistrzostwo
 | prawie bezbłędny | bez | 5131 (286) | 5497 (282) | 6035 (292) |
 | prawie bezbłędny | wszystkie | 7421 (300) | 7584 (300) | 7614 (300) |
 
-- Bez Sowy gra daje co do kroku to samo co na zasadach 13: porównane 1920 gier bota ze starym kodem i na stałe `tests/rules13.test.ts`.
+- Bez Sowy gra daje co do kroku to samo co na zasadach 13: porównane 1920 gier bota ze starym kodem i do v0.9.7 na stałe w `tests/rules13.test.ts` (od zasad 16 `tests/rules16.test.ts`).
 
 ## Wcześniej w Etapie 8
 - **v0.8.2, płynność (`pace.ts`):** jedno wywołanie to jedno odświeżenie, gra przesuwa się o pełne odświeżenia. iPhone, 60 klatek: 4971 z 5128 po 2 odświeżenia, 0 za wcześnie; 120: 11 542 z 11 753 po 1. Damian: „gra się lepiej”. Safari i gra z ikony mają u niego osobne zapisy, aktualny jest ten z ikony. W panelu linijka `refreshes`.
