@@ -17,7 +17,7 @@ import { itemName } from '../src/view/shopPanel';
 import { SAVE_V061 } from './saveV061';
 
 const memory = () => { const data = new Map<string, string>(); return () => ({ getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v) }); };
-const rich = (skins: SaveData['skins'] = [...HEROES]): SaveData => ({ ...freshSave('pl'), gathered: 500000, total: 1e9, records: { score: 1, floor: 5000, combo: 900 }, skins: [...skins] });
+const rich = (skins: SaveData['skins'] = [...HEROES]): SaveData => ({ ...freshSave('pl'), gathered: 500000, total: 1e9, records: { score: 1, floor: 5000, combo: 1500 }, skins: [...skins] });
 const again = (s: SaveData): SaveData => parseSave(JSON.stringify(s), 'pl');
 const of = (id: Outfit | HeroId): Item => ({ kind: 'outfit', id });
 /** As v0.9.0 wrote it. */
@@ -93,10 +93,28 @@ describe('skins of the characters in the save', () => {
     for (const bad of [null, 5, 'x', [], {}]) expect(parseSave(JSON.stringify({ ...save, outfits: bad, dressed: bad }), 'pl')).toMatchObject({ outfits: [], dressed: {} });
   });
   it('what the dearest ask for', () => {
-    const save = { ...rich(), records: { score: 1, floor: 449, combo: 59 } };
+    const save = { ...rich(), records: { score: 1, floor: 449, combo: 149 } };
     expect([canBuy(save, of('map')), canBuy(save, of('glass')), canBuy(save, of('holo'))]).toEqual(['ok', 'combo', 'zone']);
-    save.records = { score: 1, floor: 450, combo: 60 };
+    save.records = { score: 1, floor: 450, combo: 150 };
     expect([canBuy(save, of('glass')), canBuy(save, of('holo')), canBuy({ ...save, gathered: 0 }, of('map'))]).toEqual(['ok', 'ok', 'sparks']);
+  });
+  it('the fourth skin asks for a longer combo than its character, the others for none', () => {
+    for (const h of HEROES) {
+      const combos = OUTFITS[h].map((o) => OUTFIT_TERMS[o].combo);
+      expect(combos[3]).toBeGreaterThan(HERO_TERMS[h].combo);
+      expect(combos.filter((_, i) => i !== 3)).toEqual([0, 0, 0, 0]);
+    }
+  });
+  it('a skin bought at a shorter combo stays, can be worn and costs nothing more', () => {
+    for (const h of HEROES) {
+      const id = OUTFITS[h][3]!, save: SaveData = { ...rich([h]), records: { score: 1, floor: 5000, combo: HERO_TERMS[h].combo } };
+      expect(buy(save, of(id))).toBe('combo');
+      save.outfits = [id];
+      const read = again(save);
+      expect([read.outfits, sparks(read), canBuy(read, of(id))]).toEqual([[id], sparks(save), 'have']);
+      wear(read, of(id));
+      expect([lookOf(read), lookOf(again(read))]).toEqual([id, id]);
+    }
   });
   it('a backup joins the skins of both sides and pays for each once', () => {
     const a = rich(['paper']), b = rich(['paper', 'owl']);

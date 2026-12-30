@@ -26,10 +26,10 @@ export const HERO_TERMS: Readonly<Record<HeroId, Terms>> = {
 };
 /** Skins of the characters. The fourth of each asks for a combo and the fifth for a zone. */
 export const OUTFIT_TERMS: Readonly<Record<Outfit, Terms>> = {
-  headliner: t(300, 0, 0), sakura: t(450, 0, 0), map: t(700, 0, 0), glass: t(1000, 0, 0, 60), holo: t(1500, 0, 5),
-  sandcastle: t(500, 0, 0), snowcap: t(800, 0, 0), rocky: t(1200, 0, 0), hothead: t(1800, 0, 0, 120), geode: t(2500, 0, 7),
-  cuckoo: t(900, 0, 0), nightowl: t(1400, 0, 0), captain: t(2100, 0, 0), blacktie: t(3000, 0, 0, 220), crownjewel: t(4200, 0, 8),
-  hotsauce: t(1500, 0, 0), bumble: t(2300, 0, 0), sirscales: t(3400, 0, 0), fossil: t(4800, 0, 0, 450), starborn: t(7000, 0, 9),
+  headliner: t(300, 0, 0), sakura: t(450, 0, 0), map: t(700, 0, 0), glass: t(1000, 0, 0, 150), holo: t(1500, 0, 5),
+  sandcastle: t(500, 0, 0), snowcap: t(800, 0, 0), rocky: t(1200, 0, 0), hothead: t(1800, 0, 0, 300), geode: t(2500, 0, 7),
+  cuckoo: t(900, 0, 0), nightowl: t(1400, 0, 0), captain: t(2100, 0, 0), blacktie: t(3000, 0, 0, 600), crownjewel: t(4200, 0, 8),
+  hotsauce: t(1500, 0, 0), bumble: t(2300, 0, 0), sirscales: t(3400, 0, 0), fossil: t(4800, 0, 0, 1200), starborn: t(7000, 0, 9),
 };
 /** Mastery makes the power of one character stronger, once. The better the character, the higher he must have climbed. */
 export const MASTER_TERMS: Readonly<Record<Master, Terms>> = {

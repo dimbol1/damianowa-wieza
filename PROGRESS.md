@@ -1,8 +1,21 @@
 # Stan prac
 
-**Hopvolt** (do v0.6.6 „Damianowa Wieża”). **Etapy 0-6** zatwierdzone (v0.6.6, 26.12.2026). **Etap 7 (v0.7.1)** zatwierdzony 26.12.2026. **Etap 8A (v0.8.0, zasady 13)** sprawdzony przez Damiana 27.12.2026. **Etap 8B (v0.8.1 i v0.8.2, zasady 13)** opublikowany 27.12.2026, strefy i płynność zaakceptowane przez Damiana 27.12.2026. **Etap 8C (v0.9.0, zasady 14)** zatwierdzony przez Damiana 27.12.2026. **Etap 8D (v0.9.1, zasady 14)** zatwierdzony przez Damiana 29.12.2026: 20 skórek postaci. **Etap 8E (v0.9.2, zasady 15)** opublikowany 29.12.2026, czeka na sprawdzenie przez Damiana. **Etap 8F (v0.9.3, zasady 15)** gotowy 29.12.2026: Mistrzostwo postaci. **Etap 8G (v0.9.4, zasady 15)** 29.12.2026: reakcja Smoka na skok i rytm klatek, czeka na sprawdzenie przez Damiana. **Etap 8H (v0.9.5, zasady 15)** 29.12.2026: Draco, nowe osiągnięcia, „Zacznij od nowa”. **Etap 8I (v0.9.6, zasady 15)** 30.12.2026: nowe wymogi postaci i umiejętności.
+**Hopvolt** (do v0.6.6 „Damianowa Wieża”). **Etapy 0-6** zatwierdzone (v0.6.6, 26.12.2026). **Etap 7 (v0.7.1)** zatwierdzony 26.12.2026. **Etap 8A (v0.8.0, zasady 13)** sprawdzony przez Damiana 27.12.2026. **Etap 8B (v0.8.1 i v0.8.2, zasady 13)** opublikowany 27.12.2026, strefy i płynność zaakceptowane przez Damiana 27.12.2026. **Etap 8C (v0.9.0, zasady 14)** zatwierdzony przez Damiana 27.12.2026. **Etap 8D (v0.9.1, zasady 14)** zatwierdzony przez Damiana 29.12.2026: 20 skórek postaci. **Etap 8E (v0.9.2, zasady 15)** opublikowany 29.12.2026, czeka na sprawdzenie przez Damiana. **Etap 8F (v0.9.3, zasady 15)** gotowy 29.12.2026: Mistrzostwo postaci. **Etap 8G (v0.9.4, zasady 15)** 29.12.2026: reakcja Smoka na skok i rytm klatek, czeka na sprawdzenie przez Damiana. **Etap 8H (v0.9.5, zasady 15)** 29.12.2026: Draco, nowe osiągnięcia, „Zacznij od nowa”. **Etap 8I (v0.9.6, zasady 15)** 30.12.2026: nowe wymogi postaci i umiejętności. **Etap 8K (v0.9.7, zasady 15)** 30.12.2026: wyższe combo skórek.
 
 Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` na `main`). Rekordy Damiana: 654 piętra, combo 632, z umiejętnościami 1684 piętra, combo 1443, wynik 2 096 679.
+
+## Nowe w v0.9.7: wyższe combo skórek (zasady 15)
+Na życzenie Damiana. Zmienia się tylko combo czwartej skórki każdej postaci (`OUTFIT_TERMS`). Ceny w Iskrach bez zmian, pozostałe skórki dalej bez wymogu combo.
+
+| Postać | Skórka | Combo |
+|---|---|---|
+| Origami | Stained Glass | 60 → 150 |
+| Mossy | Hothead | 120 → 300 |
+| Sowa | Black Tie | 220 → 600 |
+| Draco | Fossil | 450 → 1200 |
+
+- Każdy próg jest wyższy niż combo samej postaci (100, 200, 400, 800), pilnuje tego test.
+- **Kupione wcześniej skórki zostają:** combo sprawdza się tylko przy zakupie.
 
 ## Nowe w v0.9.6: wymogi postaci i umiejętności (zasady 15)
 Na życzenie Damiana. Strefy, ceny umiejętności, skórki, ślady i Mistrzostwo bez zmian.
@@ -16,7 +29,7 @@ Na życzenie Damiana. Strefy, ceny umiejętności, skórki, ślady i Mistrzostwo
 
 - **Umiejętności:** suma punktów o 15-17% niższa na każdym poziomie (`TERMS`).
 - **Kupione wcześniej postacie liczą się po starej cenie** (`save.earlyHeroes`, `OLD_HERO`), więc nikt nie traci Iskier. Zapis bez tej listy jest sprzed v0.9.6.
-- Combo podwojone jeszcze raz na życzenie Damiana. Jest teraz wyższe niż combo czwartej skórki każdej postaci (60, 120, 220, 450), więc ten wymóg skórek spełnia każdy, kto ma postać. Do decyzji Damiana.
+- Combo podwojone jeszcze raz na życzenie Damiana. Było przez to wyższe niż combo czwartej skórki każdej postaci (60, 120, 220, 450). Damian zdecydował 30.12.2026: combo skórek w górę, zrobione w v0.9.7.
 - Bot uczący się, mediana 6 wież, minuty gry do zakupu, v0.9.5 → v0.9.6: Origami 30 → 28, Mossy 133 → 101, Sowa 238 → 213. Draco nadal nikt w 120 gier. Podwojenie combo nie zmieniło tych czasów. Bota wstrzymywała głównie suma punktów, więc mimo wyższych cen kupuje trochę szybciej.
 
 ## Nowe w v0.9.5: Draco, osiągnięcia, czysty start (zasady 15)
