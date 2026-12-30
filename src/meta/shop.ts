@@ -20,9 +20,9 @@ export const TERMS: Readonly<Record<Perk, readonly Terms[]>> = {
 export const TRAIL_TERMS: Readonly<Record<TrailLook, Terms>> = {
   ribbon: t(0, 0, 0), beads: t(250, 20000, 1), bolt: t(600, 150000, 2), sunset: t(1100, 500000, 3), helix: t(1800, 1500000, 5), stars: t(3000, 4000000, 6),
 };
-/** The better a character, the harder to get. The combo stays below that of his own fourth skin. */
+/** The better a character, the harder to get. */
 export const HERO_TERMS: Readonly<Record<HeroId, Terms>> = {
-  paper: t(2000, 250000, 2, 50), golem: t(4500, 1300000, 3, 100), owl: t(10000, 4000000, 5, 200), dragon: t(20000, 12000000, 7, 400),
+  paper: t(2000, 250000, 2, 100), golem: t(4500, 1300000, 3, 200), owl: t(10000, 4000000, 5, 400), dragon: t(20000, 12000000, 7, 800),
 };
 /** Skins of the characters. The fourth of each asks for a combo and the fifth for a zone. */
 export const OUTFIT_TERMS: Readonly<Record<Outfit, Terms>> = {

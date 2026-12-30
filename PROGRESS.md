@@ -9,15 +9,15 @@ Na życzenie Damiana. Strefy, ceny umiejętności, skórki, ślady i Mistrzostwo
 
 | Postać | Iskry | Combo | Suma punktów |
 |---|---|---|---|
-| Origami | 1500 → 2000 | 35 → 50 | 400 tys. → 250 tys. |
-| Mossy | 3500 → 4500 | 75 → 100 | 2 mln → 1,3 mln |
-| Sowa | 7500 → 10 000 | 150 → 200 | 6 mln → 4 mln |
-| Draco | 15 000 → 20 000 | 300 → 400 | 18 mln → 12 mln |
+| Origami | 1500 → 2000 | 35 → 100 | 400 tys. → 250 tys. |
+| Mossy | 3500 → 4500 | 75 → 200 | 2 mln → 1,3 mln |
+| Sowa | 7500 → 10 000 | 150 → 400 | 6 mln → 4 mln |
+| Draco | 15 000 → 20 000 | 300 → 800 | 18 mln → 12 mln |
 
 - **Umiejętności:** suma punktów o 15-17% niższa na każdym poziomie (`TERMS`).
 - **Kupione wcześniej postacie liczą się po starej cenie** (`save.earlyHeroes`, `OLD_HERO`), więc nikt nie traci Iskier. Zapis bez tej listy jest sprzed v0.9.6.
-- Combo postaci jest zawsze niższe niż combo jej czwartej skórki (test).
-- Bot uczący się, mediana 6 wież, minuty gry do zakupu, v0.9.5 → v0.9.6: Origami 30 → 28, Mossy 133 → 101, Sowa 238 → 213. Draco nadal nikt w 120 gier. Bota wstrzymywała głównie suma punktów, więc mimo wyższych cen kupuje trochę szybciej.
+- Combo podwojone jeszcze raz na życzenie Damiana. Jest teraz wyższe niż combo czwartej skórki każdej postaci (60, 120, 220, 450), więc ten wymóg skórek spełnia każdy, kto ma postać. Do decyzji Damiana.
+- Bot uczący się, mediana 6 wież, minuty gry do zakupu, v0.9.5 → v0.9.6: Origami 30 → 28, Mossy 133 → 101, Sowa 238 → 213. Draco nadal nikt w 120 gier. Podwojenie combo nie zmieniło tych czasów. Bota wstrzymywała głównie suma punktów, więc mimo wyższych cen kupuje trochę szybciej.
 
 ## Nowe w v0.9.5: Draco, osiągnięcia, czysty start (zasady 15)
 - **Smok nazywa się Draco** (wcześniej Wawel). W kodzie i zapisie dalej `dragon`.

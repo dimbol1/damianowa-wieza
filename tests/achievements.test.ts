@@ -45,7 +45,7 @@ describe('achievements', () => {
   });
   it('a character pays part of his price back at once, and only once', () => {
     const save = freshSave('pl');
-    save.gathered = 2000; save.total = 250000; save.records = { score: 0, floor: 120, combo: 50 };
+    save.gathered = 2000; save.total = 250000; save.records = { score: 0, floor: 120, combo: 100 };
     const had = reached(save), before = sparks(save);
     expect(buy(save, { kind: 'skin', id: 'paper' })).toBe('ok');
     expect(ids(reachedSince(had, save))).toEqual(['heroes-1']);

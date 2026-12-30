@@ -8,11 +8,11 @@ import { exportBackup, importBackup } from '../src/meta/backup';
 import { dayOf, daySeed, nextDayAt } from '../src/meta/day';
 import { challengeLink, readChallenge } from '../src/meta/link';
 import { freshMissions, missionAt, parseMissions, settleMissions } from '../src/meta/missions';
-import { OUTFITS, TRAILS } from '../src/meta/looks';
+import { TRAILS } from '../src/meta/looks';
 import { climbPlan, dailyPlan, duelPlan, ghostFor, isPlan, planAgain, trainingPlan } from '../src/meta/plans';
 import { runSparks, settleRun } from '../src/meta/progress';
 import { bestOf, freshSave, loadSave, OLD_KEY, parseSave, writeSave } from '../src/meta/save';
-import { buy, canBuy, HERO_TERMS, nextTrial, OLD_HERO, OUTFIT_TERMS, trialSave, packedPerks, sparks, TERMS, termsOf, TRAIL_TERMS } from '../src/meta/shop';
+import { buy, canBuy, HERO_TERMS, nextTrial, OLD_HERO, trialSave, packedPerks, sparks, TERMS, termsOf, TRAIL_TERMS } from '../src/meta/shop';
 import { RunStats } from '../src/meta/stats';
 import { ENOUGH, Tips } from '../src/meta/tips';
 import { LocalLeaderboard } from '../src/services/leaderboard';
@@ -206,9 +206,6 @@ describe('shop', () => {
     expect(net((await importBackup(await exportBackup(save, board), freshSave('pl'), board))!)).toBe(now);
     expect(net((await importBackup(JSON.stringify({ game: 'damianowa-wieza', version: 1, save: old, runs: [] }), save, board))!)).toBe(now);
     for (const bad of [null, 7, 'paper', ['dragon', 3]]) expect(parseSave(JSON.stringify({ ...old, earlyHeroes: bad }), 'pl').earlyHeroes).toEqual([]);
-  });
-  it('the fourth skin of a character asks for a longer combo than he does himself', () => {
-    for (const h of HEROES) expect(OUTFIT_TERMS[OUTFITS[h][3]!].combo).toBeGreaterThan(HERO_TERMS[h].combo);
   });
   it('a list of old purchases that nobody could have made is cut to what is owned', () => {
     const odd = parseSave(JSON.stringify({ ...freshSave('pl'), trails: ['beads'], perks: { run: 1 }, early: { trails: ['beads', 'stars', 5], perks: { run: 9, wall: 2 } } }), 'pl');
