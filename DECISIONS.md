@@ -374,3 +374,6 @@
 - **Pamięć to ten sam `buffer`,** tylko się nie kończy, więc stan gracza nie ma nowego pola. Gwiezdny pył u Smoka działa tak samo. U pozostałych postaci pył zostaje po staremu.
 - **Trzy czwarte kroku w zapasie tylko przy klatkach liczonych w odświeżeniach.** Po zgubionym odświeżeniu zegar wraca tam najwyżej 0,6% szybciej.
 - **Wywołanie bez własnego odświeżenia** jest możliwe tylko w trzech wywołaniach po zgubionym, bo pojedyncze czasy są za nierówne, żeby z nich wnioskować.
+
+## v0.9.6: wymogi (zasady 15)
+- **`earlyHeroes` osobno od `early`:** brak `early` oznacza zapis sprzed v0.5.1, a brak `earlyHeroes` sprzed v0.9.6, więc jednej listy nie dałoby się odróżnić.

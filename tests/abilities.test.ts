@@ -5,7 +5,7 @@ import { HEROES, withHero, type HeroId } from '../src/core/powers';
 import { exportBackup, importBackup, mergeSaves } from '../src/meta/backup';
 import { SKINS } from '../src/meta/looks';
 import { freshSave, parseSave, type Levels, type SaveData } from '../src/meta/save';
-import { buy, canAfford, canBuy, HERO_TERMS, heroPrice, levelsOf, nextGoal, packedPerks, sparks, TERMS, termsOf, trialSave } from '../src/meta/shop';
+import { buy, canAfford, canBuy, HERO_TERMS, heroPrice, levelsOf, nextGoal, OLD_HERO, packedPerks, sparks, TERMS, termsOf, trialSave } from '../src/meta/shop';
 import { LocalLeaderboard } from '../src/services/leaderboard';
 import { en } from '../src/locales/en';
 import { pl } from '../src/locales/pl';
@@ -17,9 +17,9 @@ const GATHERED = 90000;
 
 /** A save as v0.8.2 wrote it, and the sparks that version showed for it: counted here on its own, not with the shop. */
 function before(heroes: readonly HeroId[], perks: Levels, early: Levels): { text: string; sparks: number } {
-  const { heroPerks: _h, gifts: _g, ...old } = freshSave('pl');
+  const { heroPerks: _h, gifts: _g, earlyHeroes: _e, ...old } = freshSave('pl');
   let left = GATHERED;
-  for (const h of heroes) left -= HERO_TERMS[h].price;
+  for (const h of heroes) left -= OLD_HERO[h];
   for (const p of PERKS) for (let l = 0; l < (perks[p] ?? 0); l++) left -= l < (early[p] ?? 0) ? OLD[p][l]! : TERMS[p][l]!.price;
   return { text: JSON.stringify({ ...old, gathered: GATHERED, skins: heroes, perks, early: { trails: [], perks: early }, boost: true }), sparks: left };
 }

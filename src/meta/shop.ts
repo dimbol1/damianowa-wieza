@@ -11,18 +11,18 @@ const SKIN_PRICE: Record<Exclude<Skin, HeroId>, number> = { night: 0, fox: 150, 
 export interface Terms { price: number; points: number; zone: number; combo: number }
 const t = (price: number, points: number, zone: number, combo = 0): Terms => ({ price, points, zone, combo });
 export const TERMS: Readonly<Record<Perk, readonly Terms[]>> = {
-  combo: [t(160, 10000, 1), t(750, 300000, 3), t(2200, 2500000, 5)],
-  run: [t(200, 20000, 1), t(900, 450000, 3), t(2600, 3500000, 5)],
-  jump: [t(300, 40000, 2), t(1200, 750000, 4), t(3300, 5000000, 6)],
-  wall: [t(400, 80000, 2), t(1500, 1200000, 4), t(4000, 8000000, 6)],
-  rescue: [t(600, 150000, 3), t(2100, 2000000, 5), t(5500, 15000000, 7)],
+  combo: [t(160, 8500, 1), t(750, 250000, 3), t(2200, 2100000, 5)],
+  run: [t(200, 17000, 1), t(900, 380000, 3), t(2600, 3000000, 5)],
+  jump: [t(300, 34000, 2), t(1200, 640000, 4), t(3300, 4250000, 6)],
+  wall: [t(400, 68000, 2), t(1500, 1000000, 4), t(4000, 6800000, 6)],
+  rescue: [t(600, 125000, 3), t(2100, 1700000, 5), t(5500, 12500000, 7)],
 };
 export const TRAIL_TERMS: Readonly<Record<TrailLook, Terms>> = {
   ribbon: t(0, 0, 0), beads: t(250, 20000, 1), bolt: t(600, 150000, 2), sunset: t(1100, 500000, 3), helix: t(1800, 1500000, 5), stars: t(3000, 4000000, 6),
 };
-/** The better a character, the harder to get. */
+/** The better a character, the harder to get. The combo stays below that of his own fourth skin. */
 export const HERO_TERMS: Readonly<Record<HeroId, Terms>> = {
-  paper: t(1500, 400000, 2, 35), golem: t(3500, 2000000, 3, 75), owl: t(7500, 6000000, 5, 150), dragon: t(15000, 18000000, 7, 300),
+  paper: t(2000, 250000, 2, 50), golem: t(4500, 1300000, 3, 100), owl: t(10000, 4000000, 5, 200), dragon: t(20000, 12000000, 7, 400),
 };
 /** Skins of the characters. The fourth of each asks for a combo and the fifth for a zone. */
 export const OUTFIT_TERMS: Readonly<Record<Outfit, Terms>> = {
@@ -38,6 +38,8 @@ export const MASTER_TERMS: Readonly<Record<Master, Terms>> = {
 const skinTerms = (id: Skin): Terms => (isHero(id) ? HERO_TERMS[id] : t(SKIN_PRICE[id], 0, 0));
 /** Prices before v0.5.1. Whatever was bought then keeps its price for good, so a new price never takes sparks away. */
 const OLD_TRAIL: Record<TrailLook, number> = { ribbon: 0, beads: 100, bolt: 200, sunset: 300, helix: 400, stars: 600 };
+/** Prices of the characters before v0.9.6, for whoever had them by then. */
+export const OLD_HERO: Readonly<Record<HeroId, number>> = { paper: 1500, golem: 3500, owl: 7500, dragon: 15000 };
 const OLD_PERK: Record<Perk, readonly number[]> = { combo: [80, 250, 600], run: [100, 300, 700], jump: [150, 400, 900], wall: [200, 500, 1100], rescue: [300, 700, 1500] };
 
 /** Every character has abilities of his own. For all but the basic one they cost this share. */
@@ -64,7 +66,7 @@ export type Answer = 'ok' | 'have' | 'sparks' | 'points' | 'zone' | 'combo';
 export function sparks(save: SaveData): number {
   let sum = save.gathered;
   for (const a of reached(save)) sum += a.reward;
-  for (const id of save.skins) sum -= skinTerms(id).price;
+  for (const id of save.skins) sum -= isHero(id) && save.earlyHeroes.includes(id) ? OLD_HERO[id] : skinTerms(id).price;
   for (const id of save.mastered) sum -= MASTER_TERMS[id].price;
   for (const id of save.outfits) sum -= OUTFIT_TERMS[id].price;
   for (const id of save.trails) sum -= save.early.trails.includes(id) ? OLD_TRAIL[id] : TRAIL_TERMS[id].price;
@@ -158,7 +160,7 @@ export type Trial = 'off' | 'all' | 'heroes';
 export const nextTrial = (t: Trial): Trial => (t === 'off' ? 'all' : t === 'all' ? 'heroes' : 'off');
 /** A copy of the save to try things on. It is never written, so the real one keeps its things, sparks and records. */
 export function trialSave(save: SaveData, trial: Exclude<Trial, 'off'>): SaveData {
-  const copy: SaveData = { ...save, skins: SKINS.slice(1), outfits: [...ALL_OUTFITS], dressed: { ...save.dressed }, trails: TRAILS.slice(1), perks: {}, heroPerks: {}, gifts: {}, mastered: [], early: { trails: [], perks: {} } };
+  const copy: SaveData = { ...save, skins: SKINS.slice(1), outfits: [...ALL_OUTFITS], dressed: { ...save.dressed }, trails: TRAILS.slice(1), perks: {}, heroPerks: {}, gifts: {}, mastered: [], early: { trails: [], perks: {} }, earlyHeroes: [] };
   if (trial === 'all') {
     const full = (): Levels => Object.fromEntries(PERKS.map((p) => [p, PERK_LEVELS]));
     copy.perks = full();

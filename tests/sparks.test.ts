@@ -124,7 +124,7 @@ describe('the next thing to save for', () => {
     expect(nextGoal(save)).toBeNull();
     save.records = result(60);
     save.total = 4000;
-    expect(nextGoal(save)).toMatchObject({ item: { kind: 'perk', id: 'combo' }, missing: 6000, of: 'points', share: 0.4 });
+    expect(nextGoal(save)).toMatchObject({ item: { kind: 'perk', id: 'combo' }, missing: 4500, of: 'points', share: 4000 / 8500 });
     save.records = result(1000, 400);
     save.total = 1e9;
     expect(nextGoal(trialSave(save, 'all'))).toBeNull();

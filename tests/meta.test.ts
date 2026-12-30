@@ -8,11 +8,11 @@ import { exportBackup, importBackup } from '../src/meta/backup';
 import { dayOf, daySeed, nextDayAt } from '../src/meta/day';
 import { challengeLink, readChallenge } from '../src/meta/link';
 import { freshMissions, missionAt, parseMissions, settleMissions } from '../src/meta/missions';
-import { TRAILS } from '../src/meta/looks';
+import { OUTFITS, TRAILS } from '../src/meta/looks';
 import { climbPlan, dailyPlan, duelPlan, ghostFor, isPlan, planAgain, trainingPlan } from '../src/meta/plans';
 import { runSparks, settleRun } from '../src/meta/progress';
 import { bestOf, freshSave, loadSave, OLD_KEY, parseSave, writeSave } from '../src/meta/save';
-import { buy, canBuy, HERO_TERMS, nextTrial, trialSave, packedPerks, sparks, TERMS, termsOf, TRAIL_TERMS } from '../src/meta/shop';
+import { buy, canBuy, HERO_TERMS, nextTrial, OLD_HERO, OUTFIT_TERMS, trialSave, packedPerks, sparks, TERMS, termsOf, TRAIL_TERMS } from '../src/meta/shop';
 import { RunStats } from '../src/meta/stats';
 import { ENOUGH, Tips } from '../src/meta/tips';
 import { LocalLeaderboard } from '../src/services/leaderboard';
@@ -141,9 +141,9 @@ describe('shop', () => {
     save.gathered = 50000;
     save.records = result(400, 200);
     expect(canBuy(save, owl)).toBe('zone');
-    save.records = result(500, 149);
+    save.records = result(500, terms.combo - 1);
     expect(canBuy(save, owl)).toBe('combo');
-    save.boosted = result(10, 150);
+    save.boosted = result(10, terms.combo);
     expect(canBuy(save, owl)).toBe('points');
     save.total = terms.points;
     const before = net(save);
@@ -195,6 +195,21 @@ describe('shop', () => {
     const both = (await importBackup(JSON.stringify({ game: 'damianowa-wieza', version: 1, save: old, runs: [] }), save, board))!;
     expect([net(both), both.perks, both.trails.length]).toEqual([now, { combo: 3, jump: 2 }, 3]);
   });
+  it('characters from before v0.9.6 keep their price, later ones cost the new one, also after a backup', async () => {
+    const { earlyHeroes: _e, ...old } = { ...freshSave('pl'), gathered: 100000, total: 1e9, records: result(5000, 900), skins: ['paper', 'golem'] };
+    const save = parseSave(JSON.stringify(old), 'pl'), free = parseSave(JSON.stringify({ ...old, skins: [] }), 'pl');
+    expect([save.earlyHeroes, net(free) - net(save)]).toEqual([['paper', 'golem'], OLD_HERO.paper + OLD_HERO.golem]);
+    const now = net(save) - HERO_TERMS.owl.price;
+    expect([buy(save, { kind: 'skin', id: 'owl' }), net(save), save.earlyHeroes]).toEqual(['ok', now, ['paper', 'golem']]);
+    const board = new LocalLeaderboard(memory());
+    expect(parseSave(JSON.stringify(save), 'pl')).toEqual(save);
+    expect(net((await importBackup(await exportBackup(save, board), freshSave('pl'), board))!)).toBe(now);
+    expect(net((await importBackup(JSON.stringify({ game: 'damianowa-wieza', version: 1, save: old, runs: [] }), save, board))!)).toBe(now);
+    for (const bad of [null, 7, 'paper', ['dragon', 3]]) expect(parseSave(JSON.stringify({ ...old, earlyHeroes: bad }), 'pl').earlyHeroes).toEqual([]);
+  });
+  it('the fourth skin of a character asks for a longer combo than he does himself', () => {
+    for (const h of HEROES) expect(OUTFIT_TERMS[OUTFITS[h][3]!].combo).toBeGreaterThan(HERO_TERMS[h].combo);
+  });
   it('a list of old purchases that nobody could have made is cut to what is owned', () => {
     const odd = parseSave(JSON.stringify({ ...freshSave('pl'), trails: ['beads'], perks: { run: 1 }, early: { trails: ['beads', 'stars', 5], perks: { run: 9, wall: 2 } } }), 'pl');
     expect(odd.early).toEqual({ trails: ['beads'], perks: { run: 1 } });
@@ -237,7 +252,7 @@ describe('save', () => {
     expect([old.daily.replay.rules, old.duel.replay.rules, JSON.parse(RUNS_V061).length]).toEqual([8, 8, 3]);
     // Everything but the two ghosts is exactly as it was, and the character that was owned keeps the abilities.
     const { boost: _switch, ...rest } = old;
-    const kept = { ...rest, clothes: 'night', outfits: [], dressed: {}, heroPerks: { paper: old.perks }, gifts: { paper: old.perks }, mastered: [], daily: { ...old.daily, replay: null }, duel: { ...old.duel, replay: null } };
+    const kept = { ...rest, clothes: 'night', outfits: [], dressed: {}, heroPerks: { paper: old.perks }, gifts: { paper: old.perks }, mastered: [], earlyHeroes: ['paper'], daily: { ...old.daily, replay: null }, duel: { ...old.duel, replay: null } };
     expect(save).toEqual(kept);
     expect(sparks(save)).toBe(SPARKS_V061 + added(save));
     const board = new LocalLeaderboard(store);
