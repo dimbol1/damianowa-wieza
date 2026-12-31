@@ -394,3 +394,8 @@
 - **Mistrzostwo Mossy i Draco z życiem:** same potknięcia i mocniejsze skrzydła nic już botowi nie dawały.
 - **Combo zachowuje tylko pierwszy ratunek (Damian),** zmienia decyzję z v0.9.2. CTRL+Z nadal kończy combo.
 - `tests/rules17.test.ts` liczy najwyżej 5 minut wspinaczki, bo gry są dłuższe.
+
+## v0.9.10: płynność przy 60 klatkach (zasady 17)
+- **Pomiar nie może przeszkadzać w tym, co mierzy:** w czasie wspinaczki panel tylko liczy, tekst pojawia się w pauzie i po upadku.
+- **`Picture.finish`** jest dla efektów, które potrzebują całego obrazu (`tear`, szkło). Gdy ktoś dojdzie do bramy przed końcem malowania, nazwa kończy się od razu, tak jak wcześniej.
+- Pomiary w Chrome z zatrzymanym `performance.now` psują dobieranie pasków w `PictureStore`: zegar musi iść w trakcie klatki.

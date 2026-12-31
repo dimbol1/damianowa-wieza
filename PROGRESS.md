@@ -4,6 +4,13 @@
 
 Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` na `main`). Rekordy Damiana: 654 piętra, combo 632, z umiejętnościami 1684 piętra, combo 1443, wynik 2 096 679.
 
+## Nowe w v0.9.10: płynność przy 60 klatkach (zasady 17 bez zmian)
+Etap 8M, gotowy 31.12.2026, czeka na publikację i pomiar na iPhonie.
+- **Panel diagnostyczny znika na czas wspinaczki** i niczego wtedy nie pisze na stronie. Pomiar Damiana z v0.9.9: 353 przerwy po 25 ms w ok. 360 s gry, a panel zmieniał tekst raz na sekundę. To hipoteza, dopóki nie potwierdzi jej telefon: porównać `refreshes 3:` i `4+:` (było 251 i 178 na 21 317 obrazów).
+- **Wielka nazwa następnej strefy** maluje się paskami (`ZoneGate.portion`, `Picture.finish`), nie w jednej klatce ok. 3 s po każdej bramie (iPhone: 34 ms na 911. piętrze). Chrome, najdłuższa taka praca: 7-14 → do ok. 6 ms.
+- **Panel, nowa linijka `own 8+ in run`:** przy czym wypadły klatki z ponad 8 ms własnej pracy (`gate` to brama).
+- Sprawdzone i bez zmian: większe paski obrazów stref (przy dobrym zegarze nic nie dały).
+
 ## Nowe w v0.9.9: postacie od nowa, combo po upadku (zasady 17)
 Na życzenie Damiana: nowa postać bez umiejętności ma być krokiem naprzód, a Draco najmocniejszy.
 - **Pierwszy ratunek Second Chance zachowuje combo** z pełnym paskiem, także po lądowaniu. Wyrzut nic do combo nie dodaje. Drugi i dalsze upadki oraz CTRL+Z kończą combo jak dotąd.

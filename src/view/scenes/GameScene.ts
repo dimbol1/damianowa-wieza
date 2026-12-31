@@ -203,7 +203,8 @@ export class GameScene extends BaseScene {
     }
     if (zone !== this.stocked && this.restock === 0) this.restock = RESTOCK;
     if (this.restock > 0 && --this.restock === 0) { this.stocked = zone; stock.want(zone, this.scenery.shows); }
-    if (this.frame % LOAD_EVERY === 0 && stock.portion()) frameLog.mark('load');
+    // Never two portions in one frame.
+    if (this.frame % LOAD_EVERY === 0 && stock.portion() || this.frame % LOAD_EVERY === LOAD_EVERY / 2 && this.gate.portion()) frameLog.mark('load');
   }
 
   /** A new tower after "play again": the scene stays, only its contents change. */
@@ -340,6 +341,7 @@ export class GameScene extends BaseScene {
     }
     const letters = this.gate.step(p.x, p.y, this.news.titleOn);
     if (letters) {
+      frameLog.mark('gate');
       audio.gate(letters);
       this.track.wake();
       if (this.gate.bright === 1) this.path.wave(p.y, ZONE_LIGHT);

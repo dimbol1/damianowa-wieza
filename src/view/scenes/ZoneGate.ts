@@ -2,10 +2,11 @@ import Phaser from 'phaser';
 import { TOWER, ZONES } from '../../core/config';
 import { floorY, zoneIndex } from '../../core/tower';
 import type { Texts } from '../../locales/pl';
-import { bake } from '../art/bake';
-import { drawZoneName, drawZoneTower, gateStyle, ZONE_NAME, ZONE_TOWER, type GateStyle, type LetterBox } from '../art/zoneArt';
+import { bake, shed } from '../art/bake';
+import { drawZoneName, drawZoneTower, finishZoneTower, gateStyle, ZONE_NAME, ZONE_TOWER, type GateStyle, type LetterBox } from '../art/zoneArt';
 import type { Layout } from '../layout';
 import type { FlashGuard } from '../scenery/flash';
+import { PictureStore } from '../scenery/store';
 
 /** Steps: the whole show, one letter jumping into place, the giant name, the light on the walls. */
 const SHOW = 190;
@@ -25,6 +26,7 @@ const SPARKS = 70;
 const SPARK_LIFE = 55;
 
 type Image = Phaser.GameObjects.Image;
+const giantKey = (zone: number | string): string => `zone-tower-${zone}`;
 
 /**
  * The gate of a zone: its name fills the whole floor under the first platform. The player breaks through it, and a wave
@@ -45,8 +47,10 @@ export class ZoneGate {
   /** The highest zone whose name is already lit. */
   private lit = 0;
   private shown = 0;
-  /** The zone whose giant name is painted, 0: none. One is enough, all of them would take 15 MB. */
+  /** The zone whose giant name is painted or being painted, 0: none. One is enough, all of them would take 15 MB. */
   private giantZone = 0;
+  /** Paints it strip by strip: at once it cost up to 34 ms on an iPhone, shortly after every gate. */
+  private readonly giants: PictureStore;
   private t = SHOW;
   private age = 0;
   /** Where the player broke through. */
@@ -57,8 +61,14 @@ export class ZoneGate {
   /** 1 when this gate may flash, less when there were too many flashes or the player turned them off. */
   bright = 1;
 
-  constructor(private readonly scene: Phaser.Scene, private readonly layout: Layout, private readonly texts: Texts, private readonly calm: boolean, private readonly guard: FlashGuard, particles: number) {
+  constructor(scene: Phaser.Scene, private readonly layout: Layout, private readonly texts: Texts, private readonly calm: boolean, private readonly guard: FlashGuard, particles: number) {
     this.count = Math.round(SPARKS * particles);
+    // A gate of the scene before may have left its name behind.
+    for (let i = 1; i < ZONES.length; i++) if (scene.textures.exists(giantKey(i))) scene.textures.remove(giantKey(i));
+    this.giants = new PictureStore({ put: (key, canvas) => { scene.textures.addCanvas(key, canvas); shed(canvas); }, drop: (key) => { scene.textures.remove(key); } }, (key) => {
+      const zone = Number(key.slice(giantKey('').length)), g = layout.unit * GIANT_DETAIL;
+      return { width: ZONE_TOWER.width * g, height: ZONE_TOWER.height * g, draw: (c) => drawZoneTower(c, g, texts.zones[zone]!), finish: finishZoneTower(g, gateStyle(zone)) };
+    });
     const { unit: u, tower } = layout, x = tower.x + tower.width / 2;
     for (let zone = 1; zone < ZONES.length; zone++) {
       const name = texts.zones[zone]!;
@@ -86,17 +96,30 @@ export class ZoneGate {
     this.lit = zoneIndex(Math.floor(y / TOWER.floorGap));
     this.t = SHOW;
     this.data.fill(0);
-    this.paintGiant(this.lit + 1);
+    this.wantGiant(this.lit + 1);
+    this.finishGiant();
   }
-  /** Paints the giant name of a zone and gives the one before back. */
-  private paintGiant(zone: number): void {
-    const name = this.texts.zones[zone], u = this.layout.unit * GIANT_DETAIL, { textures } = this.scene;
-    if (zone === this.giantZone || name === undefined) return;
+  /** Asks for the giant name of a zone and gives the one before back. */
+  private wantGiant(zone: number): void {
+    if (zone === this.giantZone || this.texts.zones[zone] === undefined) return;
     this.giant.setTexture('light', 'spark').setVisible(false);
-    for (let i = 1; i < ZONES.length; i++) if (textures.exists(`zone-tower-${i}`)) textures.remove(`zone-tower-${i}`);
-    bake(this.scene, `zone-tower-${zone}`, ZONE_TOWER.width * u, ZONE_TOWER.height * u, (c) => drawZoneTower(c, u, name, gateStyle(zone)));
-    this.giant.setTexture(`zone-tower-${zone}`).setCrop();
+    this.giants.want([giantKey(zone)]);
     this.giantZone = zone;
+  }
+  /** A little of the giant name for the next gate. False: nothing left to do. */
+  portion(): boolean {
+    if (!this.giants.portion()) return false;
+    this.hangGiant();
+    return true;
+  }
+  /** Outside a climb, or when somebody is at the gate before the name is ready. */
+  private finishGiant(): void {
+    if (this.giantZone) this.giants.finish([giantKey(this.giantZone)]);
+    this.hangGiant();
+  }
+  private hangGiant(): void {
+    const key = giantKey(this.giantZone);
+    if (this.giants.has(key) && this.giant.texture.key !== key) this.giant.setTexture(key).setCrop();
   }
   /** Once per simulation step. Returns the number of letters in the step in which a gate lights up, otherwise 0. `titleOn`: a combo title is on screen. */
   step(x: number, y: number, titleOn: boolean): number {
@@ -107,6 +130,7 @@ export class ZoneGate {
     const next = ZONES[this.lit + 1];
     if (next === undefined || y < floorY(next)) return 0;
     this.show(++this.lit);
+    if (this.giantZone === this.lit) this.finishGiant();
     this.t = 0;
     this.hitX = x;
     // The wave and the light on the walls are one flash.
@@ -193,7 +217,7 @@ export class ZoneGate {
     const visible = this.lit > 0 && t > 0 && bottom + ZONE_TOWER.height > cameraY;
     this.giant.setVisible(visible && this.giantZone === this.lit);
     // When the name has left the screen, there is time for the next one.
-    if (!visible && this.t >= SHOW) this.paintGiant(this.lit + 1);
+    if (!visible && this.t >= SHOW) this.wantGiant(this.lit + 1);
     if (!this.giant.visible) return;
     const { width, height } = this.giant.frame, up = this.calm ? 1 : Math.min(1, t / GIANT_RISE);
     const settle = Math.min(1, Math.max(0, (t - GIANT_RISE) / 50)), breath = this.calm ? 0 : Math.sin(this.age * 0.05) * 0.04;

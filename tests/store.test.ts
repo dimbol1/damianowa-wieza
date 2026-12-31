@@ -25,6 +25,21 @@ describe('pictures made in the background', () => {
     expect(store.has('a')).toBe(true);
     expect(all()).toBe(0);
   });
+  it('finishes a picture once, in a portion of its own, before it is handed over', () => {
+    const { canvas } = { canvas: () => ({ width: 0, height: 0, getContext: () => ({ save: () => 0, restore: () => 0, beginPath: () => 0, clip: () => 0, setTransform: () => 0, getImageData: () => 0, rect: () => 0 }) }) as unknown as HTMLCanvasElement };
+    const log: string[] = [];
+    const store = new PictureStore({ put: (k) => { log.push(`put ${k}`); }, drop: () => undefined }, () => ({ width: 9, height: 30, draw: () => { log.push('draw'); }, finish: () => { log.push('finish'); } }), canvas, () => 0);
+    store.want(['a']);
+    const seen: number[] = [];
+    while (store.portion()) seen.push(log.length);
+    expect(log).toEqual(['draw', 'finish', 'put a']);
+    // One thing at a time.
+    expect(seen).toEqual([0, 1, 2, 3]);
+    log.length = 0;
+    store.want(['b']);
+    store.finish(['b']);
+    expect(log).toEqual(['draw', 'finish', 'put b']);
+  });
   it('takes thinner strips of a picture that is slow to paint', () => {
     const { log, store, all } = make(200, 0.2);
     store.want(['a']);

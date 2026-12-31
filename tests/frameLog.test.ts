@@ -42,3 +42,15 @@ it('tells a long evening in one short line, over all climbs', () => {
   // Such a line has room for 64 letters, and late frames are never that many.
   expect(log.long().replace(/1000/g, '9').length).toBeLessThanOrEqual(64);
 });
+it('tells what much work of our own belongs to', () => {
+  const log = new FrameLog();
+  log.add(16.7);
+  log.mark('gate');
+  log.add(16.7, 20);
+  log.add(16.7, 9);
+  log.mark('load');
+  log.add(16.7, 2);
+  expect(log.report()).toContain('own 8+ in run 2: land 0 touch 0 load 0 save 0 gate 1');
+  log.reset();
+  expect(log.report()).toContain('own 8+ in run 0:');
+});

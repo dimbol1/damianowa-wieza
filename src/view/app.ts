@@ -38,7 +38,7 @@ import { goOffline, mayReload, REST_MS, Updates } from './updates';
 
 /** After such a break the times are taken as they are. */
 const LONG_MS = 60;
-const VERSION = 'v0.9.9 · Etap 8L';
+const VERSION = 'v0.9.10 · Etap 8M';
 const KEEP_RUN_MS = 5000;
 /** Longer than this, a frame is visibly late. */
 const LATE_MS = 25;
@@ -288,8 +288,8 @@ export class App implements Host {
 
   private wire(): void {
     const { ui, session, game } = this;
-    // While somebody plays, two lines are enough. The rest is for the menu and the end screen.
-    const diag = new Diagnostics(game, ui.diag, () => (session.phase === 'running' ? this.describeView() : `${VERSION}  audio ${this.audio.state}\n${this.frameLog.long()}\n${session.phase === 'over' ? '' : `${this.box.report()}\n`}${this.describeRun()}`));
+    // Nothing is shown during a climb, because showing it made pictures late. Everything is counted and told afterwards.
+    const diag = new Diagnostics(game, ui.diag, () => (`${session.phase === 'paused' ? `${this.describeView()}\n` : ''}${VERSION}  audio ${this.audio.state}\n${this.frameLog.long()}\n${session.phase === 'over' ? '' : `${this.box.report()}\n`}${this.describeRun()}`), () => session.phase === 'running');
 
     const { step } = game;
     let last = 0;

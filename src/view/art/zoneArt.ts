@@ -96,7 +96,7 @@ function lines(name: string): string[] {
 }
 
 /** The same name as a giant neon running up the tower, read from the bottom to the top. */
-export function drawZoneTower(c: Ctx, u: number, name: string, style: GateStyle = 'plain'): void {
+export function drawZoneTower(c: Ctx, u: number, name: string): void {
   const w = ZONE_TOWER.width * u, h = ZONE_TOWER.height * u, rows = lines(name), band = (w * 0.94) / rows.length, size = 4 * u;
   c.textAlign = 'center';
   c.textBaseline = 'middle';
@@ -127,12 +127,18 @@ export function drawZoneTower(c: Ctx, u: number, name: string, style: GateStyle 
     c.fillText(text, 0, size * 0.04);
     c.restore();
   });
-  if (style === 'torn') tear(c, w, h, 0.8 * u, 1 * u, Math.max(1, Math.round(0.12 * u)));
-  if (style !== 'glass') return;
-  c.globalCompositeOperation = 'source-atop';
-  c.globalAlpha = 0.5;
-  c.fillStyle = facets(c, 1.5 * u);
-  c.fillRect(0, 0, w, h);
+}
+/** What needs the whole name: torn rows, or pieces of glass. Null: nothing. */
+export function finishZoneTower(u: number, style: GateStyle): ((c: Ctx) => void) | undefined {
+  const w = ZONE_TOWER.width * u, h = ZONE_TOWER.height * u;
+  if (style === 'torn') return (c) => tear(c, w, h, 0.8 * u, 1 * u, Math.max(1, Math.round(0.12 * u)));
+  if (style !== 'glass') return undefined;
+  return (c) => {
+    c.globalCompositeOperation = 'source-atop';
+    c.globalAlpha = 0.5;
+    c.fillStyle = facets(c, 1.5 * u);
+    c.fillRect(0, 0, w, h);
+  };
 }
 
 export function drawSpark(c: Ctx, size: number): void {

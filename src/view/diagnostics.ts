@@ -11,7 +11,7 @@ export class Diagnostics {
   private missed = 0;
   private lastFrame = 0;
 
-  constructor(game: Phaser.Game, private readonly out: HTMLElement, private readonly extra: () => string) {
+  constructor(game: Phaser.Game, private readonly out: HTMLElement, private readonly extra: () => string, private readonly quiet: () => boolean) {
     const gl = (game.renderer as Phaser.Renderer.WebGL.WebGLRenderer).gl;
     const elements = gl.drawElements.bind(gl), arrays = gl.drawArrays.bind(gl);
     gl.drawElements = (...a) => { this.draws++; elements(...a); };
@@ -29,6 +29,8 @@ export class Diagnostics {
     const now = performance.now();
     this.lastDraws = this.draws;
     if (this.out.hidden) return;
+    // New text makes the phone lay out and join the page anew. Once a second in a climb, that was a late picture once a second.
+    if (this.quiet()) { this.reset(); return; }
     this.frames++;
     this.work.push(now - this.started);
     if (this.lastFrame && now - this.lastFrame > 25) this.missed++;

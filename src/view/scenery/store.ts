@@ -1,6 +1,6 @@
 
-/** One picture to be made: `draw` paints all of it, every time in the same way. `from`, `to`: only these rows of pixels are needed now. */
-export interface Picture { width: number; height: number; draw: (c: CanvasRenderingContext2D, from?: number, to?: number) => void }
+/** One picture to be made: `draw` paints all of it, every time in the same way. `from`, `to`: only these rows of pixels are needed now. `finish`: once at the end, for what needs the whole picture. */
+export interface Picture { width: number; height: number; draw: (c: CanvasRenderingContext2D, from?: number, to?: number) => void; finish?: (c: CanvasRenderingContext2D) => void }
 /** Where finished pictures go. In the game: textures of Phaser. */
 export interface Shelf { put(key: string, canvas: HTMLCanvasElement): void; drop(key: string): void }
 export type Describe = (key: string) => Picture;
@@ -10,7 +10,7 @@ const SLICE = 40, THIN = 16, THICK = 160;
 /** A strip should take about this long, ms. Pictures with much blur are ten times slower than others. */
 const STRIP_MS = 1.5;
 
-interface Job { key: string; canvas: HTMLCanvasElement; c: CanvasRenderingContext2D; picture: Picture; row: number; slice: number }
+interface Job { key: string; canvas: HTMLCanvasElement; c: CanvasRenderingContext2D; picture: Picture; row: number; slice: number; finished: boolean }
 
 /**
  * Pictures of the scenery. The next zone is made in small portions long before it is seen, and zones left behind are given back.
@@ -52,6 +52,7 @@ export class PictureStore {
       this.portions++;
       const { canvas, c, picture } = job;
       if (job.row >= canvas.height) {
+        if (picture.finish && !job.finished) { job.finished = true; picture.finish(c); c.getImageData(0, 0, 1, 1); return true; }
         this.shelf.put(job.key, canvas);
         this.ready.add(job.key);
         this.job = null;
@@ -96,7 +97,7 @@ export class PictureStore {
     canvas.width = Math.max(1, Math.round(picture.width));
     canvas.height = Math.max(1, Math.round(picture.height));
     const c = canvas.getContext('2d');
-    if (c) this.job = { key, canvas, c, picture, row: 0, slice: SLICE };
+    if (c) this.job = { key, canvas, c, picture, row: 0, slice: SLICE, finished: false };
     else this.ready.add(key);
   }
 }

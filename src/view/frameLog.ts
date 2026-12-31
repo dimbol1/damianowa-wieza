@@ -8,7 +8,7 @@ const EARLY = 0, USUAL = 1, SHIFTED = 2;
 const WORK = [4, 8] as const;
 const WORK_NAMES = ['<4', '4-8', '8+'] as const;
 /** What may cost time and has nothing to do with the picture. */
-export const CAUSES = ['land', 'touch', 'load', 'save'] as const;
+export const CAUSES = ['land', 'touch', 'load', 'save', 'gate'] as const;
 export type Cause = (typeof CAUSES)[number];
 /** An event may delay the frame in which it happens and the next two. */
 const REACH = 3;
@@ -38,7 +38,9 @@ export class FrameLog {
   private refreshed = -1;
   /** Pictures shown for one refresh of the screen, two, three, and more: what the eye sees, whatever the times say. */
   private readonly held = new Uint32Array(4);
-  private readonly near = CAUSES.map(() => ({ at: -99, frames: 0, late: 0 }));
+  private readonly near = CAUSES.map(() => ({ at: -99, frames: 0, late: 0, busy: 0 }));
+  /** Frames with much work of our own in this run. */
+  private busy = 0;
   /** Frames after little, more and much work of our own, in all runs since the page was opened. */
   private readonly work = WORK_NAMES.map(() => ({ frames: 0, late: 0 }));
   /** Usual frames that did not move the game by exactly one step: these would be our own stutter. */
@@ -49,11 +51,11 @@ export class FrameLog {
 
   reset(): void {
     this.groups.fill(0);
-    this.frames = this.late = this.pairs = this.turned = this.uneven = 0;
+    this.frames = this.late = this.pairs = this.turned = this.uneven = this.busy = 0;
     this.last = this.refreshed = -1;
     this.screen.fill(0);
     this.held.fill(0);
-    for (const n of this.near) { n.at = -99; n.frames = 0; n.late = 0; }
+    for (const n of this.near) { n.at = -99; n.frames = 0; n.late = n.busy = 0; }
   }
   /** `climbs`: only then it counts. */
   refresh(now: number, climbs: boolean): void {
@@ -94,6 +96,8 @@ export class FrameLog {
     const w = this.work[own < WORK[0] ? 0 : own < WORK[1] ? 1 : 2]!;
     w.frames++;
     if (late) w.late++;
+    // `own` is the work of the frame before, and so are its marks.
+    if (own >= WORK[1]) { this.busy++; for (const n of this.near) if (this.frames - n.at === 1) n.busy++; }
     for (const n of this.near) if (this.frames - n.at <= REACH) { n.frames++; if (late) n.late++; }
   }
 
@@ -107,6 +111,7 @@ export class FrameLog {
     const share = (late: number, frames: number): string => (frames ? ((late * 1000) / frames).toFixed(0) : '-');
     return `screen ${SCREEN_NAMES.map((n, i) => `${n}:${this.screen[i]}`).join(' ')}\nrefreshes 1:${this.held[0]} 2:${this.held[1]} 3:${this.held[2]} 4+:${this.held[3]}\nms ${NAMES.map((n, i) => `${n}:${this.groups[i]}`).join(' ')}\npairs 25+8: ${this.pairs} of ${this.groups[SHIFTED]}  8+25: ${this.turned}  uneven ${this.uneven}\n`
       + `late/1000 all ${share(this.late, this.frames)}: ${CAUSES.map((c, i) => `${c} ${share(this.near[i]!.late, this.near[i]!.frames)}`).join(' ')}\n`
-      + `own ms: ${this.work.map((w, i) => `${WORK_NAMES[i]} ${w.late}/${w.frames}=${share(w.late, w.frames)}`).join('  ')}`;
+      + `own ms: ${this.work.map((w, i) => `${WORK_NAMES[i]} ${w.late}/${w.frames}=${share(w.late, w.frames)}`).join('  ')}\n`
+      + `own 8+ in run ${this.busy}: ${CAUSES.map((c, i) => `${c} ${this.near[i]!.busy}`).join(' ')}`;
   }
 }
