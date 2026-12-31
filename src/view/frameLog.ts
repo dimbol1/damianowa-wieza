@@ -8,7 +8,7 @@ const EARLY = 0, USUAL = 1, SHIFTED = 2;
 const WORK = [4, 8] as const;
 const WORK_NAMES = ['<4', '4-8', '8+'] as const;
 /** What may cost time and has nothing to do with the picture. */
-export const CAUSES = ['land', 'touch', 'load', 'save', 'gate'] as const;
+export const CAUSES = ['land', 'touch', 'load', 'save', 'gate', 'song'] as const;
 export type Cause = (typeof CAUSES)[number];
 /** An event may delay the frame in which it happens and the next two. */
 const REACH = 3;
@@ -112,6 +112,6 @@ export class FrameLog {
     return `screen ${SCREEN_NAMES.map((n, i) => `${n}:${this.screen[i]}`).join(' ')}\nrefreshes 1:${this.held[0]} 2:${this.held[1]} 3:${this.held[2]} 4+:${this.held[3]}\nms ${NAMES.map((n, i) => `${n}:${this.groups[i]}`).join(' ')}\npairs 25+8: ${this.pairs} of ${this.groups[SHIFTED]}  8+25: ${this.turned}  uneven ${this.uneven}\n`
       + `late/1000 all ${share(this.late, this.frames)}: ${CAUSES.map((c, i) => `${c} ${share(this.near[i]!.late, this.near[i]!.frames)}`).join(' ')}\n`
       + `own ms: ${this.work.map((w, i) => `${WORK_NAMES[i]} ${w.late}/${w.frames}=${share(w.late, w.frames)}`).join('  ')}\n`
-      + `own 8+ in run ${this.busy}: ${CAUSES.map((c, i) => `${c} ${this.near[i]!.busy}`).join(' ')}`;
+      + `own 8+ ${this.busy}: ${CAUSES.map((c, i) => `${c} ${this.near[i]!.busy}`).join(' ')}`;
   }
 }

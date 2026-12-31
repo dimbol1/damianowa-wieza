@@ -399,3 +399,8 @@
 - **Pomiar nie może przeszkadzać w tym, co mierzy:** w czasie wspinaczki panel tylko liczy, tekst pojawia się w pauzie i po upadku.
 - **`Picture.finish`** jest dla efektów, które potrzebują całego obrazu (`tear`, szkło). Gdy ktoś dojdzie do bramy przed końcem malowania, nazwa kończy się od razu, tak jak wcześniej.
 - Pomiary w Chrome z zatrzymanym `performance.now` psują dobieranie pasków w `PictureStore`: zegar musi iść w trakcie klatki.
+
+## v0.9.11: malowanie w osobnym wątku (zasady 17)
+- **Piksele, nie `ImageBitmap`:** w Safari obraz z płótna wraca przez proces graficzny i wgranie go do WebGL też zatrzymuje stronę. Zwykła tablica bajtów, już odwrócona i przemnożona przez alfę, tylko się kopiuje.
+- **Cierpliwość wątku liczy tylko czas działania gry,** żeby noc w kieszeni nie wyłączyła go na stałe.
+- Przed samą wspinaczką (`finish`) gra dalej maluje sama, bo nie ma czasu czekać.

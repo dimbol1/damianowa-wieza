@@ -21,6 +21,8 @@ export class Music {
   private ctx: AudioContext | null = null;
   private out: AudioNode | null = null;
   private song: Song | null = null;
+  /** Work on the next song, for diagnostics. */
+  onWork: () => void = () => undefined;
   private busy = false;
   private broken = false;
   /** When the clock of all loops started. */
@@ -48,7 +50,7 @@ export class Music {
       if (!song) break;
       const have = this.buffers.get(song) ?? new Map<Voice, AudioBuffer>(), voice = VOICES.find((v) => !have.has(v))!;
       try {
-        const loop = await renderLoop(song, voice);
+        const loop = await renderLoop(song, voice, () => this.onWork());
         // It may not be wanted any more.
         if (!this.wanted.includes(song)) continue;
         have.set(voice, loop);

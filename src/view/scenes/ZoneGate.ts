@@ -2,10 +2,13 @@ import Phaser from 'phaser';
 import { TOWER, ZONES } from '../../core/config';
 import { floorY, zoneIndex } from '../../core/tower';
 import type { Texts } from '../../locales/pl';
-import { bake, shed } from '../art/bake';
-import { drawZoneName, drawZoneTower, finishZoneTower, gateStyle, ZONE_NAME, ZONE_TOWER, type GateStyle, type LetterBox } from '../art/zoneArt';
+import { bake } from '../art/bake';
+import { drawZoneName, gateStyle, ZONE_NAME, ZONE_TOWER, type GateStyle, type LetterBox } from '../art/zoneArt';
 import type { Layout } from '../layout';
 import type { FlashGuard } from '../scenery/flash';
+import type { Painter } from '../scenery/painter';
+import { pictureOf, type Order } from '../scenery/painting';
+import { textureShelf } from '../scenery/shelf';
 import { PictureStore } from '../scenery/store';
 
 /** Steps: the whole show, one letter jumping into place, the giant name, the light on the walls. */
@@ -49,7 +52,7 @@ export class ZoneGate {
   private shown = 0;
   /** The zone whose giant name is painted or being painted, 0: none. One is enough, all of them would take 15 MB. */
   private giantZone = 0;
-  /** Paints it strip by strip: at once it cost up to 34 ms on an iPhone, shortly after every gate. */
+  /** Painted beside the game: at once it cost up to 34 ms on an iPhone, shortly after every gate. */
   private readonly giants: PictureStore;
   private t = SHOW;
   private age = 0;
@@ -61,14 +64,13 @@ export class ZoneGate {
   /** 1 when this gate may flash, less when there were too many flashes or the player turned them off. */
   bright = 1;
 
-  constructor(scene: Phaser.Scene, private readonly layout: Layout, private readonly texts: Texts, private readonly calm: boolean, private readonly guard: FlashGuard, particles: number) {
+  constructor(scene: Phaser.Scene, private readonly layout: Layout, private readonly texts: Texts, private readonly calm: boolean, private readonly guard: FlashGuard, particles: number, painter: Painter) {
     this.count = Math.round(SPARKS * particles);
     // A gate of the scene before may have left its name behind.
     for (let i = 1; i < ZONES.length; i++) if (scene.textures.exists(giantKey(i))) scene.textures.remove(giantKey(i));
-    this.giants = new PictureStore({ put: (key, canvas) => { scene.textures.addCanvas(key, canvas); shed(canvas); }, drop: (key) => { scene.textures.remove(key); } }, (key) => {
-      const zone = Number(key.slice(giantKey('').length)), g = layout.unit * GIANT_DETAIL;
-      return { width: ZONE_TOWER.width * g, height: ZONE_TOWER.height * g, draw: (c) => drawZoneTower(c, g, texts.zones[zone]!), finish: finishZoneTower(g, gateStyle(zone)) };
-    });
+    const order = (key: string): Order => { const zone = Number(key.slice(giantKey('').length)); return { what: 'name', zone, name: texts.zones[zone]!, unit: layout.unit * GIANT_DETAIL }; };
+    this.giants = new PictureStore(textureShelf(scene.game), (key) => pictureOf(order(key)), undefined, undefined, { painter, order });
+    scene.events.once('shutdown', () => this.giants.leave());
     const { unit: u, tower } = layout, x = tower.x + tower.width / 2;
     for (let zone = 1; zone < ZONES.length; zone++) {
       const name = texts.zones[zone]!;

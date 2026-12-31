@@ -142,12 +142,14 @@ const rest = (): Promise<void> => new Promise((done) => setTimeout(done, REST_MS
  * Plays one voice of a song into a buffer that repeats without a seam: everything that still sounds after the last bar
  * is added to the beginning. The browser does it beside the game, also during a climb.
  */
-export async function renderLoop(song: Song, voice: Voice): Promise<AudioBuffer> {
+export async function renderLoop(song: Song, voice: Voice, onWork: () => void = () => undefined): Promise<AudioBuffer> {
   for (const rate of RATES[voice]) {
     try {
       const length = Math.round(LOOP_S * rate), ctx = new OfflineAudioContext(1, length + TAIL_S * rate, rate), write = PLAY[voice](ctx, SCORES[song]);
-      for (let bar = 0; bar < BARS; bar++) { write(bar); await rest(); }
-      const all = (await ctx.startRendering()).getChannelData(0), loop = ctx.createBuffer(1, length, rate), out = loop.getChannelData(0);
+      for (let bar = 0; bar < BARS; bar++) { onWork(); write(bar); await rest(); }
+      const done = await ctx.startRendering();
+      onWork();
+      const all = done.getChannelData(0), loop = ctx.createBuffer(1, length, rate), out = loop.getChannelData(0);
       out.set(all.subarray(0, length));
       for (let i = 0; i < all.length - length; i++) out[i]! += all[length + i]!;
       return loop;

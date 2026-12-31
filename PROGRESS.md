@@ -4,6 +4,13 @@
 
 Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` na `main`). Rekordy Damiana: 654 piętra, combo 632, z umiejętnościami 1684 piętra, combo 1443, wynik 2 096 679.
 
+## Nowe w v0.9.11: malowanie poza grą (zasady 17 bez zmian)
+Etap 8M, 31.12.2026, czeka na pomiar na iPhonie.
+- **Pomiar v0.9.10:** spóźnienia bez zmian (120 z 6006 obrazów, 20 na 1000), więc panel nie był przyczyną. Z 277 klatek z ponad 8 ms własnej pracy 275 wypadło przy `load`, a po takich klatkach spóźnia się 186 na 1000 (po krótkich 13). Każda porcja kosztowała ponad 8 ms niezależnie od wielkości paska: `getImageData` na iPhonie czeka na proces graficzny.
+- **Obrazy stref i wielkie nazwy maluje osobny wątek** (`scenery/painter.worker.ts`, `Painter`). Do gry wracają gotowe piksele, wgrywane po 256 KB (`shelf.ts`). Bez `OffscreenCanvas` (stare telefony) albo po błędzie gra maluje sama, jak wcześniej.
+- 58 obrazów porównanych ze starą drogą w Chrome: 50 takich samych, 8 różni się tylko krawędzią przyciętych kół (Chrome nie wygładza `clip` w `OffscreenCanvas`).
+- Panel: `painter on` mówi, że wątek działa. Nowa przyczyna `song`: tworzenie muzyki następnej strefy.
+
 ## Nowe w v0.9.10: płynność przy 60 klatkach (zasady 17 bez zmian)
 Etap 8M, gotowy 31.12.2026, czeka na publikację i pomiar na iPhonie.
 - **Panel diagnostyczny znika na czas wspinaczki** i niczego wtedy nie pisze na stronie. Pomiar Damiana z v0.9.9: 353 przerwy po 25 ms w ok. 360 s gry, a panel zmieniał tekst raz na sekundę. To hipoteza, dopóki nie potwierdzi jej telefon: porównać `refreshes 3:` i `4+:` (było 251 i 178 na 21 317 obrazów).

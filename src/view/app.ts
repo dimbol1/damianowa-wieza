@@ -38,7 +38,7 @@ import { goOffline, mayReload, REST_MS, Updates } from './updates';
 
 /** After such a break the times are taken as they are. */
 const LONG_MS = 60;
-const VERSION = 'v0.9.10 · Etap 8M';
+const VERSION = 'v0.9.11 · Etap 8M';
 const KEEP_RUN_MS = 5000;
 /** Longer than this, a frame is visibly late. */
 const LATE_MS = 25;
@@ -330,6 +330,7 @@ export class App implements Host {
     });
     game.events.on('postrender', () => { this.ownMs = performance.now() - this.frameStart; });
     this.input.onTouch = () => this.frameLog.mark('touch');
+    this.audio.music.onWork = () => this.frameLog.mark('song');
     session.onChange = () => this.refresh();
 
     ui.start.addEventListener('click', () => this.play(this.trialCopy ? trainingPlan(0, packedPerks(this.trialCopy)) : climbPlan(packedPerks(this.save))));
@@ -598,7 +599,7 @@ export class App implements Host {
     const { top, height } = this.root.getBoundingClientRect(), safe = document.getElementById('safe')!.getBoundingClientRect();
     // Does the picture reach the lower edge of the phone?
     const page = `page ${Math.round(height)} inner ${window.innerHeight} screen ${window.screen.height} safe ${Math.round(safe.top - top)}/${Math.round(top + height - safe.bottom)}`;
-    return `RUN floor ${p.topFloor}  seed ${sim!.seed}  replay ${lastCheck}\n${this.played}\n${page}\n>25ms ${this.late} (own ${this.lateOwn}) of ${this.frames}  worst ${this.worst.toFixed(0)}, ${this.worstNote}\n${this.frameLog.report()}\n>25/1000: ${LEVELS.map((v) => `${v[0]!.toUpperCase()} ${this.lateShare[v] ?? '-'}`).join('  ')}  pictures ${this.stock.pictures.count}  ${this.pace.refresh.ms ? Math.round(1000 / this.pace.refresh.ms) : '?'} Hz`;
+    return `RUN floor ${p.topFloor}  seed ${sim!.seed}  replay ${lastCheck}\n${this.played}\n${page}\n>25ms ${this.late} (own ${this.lateOwn}) of ${this.frames}  worst ${this.worst.toFixed(0)}, ${this.worstNote}\n${this.frameLog.report()}\n>25/1000: ${LEVELS.map((v) => `${v[0]!.toUpperCase()} ${this.lateShare[v] ?? '-'}`).join('  ')}  pictures ${this.stock.pictures.count}, painter ${this.stock.painter.state}  ${this.pace.refresh.ms ? Math.round(1000 / this.pace.refresh.ms) : '?'} Hz`;
   }
 
   private measure(): void {

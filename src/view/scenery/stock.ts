@@ -1,12 +1,13 @@
 import type Phaser from 'phaser';
 import { zoneIndex } from '../../core/tower';
-import { shed } from '../art/bake';
 import { dropBench } from '../art/glitchArt';
 import { describeFor } from '../art/sceneryArt';
 import type { ViewSize } from '../app';
 import type { Music } from '../audio/music';
 import type { Quality } from '../quality';
 import { SkyPainter } from '../sky/SkyPainter';
+import { Painter } from './painter';
+import { textureShelf } from './shelf';
 import { PictureStore } from './store';
 import { ZONE_SPECS, zoneArts } from './zones';
 
@@ -16,11 +17,13 @@ const skyOf = (zone: number): string[] => (ZONE_SPECS[zone]?.beats[0]!.layers ??
 export class Stock {
   readonly pictures: PictureStore;
   readonly skies: SkyPainter;
+  /** Also paints the names of the gates. */
+  readonly painter = new Painter();
   private size = '';
 
   constructor(game: Phaser.Game, private readonly music: Music, private readonly startFloor: () => number) {
     this.skies = new SkyPainter(game);
-    this.pictures = new PictureStore({ put: (key, canvas) => { game.textures.addCanvas(key, canvas); shed(canvas); dropBench(); }, drop: (key) => { game.textures.remove(key); } }, describeFor({ width: 1, unit: 1, tall: 1, foot: 0 }));
+    this.pictures = new PictureStore(textureShelf(game, dropBench), describeFor({ width: 1, unit: 1, tall: 1, foot: 0 }));
   }
 
   /** Called before anything is drawn. Another size of the screen makes everything old useless. */
@@ -29,7 +32,8 @@ export class Stock {
     const { unit, tall, foot } = view.layout, size = `${view.width} ${unit} ${tall} ${foot}`;
     if (size === this.size) return;
     this.size = size;
-    this.pictures.restart(describeFor({ width: view.width, unit, tall, foot }));
+    const stage = { width: view.width, unit, tall, foot };
+    this.pictures.restart(describeFor(stage), { painter: this.painter, order: (art) => ({ what: 'scenery', art, stage }) });
   }
   /** The graphics were lost: nothing made before exists any more. */
   lost(): void {

@@ -50,7 +50,7 @@ it('tells what much work of our own belongs to', () => {
   log.add(16.7, 9);
   log.mark('load');
   log.add(16.7, 2);
-  expect(log.report()).toContain('own 8+ in run 2: land 0 touch 0 load 0 save 0 gate 1');
+  expect(log.report()).toContain('own 8+ 2: land 0 touch 0 load 0 save 0 gate 1');
   log.reset();
-  expect(log.report()).toContain('own 8+ in run 0:');
+  expect(log.report()).toContain('own 8+ 0:');
 });

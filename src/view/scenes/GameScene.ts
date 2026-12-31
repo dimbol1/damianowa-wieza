@@ -132,7 +132,7 @@ export class GameScene extends BaseScene {
     const behind = this.children.list.slice();
     this.overdrive = new Overdrive(this, l, calm, particles);
     // Behind the platforms: the letters may be huge and still never hide a place to land.
-    this.gate = new ZoneGate(this, l, this.app.texts, calm, this.flash, particles);
+    this.gate = new ZoneGate(this, l, this.app.texts, calm, this.flash, particles, stock.painter);
     this.gate.reset(this.player.y);
     this.news = new Announcer(this, l, this.app.texts, big, calm, shake);
     this.path = new PlatformLights(this, this.slots, u, calm);
