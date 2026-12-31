@@ -3,7 +3,7 @@ import { comboTier, resultOf } from '../src/core/combo';
 import { COMBO, POINTS_PER_FLOOR } from '../src/core/config';
 import { offsetAt } from '../src/core/elements';
 import { AIR } from '../src/core/movement';
-import { packPerks } from '../src/core/perks';
+import { comboTicks, packPerks } from '../src/core/perks';
 import { withHero, type HeroId } from '../src/core/powers';
 import { createSim, stepSim, type PlayerState, type SimState } from '../src/core/simulation';
 import { floorY, platformAt } from '../src/core/tower';
@@ -26,9 +26,9 @@ function land(s: SimState, floor: number): void {
 }
 const ROPE = packPerks({ rescue: 1 });
 
-describe('a rescue ends the combo', () => {
-  it.each([['Second Chance', ROPE, 0, null], ['CTRL+Z', 0, 1, null], ['Second Chance, golem', ROPE, 0, 'golem'], ['CTRL+Z, golem', 0, 1, 'golem'], ['CTRL+Z, golem after a stumble', 0, 1, 'golem']] as [string, number, number, HeroId | null][])('%s: the points stay, the landing begins nothing, the next jump does', (name, perks, undo, hero) => {
-    const { s, p } = falling(withHero(perks, hero), { undo, power: name.endsWith('stumble') ? 1 : 0 }), before = resultOf(p);
+describe('a rescue', () => {
+  it.each([['Second Chance again', packPerks({ rescue: 2 }), 0, null], ['CTRL+Z', 0, 1, null], ['Second Chance again, golem', ROPE, 0, 'golem'], ['CTRL+Z, golem', 0, 1, 'golem'], ['CTRL+Z, golem after a stumble', 0, 1, 'golem']] as [string, number, number, HeroId | null][])('%s ends the combo: the points stay, the landing begins nothing, the next jump does', (name, perks, undo, hero) => {
+    const { s, p } = falling(withHero(perks, hero), { undo, rescues: name.includes('again') ? 1 : 0, power: name.endsWith('stumble') ? 1 : 0 }), before = resultOf(p);
     step(s);
     expect([p.alive, p.floor, p.comboFloors, p.comboJumps, p.comboTicks, p.power]).toEqual([1, AIR, 0, 0, 0, 0]);
     expect([p.bonus, p.bestCombo, resultOf(p)]).toEqual([900, 30, before]);
@@ -42,9 +42,25 @@ describe('a rescue ends the combo', () => {
     expect(p.floor - from).toBeGreaterThanOrEqual(COMBO.minFloors);
     expect([p.comboFloors, p.comboJumps]).toEqual([p.floor - from, 1]);
   });
+  it.each([[null, ROPE], ['golem', 0], ['paper', 0], ['owl', 0], ['dragon', 0]] as [HeroId | null, number][])('the first Second Chance keeps the combo, the second does not (%s)', (hero, perks) => {
+    const { s, p } = falling(withHero(perks || ROPE, hero), { comboTicks: 5 }), before = resultOf(p), full = comboTicks(p.perks);
+    step(s);
+    expect([p.alive, p.rescues, p.comboFloors, p.comboJumps, p.comboTicks, p.bonus]).toEqual([1, 1, 30, 8, full, 0]);
+    expect(resultOf(p)).toEqual(before);
+    // The throw adds nothing, but there is a full bar for the next jump, and it goes on from there.
+    p.cameraY = floorY(66);
+    land(s, 70);
+    expect([p.floor, p.comboFloors, p.comboJumps, p.comboTicks]).toEqual([70, 30, 8, full]);
+    land(s, 73);
+    expect([p.comboFloors, p.comboJumps]).toEqual([33, 9]);
+    if (hero === null) return;
+    Object.assign(p, { floor: AIR, y: p.cameraY - 2, vy: -5 });
+    step(s);
+    expect([p.alive, p.rescues, p.comboFloors, p.bonus]).toEqual([1, 2, 0, 33 * 33]);
+  });
   it('without a combo it costs nothing, and too short a one gives nothing', () => {
     for (const [comboFloors, comboJumps] of [[0, 0], [4, 1]]) {
-      const { s, p } = falling(ROPE, { comboFloors, comboJumps, comboTicks: comboFloors ? 90 : 0 });
+      const { s, p } = falling(packPerks({ rescue: 2 }), { rescues: 1, comboFloors, comboJumps, comboTicks: comboFloors ? 90 : 0 });
       step(s);
       expect([p.alive, p.bonus, p.comboFloors, comboTier(p.comboFloors)]).toEqual([1, 0, 0, 0]);
       expect(resultOf(p).score).toBe(p.topFloor * POINTS_PER_FLOOR);

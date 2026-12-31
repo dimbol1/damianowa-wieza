@@ -277,7 +277,8 @@ export class GameScene extends BaseScene {
       audio.rescue();
       this.hero.kicked(p);
       this.fx.rescue(p.x, p.y);
-      if (comboFloors > 0) { audio.comboOver(); this.numbers.showOver(); }
+      // The first Second Chance keeps the combo: then there is nothing to mourn.
+      if (comboFloors > 0 && p.comboFloors === 0) { audio.comboOver(); this.numbers.showOver(); }
     } else if (p.kicked > kicked) {
       audio.kick();
       this.hero.kicked(p);

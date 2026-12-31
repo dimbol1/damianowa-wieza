@@ -1,5 +1,5 @@
 import { WALL_KICK, COMBO, STEP_HZ } from './config';
-import { HERO, HEROES, heroOf, MASTER, RECALL } from './powers';
+import { HERO, HEROES, heroOf, MASTER, masterLives, RECALL, talentOf } from './powers';
 
 /**
  * Abilities bought in the game. A run without them follows exactly the rules of `RULES_VERSION`; what a run had is part of it,
@@ -42,6 +42,8 @@ export function packPerks(levels: Readonly<Partial<Record<Perk, number>>>): numb
 export const isPerks = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0 && (v as number) < (heroOf(v as number) === 'dragon' ? 2 : 1) * RECALL && (v as number) % MASTER < HERO * (HEROES.length + 1);
 
 /** Length of the full combo bar, steps. */
-export const comboTicks = (perks: number): number => Math.floor((COMBO.timeS + PERK.combo[perkLevel(perks, 'combo')]!) * STEP_HZ + 0.5);
+export const comboTicks = (perks: number): number => Math.floor((COMBO.timeS + PERK.combo[perkLevel(perks, 'combo')]! + talentOf(perks).combo) * STEP_HZ + 0.5);
+/** How many falls the rope may undo in one climb. */
+export const livesOf = (perks: number): number => PERK.rescue[perkLevel(perks, 'rescue')]! + talentOf(perks).lives + masterLives(perks);
 /** Do the walls throw this player back now? */
 export const wallsLit = (perks: number, comboFloors: number): boolean => comboFloors >= PERK.wall[perkLevel(perks, 'wall')]!;

@@ -386,3 +386,11 @@
 - **Zasady 16, a nie znacznik w `perks`:** znacznik był dobry dla samego Smoka, a tu zmienia się każda gra.
 - **Wzorce nagrane od nowa** dopiero po sprawdzeniu, że nowy kod ze starymi liczbami daje w 300 grach wszystkich postaci to samo co v0.9.7. Dawne `rules13.test.ts` to teraz `rules16.test.ts`.
 - **Etap 8J ma numer v0.9.8,** bo v0.9.7 zajął w międzyczasie Etap 8K.
+
+## v0.9.9: postacie od nowa (zasady 17)
+- **Premia „Na start” zamiast darmowych poziomów umiejętności:** każdy kupiony poziom dalej coś daje.
+- **Dodatkowe życie dla każdej kupionej postaci:** bez niego sama premia prawie nie pomagała, bo jeden błąd kończył grę.
+- **Uniesienie Origami zostaje w Mistrzostwie:** dane od początku pogarszało wynik bota (719 → 520 przy uniesieniu 14).
+- **Mistrzostwo Mossy i Draco z życiem:** same potknięcia i mocniejsze skrzydła nic już botowi nie dawały.
+- **Combo zachowuje tylko pierwszy ratunek (Damian),** zmienia decyzję z v0.9.2. CTRL+Z nadal kończy combo.
+- `tests/rules17.test.ts` liczy najwyżej 5 minut wspinaczki, bo gry są dłuższe.

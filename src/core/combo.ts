@@ -44,10 +44,10 @@ export function countDown(p: PlayerState, tick = 0): void {
 export function landedOn(p: PlayerState, floor: number): void {
   const from = p.lastFloor, gained = floor - from;
   p.lastFloor = floor;
-  // Thrown up after a fall: nobody has jumped here.
-  if (from < 0) return;
+  // Thrown up after a fall: nobody has jumped here. A combo that was saved gets time for the next run-up.
+  if (from < 0) { if (p.comboFloors > 0) p.comboTicks = comboTicks(p.perks); return; }
   if (gained < COMBO.minFloors) {
-    // The golem may stumble once in every combo, a master three times. The bar runs on.
+    // The golem may stumble three times in every combo, a master five times. The bar runs on.
     if (p.comboFloors > 0 && is(p, 'golem') && p.power < (masters(p, 'golem') ? GOLEM.masterStumbles : GOLEM.stumbles)) { p.power++; return; }
     finishCombo(p);
     return;

@@ -1,7 +1,7 @@
-import { ZONES } from '../core/config';
+import { MOVE, ZONES } from '../core/config';
 import { PERK_LEVELS, PERKS } from '../core/perks';
 import type { Texts } from '../locales/pl';
-import { HEROES, type HeroId } from '../core/powers';
+import { HEROES, TALENTS, type HeroId } from '../core/powers';
 import { heroOfLook, isHero, isOutfit, OUTFITS, SKINS, TRAILS, type Look } from '../meta/looks';
 import { bestOf, type SaveData } from '../meta/save';
 import { canBuy, isMastered, levelsOf, lookOf, ownedHeroes, sparks, termsOf, wornHero, type Item, type Terms } from '../meta/shop';
@@ -19,6 +19,11 @@ const FRAMING: Readonly<Record<HeroId, readonly [x: number, y: number, size: num
 
 /** The basic character is called like the clothes everybody starts in. */
 export const heroName = (hero: HeroId | null | undefined, t: Texts): string => (hero ? t.heroes[hero] : t.skins[SKINS[0]]);
+/** What he brings along, compared with the basic one: run-up on a platform, height of a jump at full speed, seconds of the combo bar. */
+export function talentText(hero: HeroId, t: Texts): string {
+  const { jump, run, combo } = TALENTS[hero], full = MOVE.jumpBase + MOVE.maxSpeed * MOVE.jumpPerSpeed;
+  return t.talentText.replace('#', String(Math.round((run / MOVE.acceleration) * 100))).replace('@', String(Math.round(((full + jump) ** 2 / full ** 2 - 1) * 100))).replace('$', count(combo));
+}
 const lookName = (look: Look, t: Texts): string => (isOutfit(look) ? t.outfits[look] : isHero(look) ? t.heroes[look] : t.skins[look]);
 export const itemName = (item: Item, t: Texts): string => (item.kind === 'perk' ? t.forHero.replace('$', t.perkNames[item.id]).replace('#', heroName(item.hero, t)) 
   : item.kind === 'master' ? t.forHero.replace('$', t.masterNames[item.id]).replace('#', heroName(isHero(item.id) ? item.id : null, t))
@@ -111,6 +116,7 @@ export class ShopPanel {
       el('strong', '', side).textContent = name;
       if (!id) el('p', '', side).textContent = t.basicHero;
       const powers = el('ul', 'powers', side);
+      if (id) { const li = el('li', '', powers); el('b', '', li).textContent = t.talent; li.append(`: ${talentText(id, t)}`); }
       if (id) for (const [power, text] of t.powers[id]) { const li = el('li', '', powers); el('b', '', li).textContent = power!; li.append(`: ${text}`); }
       if (isMastered(save, id)) { const li = el('li', '', powers); el('b', '', li).textContent = `★ ${t.masterNames[id ?? SKINS[0]]}`; li.append(`: ${t.masterText[id ?? SKINS[0]]}`); }
       if (terms) { const row = el('div', 'card-row', card); this.needs(el('div', '', row), terms); this.buyButton(row, item, terms.price); continue; }

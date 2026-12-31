@@ -45,9 +45,10 @@ describe('steering in the air', () => {
     // Still not nervous.
     expect(turn(null, DOWN)).toBeGreaterThan(0.8);
   });
-  it('origami turns back and the dragon speeds up the quickest of all, both on the way up and down', () => {
+  it('origami and the dragon turn back, and the dragon speeds up, the quickest of all, both on the way up and down', () => {
     for (const vy of [UP, DOWN]) for (const other of [null, ...HEROES]) {
-      if (other !== 'paper') expect(brake('paper', vy), `${other}`).toBeLessThan(brake(other, vy) * 0.75);
+      if (other !== 'paper' && other !== 'dragon') expect(brake('paper', vy), `${other}`).toBeLessThan(brake(other, vy) * 0.75);
+      expect(brake('dragon', vy)).toBeLessThanOrEqual(brake(other, vy));
       if (other !== 'dragon') expect(speedUp('dragon', vy), `${other}`).toBeLessThan(speedUp(other, vy) * 0.75);
     }
   });

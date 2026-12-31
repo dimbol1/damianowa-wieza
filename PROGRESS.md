@@ -1,8 +1,36 @@
 # Stan prac
 
-**Hopvolt** (do v0.6.6 „Damianowa Wieża”). **Etapy 0-6** zatwierdzone (v0.6.6, 26.12.2026). **Etap 7 (v0.7.1)** zatwierdzony 26.12.2026. **Etap 8A (v0.8.0, zasady 13)** sprawdzony przez Damiana 27.12.2026. **Etap 8B (v0.8.1 i v0.8.2, zasady 13)** opublikowany 27.12.2026, strefy i płynność zaakceptowane przez Damiana 27.12.2026. **Etap 8C (v0.9.0, zasady 14)** zatwierdzony przez Damiana 27.12.2026. **Etap 8D (v0.9.1, zasady 14)** zatwierdzony przez Damiana 29.12.2026: 20 skórek postaci. **Etap 8E (v0.9.2, zasady 15)** opublikowany 29.12.2026, czeka na sprawdzenie przez Damiana. **Etap 8F (v0.9.3, zasady 15)** gotowy 29.12.2026: Mistrzostwo postaci. **Etap 8G (v0.9.4, zasady 15)** 29.12.2026: reakcja Smoka na skok i rytm klatek, czeka na sprawdzenie przez Damiana. **Etap 8H (v0.9.5, zasady 15)** 29.12.2026: Draco, nowe osiągnięcia, „Zacznij od nowa”. **Etap 8I (v0.9.6, zasady 15)** 30.12.2026: nowe wymogi postaci i umiejętności. **Etap 8K (v0.9.7, zasady 15)** 30.12.2026: wyższe combo skórek. **Etap 8J (v0.9.8, zasady 16)** opublikowany 30.12.2026: szybsze sterowanie w locie, czeka na sprawdzenie przez Damiana.
+**Hopvolt** (do v0.6.6 „Damianowa Wieża”). **Etapy 0-6** zatwierdzone (v0.6.6, 26.12.2026). **Etap 7 (v0.7.1)** zatwierdzony 26.12.2026. **Etap 8A (v0.8.0, zasady 13)** sprawdzony przez Damiana 27.12.2026. **Etap 8B (v0.8.1 i v0.8.2, zasady 13)** opublikowany 27.12.2026, strefy i płynność zaakceptowane przez Damiana 27.12.2026. **Etap 8C (v0.9.0, zasady 14)** zatwierdzony przez Damiana 27.12.2026. **Etap 8D (v0.9.1, zasady 14)** zatwierdzony przez Damiana 29.12.2026: 20 skórek postaci. **Etap 8E (v0.9.2, zasady 15)** opublikowany 29.12.2026, czeka na sprawdzenie przez Damiana. **Etap 8F (v0.9.3, zasady 15)** gotowy 29.12.2026: Mistrzostwo postaci. **Etap 8G (v0.9.4, zasady 15)** 29.12.2026: reakcja Smoka na skok i rytm klatek, czeka na sprawdzenie przez Damiana. **Etap 8H (v0.9.5, zasady 15)** 29.12.2026: Draco, nowe osiągnięcia, „Zacznij od nowa”. **Etap 8I (v0.9.6, zasady 15)** 30.12.2026: nowe wymogi postaci i umiejętności. **Etap 8K (v0.9.7, zasady 15)** 30.12.2026: wyższe combo skórek. **Etap 8J (v0.9.8, zasady 16)** opublikowany 30.12.2026: szybsze sterowanie w locie, czeka na sprawdzenie przez Damiana. **Etap 8L (v0.9.9, zasady 17)** 31.12.2026: mocniejszy start postaci, combo po pierwszym upadku; na gałęzi `etap-8l`, do `main` po zgodzie Damiana.
 
 Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` na `main`). Rekordy Damiana: 654 piętra, combo 632, z umiejętnościami 1684 piętra, combo 1443, wynik 2 096 679.
+
+## Nowe w v0.9.9: postacie od nowa, combo po upadku (zasady 17)
+Na życzenie Damiana: nowa postać bez umiejętności ma być krokiem naprzód, a Draco najmocniejszy.
+- **Pierwszy ratunek Second Chance zachowuje combo** z pełnym paskiem, także po lądowaniu. Wyrzut nic do combo nie dodaje. Drugi i dalsze upadki oraz CTRL+Z kończą combo jak dotąd.
+- **„Na start” (`TALENTS`, `talentOf`)** dodaje się do kupionych poziomów. Każda z czterech postaci ma też jedno dodatkowe życie:
+
+| | Rozbieg | Wybicie | Pasek combo | Zmiany mocy | Mistrzostwo |
+|---|---|---|---|---|---|
+| Origami | +5 | +1,8 | +0,4 s | bez zmian | uniesienie 23 (było 20) |
+| Mossy | +5,5 | +1,9 | +0,5 s | 3 potknięcia (było 1) | 5 potknięć (było 3), +1 życie |
+| Sowa | +6 | +2 | +0,6 s | z miejsca 3 piętra (było 2) | bez zmian |
+| Draco | +7 | +2,4 | +0,8 s | w powietrzu 27 / 31 i zawracanie 58 / 66, z miejsca 3 piętra, ściana bez straty, trzeci skok od combo 40 (było 50) | bez zmian, +1 życie |
+
+- Bot przeciętny (2, 4, 4, Origami szybuje), start od 0, 40 wież (przed: 20-60), mediana pięter. Poziom to wszystkie 5 umiejętności na tym poziomie:
+
+| Postać | Bez, przed → po | Poziom 1, po | Poziom 2, po | Poziom 3, po | Z Mistrzostwem, przed → po |
+|---|---|---|---|---|---|
+| Midnight | 315 → 337 | 551 | 738 | 979 | 1266 → 1151 |
+| Origami | 326 → 589 | 753 | 1224 | 1970 | 933 → 2353 |
+| Mossy | 396 → 907 | 1490 | 1826 | 2664 | 1453 → 2824 |
+| Sowa | 591 → 1486 | 2652 | 3019 | 3341 | 1519 → 3544 |
+| Draco | 943 → 2975 | 3583 | 4256 | 4618 | 4259 → 4999 |
+
+- Midnight bez ratunków gra co do kroku jak na zasadach 16, różnice w tabeli to inne wieże i zachowane combo.
+- Prawie bezbłędny bot z Draco i kompletem: 4 gry, 24,7-25,6 min. Gra nadal zawsze się kończy.
+- **Zarabianie przyspiesza** (`tools/economy.ts learner`, 4 wieże, minuty gry do zakupu, przed → po): Origami 28 → ok. 23, Mossy 101 → ok. 68, Sowa 213 → ok. 139, Draco nikt w 120 gier → ok. 5 h. Cen nie zmieniano, decyzja Damiana.
+- Zasady 17: lista wspinaczek, duchy, linki i przerwana gra z v0.9.8 odpadają. Rekordy, Iskry i zakupy zostają.
+- Do sprawdzenia na iPhonie: skok Sowy i Draco z miejsca, start każdej postaci bez umiejętności, combo po upadku.
 
 ## Nowe w v0.9.8: sterowanie w locie (zasady 16)
 Na życzenie Damiana: trochę szybciej na boki w powietrzu, najmocniej przy spadaniu. Ziemia, lód, skok, spadanie i `maxSpeed` bez zmian. Wartości w j./s² (`MOVE`, `PAPER`, `DRAGON`, wybiera je `airRate`):
@@ -134,7 +162,7 @@ Na życzenie Damiana. Strefy, ceny umiejętności, skórki, ślady i Mistrzostwo
 | prawie bezbłędny | bez | 5131 (286) | 5497 (282) | 6035 (292) |
 | prawie bezbłędny | wszystkie | 7421 (300) | 7584 (300) | 7614 (300) |
 
-- Bez Sowy gra daje co do kroku to samo co na zasadach 13: porównane 1920 gier bota ze starym kodem i do v0.9.7 na stałe w `tests/rules13.test.ts` (od zasad 16 `tests/rules16.test.ts`).
+- Bez Sowy gra daje co do kroku to samo co na zasadach 13: porównane 1920 gier bota ze starym kodem i do v0.9.7 na stałe w `tests/rules13.test.ts` (od zasad 17 `tests/rules17.test.ts`).
 
 ## Wcześniej w Etapie 8
 - **v0.8.2, płynność (`pace.ts`):** jedno wywołanie to jedno odświeżenie, gra przesuwa się o pełne odświeżenia. iPhone, 60 klatek: 4971 z 5128 po 2 odświeżenia, 0 za wcześnie; 120: 11 542 z 11 753 po 1. Damian: „gra się lepiej”. Safari i gra z ikony mają u niego osobne zapisy, aktualny jest ten z ikony. W panelu linijka `refreshes`.

@@ -52,15 +52,15 @@ describe('rules', () => {
     const [a, b] = both('paper', (s, p) => { air(p, { vy: -3 }); run(s, RIGHT, 7); return [p.vy, p.vx]; });
     expect(b).toEqual(a);
     // Pressed just before the landing: it lands and jumps.
-    const [, jumped] = both('paper', (s, p) => { run(s, JUMP); run(s, 0); while (p.vy > -3) run(s, 0); run(s, JUMP); const { power } = p; let landed = 0; for (let i = 0; i < 9 && p.vy <= 0; i++) { run(s, JUMP); landed = p.lastFloor; } return [power, p.vy > 10, landed]; });
+    const [, jumped] = both('paper', (s, p) => { run(s, JUMP); run(s, 0); while (p.vy > -5) run(s, 0); run(s, JUMP); const { power } = p; let landed = 0; for (let i = 0; i < 9 && p.vy <= 0; i++) { run(s, JUMP); landed = p.lastFloor; } return [power, p.vy > 10, landed]; });
     expect(jumped).toEqual([0, true, expect.any(Number)]);
   });
-  it('Mossy may stumble three times in a combo', () => {
+  it('Mossy may stumble five times in a combo', () => {
     const stumbles = (s: SimState, p: PlayerState): number => {
       Object.assign(p, { comboFloors: 12, comboJumps: 4, comboTicks: 100 });
       for (let n = 0; ; n++) { Object.assign(p, { floor: AIR, y: p.lastFloor * TOWER.floorGap + 0.02, vy: -1 }); run(s, 0); if (!p.comboFloors) { expect(p.power).toBe(0); return n; } }
     };
-    expect(both('golem', stumbles)).toEqual([1, 3]);
+    expect(both('golem', stumbles)).toEqual([3, 5]);
   });
   it('the clock of the owl strikes at the full and at the half hour', () => {
     const strikes = both('owl', () => 0).map((_, master) => Array.from({ length: 24 }, (_x, jumps) => {

@@ -3,8 +3,8 @@ import { BODY, BOOST, CAMERA, COMBO, CRUMBLE, DEEP, ICE, MOVE, SCROLL, SPRING, S
 import { boostReached, boostTicks, Boost, fallMost, hazardStarts, hazardStep, isCounted, isFrozen, pushAt, shiftNow } from './events';
 import { isGone, Kind, offsetAt } from './elements';
 import { Button } from './input';
-import { comboTicks, PERK, perkLevel, RESCUE_SPEED, wallsLit } from './perks';
-import { DRAGON, GOLEM, is, masters, NIGHT, OWL, PAPER, recalls } from './powers';
+import { comboTicks, livesOf, PERK, perkLevel, RESCUE_SPEED, wallsLit } from './perks';
+import { DRAGON, GOLEM, is, masters, NIGHT, OWL, PAPER, recalls, talentOf } from './powers';
 import type { PlayerState } from './simulation';
 import { floorY, platformAt, zoneStart } from './tower';
 
@@ -89,12 +89,12 @@ export const glides = (p: PlayerState): boolean => (p.buttons & Button.Jump) !==
 
 function groundRate(p: PlayerState, turning: boolean, ice: boolean): number {
   if (turning) return ice ? ICE.turn : MOVE.groundTurn;
-  return runAcceleration(comboTier(p.comboFloors)) + (p.boost === Boost.Espresso ? BOOST.espressoRun : 0) + PERK.run[perkLevel(p.perks, 'run')]!;
+  return runAcceleration(comboTier(p.comboFloors)) + (p.boost === Boost.Espresso ? BOOST.espressoRun : 0) + PERK.run[perkLevel(p.perks, 'run')]! + talentOf(p.perks).run;
 }
 /** In the air the steering is quickest while falling: then there is a platform to hit. */
 function airRate(p: PlayerState, turning: boolean): number {
   const falling = p.vy < 0;
-  if (turning) { const by = is(p, 'paper') ? PAPER : MOVE; return falling ? by.fallTurn : by.airTurn; }
+  if (turning) { const by = is(p, 'paper') ? PAPER : is(p, 'dragon') ? DRAGON : MOVE; return falling ? by.fallTurn : by.airTurn; }
   if (is(p, 'dragon')) return falling ? DRAGON.fall : DRAGON.air;
   return falling ? MOVE.fallAcceleration : MOVE.airAcceleration;
 }
@@ -126,7 +126,7 @@ function moveSideways(p: PlayerState, before: number, carry: number): void {
   p.x = side < 0 ? min : max;
   if (p.vx * side <= 0) return;
   if (Math.abs(p.vx) < MOVE.wallMinSpeed) { p.vx = 0; return; }
-  p.vx = -p.vx * (is(p, 'golem') ? GOLEM.wallKeep : MOVE.wallKeep);
+  p.vx = -p.vx * (is(p, 'golem') ? GOLEM.wallKeep : is(p, 'dragon') ? DRAGON.wallKeep : MOVE.wallKeep);
   p.wallTicks = WALL_GRACE;
 }
 
@@ -221,8 +221,9 @@ export function stepPlayer(p: PlayerState, buttons: number, seed: number, tick: 
     const charged = p.boost === Boost.Charge ? 1 : 0;
     p.vy = jumpSpeed(p.vx, Math.min(COMBO.tiers.length, comboTier(p.comboFloors) + charged + (masters(p, null) ? NIGHT.ahead : 0)));
     if (charged && --p.boostLeft <= 0) endBoost(p);
-    if (p.perks > 0) p.vy = Math.min(SPRING.most, p.vy + PERK.jump[perkLevel(p.perks, 'jump')]!);
+    if (p.perks > 0) p.vy = Math.min(SPRING.most, p.vy + PERK.jump[perkLevel(p.perks, 'jump')]! + talentOf(p.perks).jump);
     if (is(p, 'owl')) p.vy = Math.max(OWL.jump, p.vy);
+    if (is(p, 'dragon')) p.vy = Math.max(DRAGON.jump, p.vy);
     if (strikesNext(p)) { p.vy = Math.max(OWL.strike, p.vy); p.power = 1; }
     // The last floor stood on: also right for a late jump after leaving an edge.
     if (platformAt(seed, p.lastFloor).kind === Kind.Spring) p.vy = Math.min(SPRING.most, p.vy + SPRING.add);
@@ -259,15 +260,17 @@ export function stepPlayer(p: PlayerState, buttons: number, seed: number, tick: 
   takeBoost(p, seed, tick + 1);
   moveCamera(p, tick);
   if (p.y + BODY.height >= p.cameraY) return;
-  if (p.undo > 0 || p.rescues < PERK.rescue[perkLevel(p.perks, 'rescue')]!) {
+  if (p.undo > 0 || p.rescues < livesOf(p.perks)) {
     // The rope throws the player up from the lower edge, and the camera takes a breath.
+    // The first Second Chance of a climb also saves the combo, with a full bar. Every other fall ends it.
+    const keeps = p.undo === 0 && p.rescues === 0;
     if (p.undo > 0) p.undo = 0; else p.rescues++;
     p.y = p.cameraY - BODY.height;
     p.vy = RESCUE_SPEED;
     p.floor = AIR;
     p.kicked = p.scrollV = p.coyote = 0;
-    // The fall ends the combo, with its points. The way up is a gift, so the landing after it does not begin a new one.
-    finishCombo(p);
+    // The way up is a gift, so the landing after it neither adds to the combo nor begins a new one.
+    if (!keeps) finishCombo(p); else if (p.comboFloors > 0) p.comboTicks = comboTicks(p.perks);
     p.lastFloor = AIR;
     return;
   }
