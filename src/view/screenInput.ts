@@ -7,7 +7,10 @@ const KEYS: Record<string, number> = {
   Space: Button.Jump, ArrowUp: Button.Jump, KeyW: Button.Jump,
 };
 
-export type TouchKind = 'tap' | 'lift' | 'move';
+/** `jump`, `hand`: a finger comes down to jump or to steer. */
+export type TouchKind = 'jump' | 'hand' | 'other';
+/** Ways to listen to fingers: touches of the picture, touches of an empty plate above it, and pointer events of that plate. */
+export const WAYS = ['touch', 'plate', 'pointer'] as const;
 
 /** Touch, mouse and keyboard for one local player. Coordinates are CSS pixels. */
 export class ScreenInput implements InputSource {
@@ -16,21 +19,31 @@ export class ScreenInput implements InputSource {
   onTouch: (what: TouchKind) => void = () => undefined;
   private readonly presses = new PressFilter();
   private keys = 0;
-  /** Ways to listen to the fingers. */
-  private readonly listeners: [string, (e: TouchEvent) => void][];
-  private light: boolean | null = null;
+  private readonly touches: [string, (e: TouchEvent) => void][];
+  private readonly pointers: [string, (e: PointerEvent) => void][];
+  /** Nothing to see: whatever the phone looks up about a touched place, here is only an empty box. */
+  private readonly plate = document.createElement('div');
+  private way = 0;
   private touched = false;
 
   constructor(private readonly surface: HTMLElement) {
-    // The phone need not wait for our answer to a light listener, but then it also makes a mouse out of every tap.
-    const stop = (e: TouchEvent): void => { this.touched = true; if (!this.light) e.preventDefault(); };
-    const end = (e: TouchEvent): void => { stop(e); this.onTouch('lift'); for (const t of e.changedTouches) this.touch.up(t.identifier); };
-    this.listeners = [
-      ['touchstart', (e) => { stop(e); this.onTouch('tap'); for (const t of e.changedTouches) this.down(t.identifier, t.clientX, t.clientY); }],
-      ['touchmove', (e) => { stop(e); this.onTouch('move'); for (const t of e.changedTouches) this.touch.move(t.identifier, t.clientX, t.clientY); }],
-      ['touchend', end], ['touchcancel', end],
+    const start = (id: number, x: number, y: number): void => { this.touched = true; this.onTouch(this.down(id, x, y) ? 'jump' : 'hand'); };
+    const move = (id: number, x: number, y: number): void => { this.onTouch('other'); this.touch.move(id, x, y); };
+    const end = (id: number): void => { this.onTouch('other'); this.touch.up(id); };
+    const each = (f: (t: Touch) => void) => (e: TouchEvent): void => { e.preventDefault(); for (const t of e.changedTouches) f(t); };
+    const finger = (f: (e: PointerEvent) => void) => (e: PointerEvent): void => { if (e.pointerType !== 'mouse') f(e); };
+    this.touches = [
+      ['touchstart', each((t) => start(t.identifier, t.clientX, t.clientY))], ['touchmove', each((t) => move(t.identifier, t.clientX, t.clientY))],
+      ['touchend', each((t) => end(t.identifier))], ['touchcancel', each((t) => end(t.identifier))],
     ];
-    this.listen(false);
+    this.pointers = [
+      ['pointerdown', finger((e) => start(e.pointerId, e.clientX, e.clientY))], ['pointermove', finger((e) => move(e.pointerId, e.clientX, e.clientY))],
+      ['pointerup', finger((e) => end(e.pointerId))], ['pointercancel', finger((e) => end(e.pointerId))],
+    ];
+    this.plate.className = 'plate';
+    this.plate.hidden = true;
+    surface.append(this.plate);
+    for (const [type, f] of this.touches) surface.addEventListener(type, f as EventListener, { passive: false });
     surface.addEventListener('mousedown', (e) => { if (!this.touched) this.down(MOUSE_ID, e.clientX, e.clientY); });
     window.addEventListener('mousemove', (e) => this.touch.move(MOUSE_ID, e.clientX, e.clientY));
     window.addEventListener('mouseup', () => this.touch.up(MOUSE_ID));
@@ -45,14 +58,15 @@ export class ScreenInput implements InputSource {
     window.addEventListener('blur', () => this.release());
   }
 
-  /** `light`: the phone does not ask us whether it may do something of its own with a touch. The style of the page forbids that anyway. */
-  listen(light: boolean): void {
-    if (light === this.light) return;
-    this.light = light;
-    for (const [type, f] of this.listeners) {
-      this.surface.removeEventListener(type, f as EventListener);
-      this.surface.addEventListener(type, f as EventListener, { passive: light });
-    }
+  /** Fingers that are down keep the names they came with, so it is only changed while there are none. `way`: a place in `WAYS`. */
+  listen(way: number): void {
+    if (way === this.way) return;
+    const by = (n: number): [string, EventListener][] => (n === 2 ? this.pointers : this.touches) as [string, EventListener][];
+    for (const [type, f] of by(this.way)) this.surface.removeEventListener(type, f);
+    for (const [type, f] of by(way)) this.surface.addEventListener(type, f, { passive: false });
+    this.way = way;
+    this.plate.hidden = way === 0;
+    this.touch.fingers.length = 0;
   }
 
   sample(tick: number, playerId: number): InputFrame {
@@ -68,7 +82,9 @@ export class ScreenInput implements InputSource {
     this.presses.settle();
   }
 
-  private down(id: number, x: number, y: number): void {
-    if (this.touch.down(id, x, y)) this.presses.press(Button.Jump);
+  private down(id: number, x: number, y: number): boolean {
+    const jump = this.touch.down(id, x, y);
+    if (jump) this.presses.press(Button.Jump);
+    return jump;
   }
 }

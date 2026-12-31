@@ -54,16 +54,16 @@ it('tells what much work of our own belongs to', () => {
   log.reset();
   expect(log.report()).toContain('own 8+ 0:');
 });
-it('compares two ways to listen to fingers, every frame once', () => {
+it('compares the ways to listen to fingers, every frame once', () => {
   const log = new FrameLog();
-  log.finger('tap'); log.finger('move');
+  log.finger('jump'); log.finger('other');
   log.add(25);
   for (let i = 0; i < 9; i++) log.add(16.7);
-  log.light = true;
-  log.finger('lift');
+  log.way = 2;
+  log.finger('hand');
   log.add(16.7);
   // All climbs together.
   log.reset();
-  expect(log.report()).toContain('usual tap 1/3 lift 0/0 move 0/0 rest 0/7');
-  expect(log.report()).toContain('light tap 0/0 lift 0/1 move 0/0 rest 0/0');
+  expect(log.report()).toContain('touch jump 1/3 hand 0/0 other 0/0 rest 0/7');
+  expect(log.report()).toContain('point jump 0/0 hand 0/1 other 0/0 rest 0/0');
 });

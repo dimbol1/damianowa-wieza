@@ -25,7 +25,7 @@ import { computeLayout, type Layout } from './layout';
 import { GameScene } from './scenes/GameScene';
 import { StartScene } from './scenes/StartScene';
 import { firstLevel, LEVELS, QUALITY, QualityTuner, type Level, type Quality } from './quality';
-import { ScreenInput } from './screenInput';
+import { ScreenInput, WAYS } from './screenInput';
 import { unitOf } from './art/startArt';
 import { Pace } from './pace';
 import { padLayout } from './padLayout';
@@ -38,7 +38,7 @@ import { goOffline, mayReload, REST_MS, Updates } from './updates';
 
 /** After such a break the times are taken as they are. */
 const LONG_MS = 60;
-const VERSION = 'v0.9.12 · Etap 8M';
+const VERSION = 'v0.9.13 · Etap 8M';
 const KEEP_RUN_MS = 5000;
 /** Longer than this, a frame is visibly late. */
 const LATE_MS = 25;
@@ -54,7 +54,7 @@ const REDRAW_AFTER_MS = 900;
 const HUSH_MS = 10000;
 const TOP_FLOOR = 9999;
 /** So long each way to listen to fingers is tried in turn. */
-const LISTEN_MS = 15000;
+const LISTEN_MS = 10000;
 const store = () => window.localStorage;
 
 /** What the player wants to see. */
@@ -113,6 +113,7 @@ export class App implements Host {
   private readonly coarse = window.matchMedia('(pointer: coarse)');
   private game!: Phaser.Game;
   private lastFrame = 0;
+  private swapped = 0;
   private readonly frameTime = new FrameTime();
   /** Late frames of the current run, for diagnostics. */
   private late = 0;
@@ -327,7 +328,7 @@ export class App implements Host {
       this.stepsThisFrame = session.frame(even, counted);
       if (counts && measured > 0) this.frameLog.add(measured, this.ownMs, this.stepsThisFrame, shown);
       this.lastFrame = now;
-      this.tryLight(now);
+      this.tryWays(now);
       // Phones may drop the page without any event, so a running game is also kept regularly.
       if (session.phase === 'running' && now - this.keptAt > KEEP_RUN_MS) { this.keptAt = now; this.runs.keep(Date.now()); this.frameLog.mark('save'); }
     });
@@ -532,8 +533,7 @@ export class App implements Host {
   private guardPage(): void {
     for (const type of ['contextmenu', 'dblclick', 'selectstart']) document.addEventListener(type, (e) => e.preventDefault());
     this.guardTouch(true);
-    for (const type of ['touchend', 'mouseup', 'keydown'])
-      window.addEventListener(type, () => { if (this.session.phase !== 'paused' && !(this.session.phase === 'running' && this.audio.awake)) this.audio.unlock(); });
+    for (const type of ['mouseup', 'keydown']) window.addEventListener(type, this.sound);
     const away = () => {
       if (this.session.phase !== 'running') void this.leaveCopy(); this.input.release(); this.session.pause(); this.runs.keep(Date.now()); this.audio.suspend(); };
     document.addEventListener('visibilitychange', () => { if (document.hidden) { away(); this.box.leave('asleep'); } else this.box.back(); });
@@ -546,20 +546,24 @@ export class App implements Host {
   }
 
   private readonly refuse = (e: Event): void => { if (e.type !== 'touchmove' || !(e.target as Element).closest?.('.scroll')) e.preventDefault(); };
+  private readonly sound = (): void => { if (this.session.phase !== 'paused' && !(this.session.phase === 'running' && this.audio.awake)) this.audio.unlock(); };
   /** Zoom and moving the page: only long lists in the menus may be moved with a finger. */
   private guardTouch(on: boolean): void {
     for (const type of ['gesturestart', 'gesturechange', 'touchmove']) {
       document.removeEventListener(type, this.refuse);
       if (on) document.addEventListener(type, this.refuse, { passive: false });
     }
+    window.removeEventListener('touchend', this.sound);
+    if (on) window.addEventListener('touchend', this.sound);
   }
-  /** Only with the diagnostics open: every so often in a climb the other way to listen to fingers, so one climb compares both under the same conditions. */
-  private tryLight(now: number): void {
-    const light = this.session.phase === 'running' && !this.ui.diag.hidden && Math.floor(now / LISTEN_MS) % 2 === 1;
-    if (light === this.frameLog.light) return;
-    this.frameLog.light = light;
-    this.input.listen(light);
-    this.guardTouch(!light);
+  /** Only with the diagnostics open: every so often in a climb another way to listen to fingers, so one climb compares them under the same conditions. */
+  private tryWays(now: number): void {
+    const { frameLog, input } = this, on = this.session.phase === 'running' && !this.ui.diag.hidden;
+    if (on ? now - this.swapped < LISTEN_MS || input.touch.fingers.length > 0 : frameLog.way === 0) return;
+    this.swapped = now;
+    frameLog.way = on ? (frameLog.way + 1) % WAYS.length : 0;
+    input.listen(frameLog.way);
+    this.guardTouch(frameLog.way !== 2);
   }
 
   private guardGraphics(): void {

@@ -4,6 +4,10 @@
 
 Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` na `main`). Rekordy Damiana: 654 piętra, combo 632, z umiejętnościami 1684 piętra, combo 1443, wynik 2 096 679.
 
+## Nowe w v0.9.13: skąd spóźnienie po stuknięciu (zasady 17 bez zmian)
+- **Pomiar v0.9.12:** spóźnione obrazy 15 → 10 na 1000. Po przyłożeniu palca spóźnia się 439 z 1911 klatek (230 na 1000), bez dotyku 7 z 12 747 (0,5). To 92% wszystkich spóźnień. `light` bez różnicy (223 i 237 na 1000), więc usunięty.
+- **Nowe porównanie,** tylko z panelem, zmiana po 10 s, gdy żaden palec nie dotyka ekranu: `touch` jak dotąd, `plate` pusta warstwa nad obrazem, `point` zdarzenia wskaźnika bez żadnych `touch*`. Osobno skok (`jump`) i sterowanie (`hand`).
+
 ## Nowe w v0.9.12: porównanie dotyku (zasady 17 bez zmian)
 - **Pomiar v0.9.11:** długie klatki 471 → 7, `painter on`, spóźnione obrazy 20 → 15 na 1000. Reszta wypada przy krótkiej własnej pracy (17 na 1000), najczęściej po lądowaniu (60), czyli tam, gdzie gracz stuka skok.
 - **Podejrzany: Safari.** Zgłoszenia WebKit 149578 i 273336: dotknięcie opóźnia `requestAnimationFrame`.

@@ -13,6 +13,7 @@ body, #app { position: fixed; inset: 0; }
   color: var(--ink); font: 600 17px/1.35 'Barlow SC', system-ui, sans-serif; }
 #game, #ui { position: absolute; inset: 0; }
 #game canvas { display: block; }
+.plate { position: absolute; inset: 0; }
 #ui { pointer-events: none; isolation: isolate; }
 #ui button { pointer-events: auto; }
 #safe { position: absolute; visibility: hidden; inset: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0); }
