@@ -86,6 +86,8 @@ export interface SaveData {
   early: Early;
   /** Characters bought before their prices went up in v0.9.6: they count at the old ones. */
   earlyHeroes: HeroId[];
+  /** The same for those bought from v0.9.6 to v0.9.13. Nobody is in both lists. */
+  midHeroes: HeroId[];
   daily: DayBest | null;
   duel: DuelBest | null;
   /** Hints during the climb: on until they are finished or skipped. */
@@ -150,7 +152,7 @@ function parseTower(raw: Partial<TowerBest> | null | undefined, seed: number, pe
 export function freshSave(lang: Lang): SaveData {
   return {
     version: 2, lang, controls: 'slide', leftHanded: false, records: noRecords(), boosted: noRecords(), settings: { ...DEFAULT_SETTINGS },
-    total: 0, gathered: 0, missions: freshMissions(), skins: [], trails: [], skin: SKINS[0], clothes: SKINS[0], outfits: [], dressed: {}, trail: TRAILS[0], perks: {}, heroPerks: {}, gifts: {}, mastered: [], early: { trails: [], perks: {} }, earlyHeroes: [], daily: null, duel: null, tips: true,
+    total: 0, gathered: 0, missions: freshMissions(), skins: [], trails: [], skin: SKINS[0], clothes: SKINS[0], outfits: [], dressed: {}, trail: TRAILS[0], perks: {}, heroPerks: {}, gifts: {}, mastered: [], early: { trails: [], perks: {} }, earlyHeroes: [], midHeroes: [], daily: null, duel: null, tips: true,
   };
 }
 
@@ -193,8 +195,10 @@ export function parseSave(text: string | null, fallbackLang: Lang): SaveData {
     clean.early.trails = clean.trails.filter((s) => Array.isArray(early.trails) && early.trails.includes(s));
     clean.early.perks = parseLevels(early.perks, clean.perks);
     // The same for the characters: without the list, all of them were bought at the old prices.
-    const { earlyHeroes } = raw;
+    const { earlyHeroes, midHeroes } = raw;
     clean.earlyHeroes = HEROES.filter((h) => clean.skins.includes(h) && (earlyHeroes === undefined || (Array.isArray(earlyHeroes) && earlyHeroes.includes(h))));
+    // A save without the second list is from v0.9.13 or before: whoever is not in the first one was bought at the prices of v0.9.6.
+    clean.midHeroes = HEROES.filter((h) => clean.skins.includes(h) && !clean.earlyHeroes.includes(h) && (midHeroes === undefined || (Array.isArray(midHeroes) && midHeroes.includes(h))));
     // A save without this list is from the time when everybody shared the abilities: whoever is owned keeps them. Every save
     // written since then has the list, even an empty one, so this happens once.
     for (const h of HEROES) if (clean.skins.includes(h)) {

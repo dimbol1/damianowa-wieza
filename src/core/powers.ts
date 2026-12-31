@@ -22,18 +22,16 @@ export const masters = (p: { perks: number }, hero: HeroId | null): boolean => i
 
 /**
  * What every character brings along from the first climb, on top of the levels bought for him: extra take-off speed, j./s, extra acceleration
- * on a platform, j./s², seconds of the combo bar and extra lives. None has less of anything than the one before, so a new one is never a step back.
+ * on a platform, j./s², and seconds of the combo bar. Extra lives come only from Second Chance. None has less of anything than the one before, so a new one is never a step back.
  */
-export interface Talent { jump: number; run: number; combo: number; lives: number }
-const NONE: Talent = { jump: 0, run: 0, combo: 0, lives: 0 };
+export interface Talent { jump: number; run: number; combo: number }
+const NONE: Talent = { jump: 0, run: 0, combo: 0 };
 export const TALENTS: Readonly<Record<HeroId, Talent>> = {
-  paper: { jump: 1.8, run: 5, combo: 0.4, lives: 1 },
-  golem: { jump: 1.9, run: 5.5, combo: 0.5, lives: 1 },
-  owl: { jump: 2, run: 6, combo: 0.6, lives: 1 },
-  dragon: { jump: 2.4, run: 7, combo: 0.8, lives: 1 },
+  paper: { jump: 1.8, run: 5, combo: 0.4 },
+  golem: { jump: 1.9, run: 5.5, combo: 0.5 },
+  owl: { jump: 2, run: 6, combo: 0.6 },
+  dragon: { jump: 2.4, run: 7, combo: 0.8 },
 };
-/** Mastery of these two also brings one more life. */
-export const masterLives = (perks: number): number => (isMaster(perks) && ['golem', 'dragon'].includes(heroOf(perks) ?? '') ? 1 : 0);
 export const talentOf = (perks: number): Talent => { const hero = heroOf(perks); return hero ? TALENTS[hero] : NONE; };
 
 /** What the numbers of `PlayerState.power` mean: golem the stumbles in this combo, paper 1 after the lift of a master in this flight, owl 1 while the strike of the clock carries him, dragon beats of the wings in this flight. */

@@ -105,11 +105,11 @@ describe('characters', () => {
     run(lost, JUMP);
     expect([q.power, q.vy < OWL.jump]).toEqual([0, true]);
   });
-  it('owl: a fall is a fall, only his own life, the rope and CTRL+Z help', () => {
+  it('owl: a fall is a fall, only the rope and CTRL+Z help', () => {
     const fall = (perks: number, more: object = {}) => { const s = createSim(5, [0], 60, withHero(perks, 'owl')), p = s.players[0]!; Object.assign(p, { floor: AIR, cameraY: 113, y: 111.7, vy: -5, comboFloors: 30, comboJumps: 8, comboTicks: 50, ...more }); run(s, 0); return [p.alive, p.rescues, p.undo]; };
-    expect(fall(0)).toEqual([1, 1, 0]);
-    expect(fall(0, { rescues: 1 })).toEqual([0, 1, 0]);
-    expect(fall(packPerks({ rescue: 1 }), { rescues: 1 })).toEqual([1, 2, 0]);
+    expect(fall(0)).toEqual([0, 0, 0]);
+    expect(fall(packPerks({ rescue: 1 }))).toEqual([1, 1, 0]);
+    expect(fall(packPerks({ rescue: 1 }), { rescues: 1 })).toEqual([0, 1, 0]);
     expect(fall(0, { undo: 1 })).toEqual([1, 0, 0]);
   });
 

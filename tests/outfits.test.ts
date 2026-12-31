@@ -128,7 +128,7 @@ describe('skins of the characters in the save', () => {
     expect(sparks(mergeSaves(both, both))).toBe(sparks(both));
   });
   it('the next purchase and the dot look at the character that is worn, and say whose skin it is', () => {
-    const save: SaveData = { ...freshSave('pl'), skins: ['paper', 'golem'], skin: 'paper', gathered: 6300, records: { score: 0, floor: 60, combo: 5 } };
+    const save: SaveData = { ...freshSave('pl'), skins: ['paper', 'golem'], skin: 'paper', gathered: 9800, records: { score: 0, floor: 60, combo: 5 } };
     expect(sparks(save)).toBeLessThan(300);
     const goal = nextGoal(save)!;
     expect(goal.item).toEqual(of('headliner'));

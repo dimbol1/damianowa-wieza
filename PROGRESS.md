@@ -1,8 +1,34 @@
 # Stan prac
 
-**Hopvolt** (do v0.6.6 „Damianowa Wieża”). **Etapy 0-6** zatwierdzone (v0.6.6, 26.12.2026). **Etap 7 (v0.7.1)** zatwierdzony 26.12.2026. **Etap 8A (v0.8.0, zasady 13)** sprawdzony przez Damiana 27.12.2026. **Etap 8B (v0.8.1 i v0.8.2, zasady 13)** opublikowany 27.12.2026, strefy i płynność zaakceptowane przez Damiana 27.12.2026. **Etap 8C (v0.9.0, zasady 14)** zatwierdzony przez Damiana 27.12.2026. **Etap 8D (v0.9.1, zasady 14)** zatwierdzony przez Damiana 29.12.2026: 20 skórek postaci. **Etap 8E (v0.9.2, zasady 15)** opublikowany 29.12.2026, czeka na sprawdzenie przez Damiana. **Etap 8F (v0.9.3, zasady 15)** gotowy 29.12.2026: Mistrzostwo postaci. **Etap 8G (v0.9.4, zasady 15)** 29.12.2026: reakcja Smoka na skok i rytm klatek, czeka na sprawdzenie przez Damiana. **Etap 8H (v0.9.5, zasady 15)** 29.12.2026: Draco, nowe osiągnięcia, „Zacznij od nowa”. **Etap 8I (v0.9.6, zasady 15)** 30.12.2026: nowe wymogi postaci i umiejętności. **Etap 8K (v0.9.7, zasady 15)** 30.12.2026: wyższe combo skórek. **Etap 8J (v0.9.8, zasady 16)** opublikowany 30.12.2026: szybsze sterowanie w locie, czeka na sprawdzenie przez Damiana. **Etap 8L (v0.9.9, zasady 17)** 31.12.2026: mocniejszy start postaci, combo po pierwszym upadku; opublikowany 31.12.2026, czeka na sprawdzenie przez Damiana.
+**Hopvolt** (do v0.6.6 „Damianowa Wieża”). **Etapy 0-6** zatwierdzone (v0.6.6, 26.12.2026). **Etap 7 (v0.7.1)** zatwierdzony 26.12.2026. **Etap 8A (v0.8.0, zasady 13)** sprawdzony przez Damiana 27.12.2026. **Etap 8B (v0.8.1 i v0.8.2, zasady 13)** opublikowany 27.12.2026, strefy i płynność zaakceptowane przez Damiana 27.12.2026. **Etap 8C (v0.9.0, zasady 14)** zatwierdzony przez Damiana 27.12.2026. **Etap 8D (v0.9.1, zasady 14)** zatwierdzony przez Damiana 29.12.2026: 20 skórek postaci. **Etap 8E (v0.9.2, zasady 15)** opublikowany 29.12.2026, czeka na sprawdzenie przez Damiana. **Etap 8F (v0.9.3, zasady 15)** gotowy 29.12.2026: Mistrzostwo postaci. **Etap 8G (v0.9.4, zasady 15)** 29.12.2026: reakcja Smoka na skok i rytm klatek, czeka na sprawdzenie przez Damiana. **Etap 8H (v0.9.5, zasady 15)** 29.12.2026: Draco, nowe osiągnięcia, „Zacznij od nowa”. **Etap 8I (v0.9.6, zasady 15)** 30.12.2026: nowe wymogi postaci i umiejętności. **Etap 8K (v0.9.7, zasady 15)** 30.12.2026: wyższe combo skórek. **Etap 8J (v0.9.8, zasady 16)** opublikowany 30.12.2026: szybsze sterowanie w locie, czeka na sprawdzenie przez Damiana. **Etap 8L (v0.9.9, zasady 17)** 31.12.2026: mocniejszy start postaci, combo po pierwszym upadku; opublikowany 31.12.2026, sprawdzony przez Damiana. **Etap 8N (v0.9.14, zasady 18)** 31.12.2026: postacie bez dodatkowego życia, wyższe wymogi; na gałęzi `etap-8n`, czeka na „publikuj”.
 
 Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` na `main`). Rekordy Damiana: 654 piętra, combo 632, z umiejętnościami 1684 piętra, combo 1443, wynik 2 096 679.
+
+## Nowe w v0.9.14: postacie bez dodatkowego życia, wyższe wymogi (zasady 18)
+Etap 8N, decyzje Damiana z 31.12.2026. Na gałęzi `etap-8n`, czeka na publikację.
+- **Żadna postać nie ma życia na start** ani z Mistrzostwa (`Talent.lives` i `masterLives` usunięte). Ratunki daje tylko Second Chance i CTRL+Z. Pierwszy ratunek Second Chance nadal zachowuje combo. Rozbieg, skok i pasek combo bez zmian.
+- **Nowe wymogi (`HERO_TERMS`), strefy bez zmian.** Skórka Fossil: combo 1200 → 2000.
+
+| Postać | Iskry | Suma punktów | Combo | Czas gry do zakupu (bot) |
+|---|---|---|---|---|
+| Origami | 2000 → 3000 | 250 000 → 400 000 | 100 | 23-52 min |
+| Mossy | 4500 → 7000 | 1 300 000 → 2 500 000 | 200 | 98-132 min |
+| Sowa | 10 000 → 15 000 | 4 000 000 → 9 000 000 | 400 | 211-256 min |
+| Draco | 20 000 → 30 000 | 12 000 000 → 30 000 000 | 800 → 1500 | 6 h 50 min w 1 z 3 przebiegów po 150 gier, w 2 nie kupiony |
+
+- Bot przeciętny (2, 4, 4, Origami szybuje), 40 wież, mediana pięter:
+
+| Postać | Bez umiejętności | Wszystkie na poziomie 1 | Komplet i Mistrzostwo |
+|---|---|---|---|
+| Midnight | 337 | 551 | 1151 |
+| Origami | 408 | 640 | 1946 |
+| Mossy | 741 | 1177 | 2565 |
+| Sowa | 912 | 1487 | 3259 |
+| Draco | 1404 | 3049 | 4257 |
+
+- **Nikt nie traci Iskier:** postacie kupione w v0.9.6-v0.9.13 liczą się po dawnej cenie (`midHeroes`, `MID_HERO`), sprzed v0.9.6 jak dotąd (`earlyHeroes`). `tests/prices18.test.ts` porównuje stan Iskier z zapisami i kwotami z v0.9.13 (`tests/saveV0913.ts`).
+- Zasady 18: lista wspinaczek, duchy, linki i przerwana gra z v0.9.13 odpadają. Rekordy, Iskry i zakupy zostają.
+- Do sprawdzenia na iPhonie: stan Iskier taki sam jak przed aktualizacją, upadek postacią bez Second Chance kończy grę.
 
 ## Nowe w v0.9.13: skąd spóźnienie po stuknięciu (zasady 17 bez zmian)
 - **Pomiar v0.9.12:** spóźnione obrazy 15 → 10 na 1000. Po przyłożeniu palca spóźnia się 439 z 1911 klatek (230 na 1000), bez dotyku 7 z 12 747 (0,5). To 92% wszystkich spóźnień. `light` bez różnicy (223 i 237 na 1000), więc usunięty.

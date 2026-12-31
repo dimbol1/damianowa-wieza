@@ -39,6 +39,8 @@ export function mergeSaves(file: SaveData, here: SaveData): SaveData {
   // Everybody the file knows looks as in the file, the others as here.
   const dressed: SaveData['dressed'] = {};
   for (const h of HEROES) { const worn = (file.skins.includes(h) ? file : here).dressed[h]; if (worn) dressed[h] = worn; }
+  // Bought on both sides at different prices: the lowest one counts.
+  const earlyHeroes = HEROES.filter((h) => file.earlyHeroes.includes(h) || here.earlyHeroes.includes(h));
   return {
     ...file,
     records: betterRecords(file.records, here.records),
@@ -55,7 +57,8 @@ export function mergeSaves(file: SaveData, here: SaveData): SaveData {
     gifts: each(file.gifts, here.gifts),
     mastered: [...new Set([...file.mastered, ...here.mastered])],
     early: { trails: [...new Set([...file.early.trails, ...here.early.trails])], perks: higher(file.early.perks, here.early.perks) },
-    earlyHeroes: HEROES.filter((h) => file.earlyHeroes.includes(h) || here.earlyHeroes.includes(h)),
+    earlyHeroes,
+    midHeroes: HEROES.filter((h) => !earlyHeroes.includes(h) && (file.midHeroes.includes(h) || here.midHeroes.includes(h))),
     daily: joined(checked(file.daily), here.daily, (a, b) => a.day === b.day, (a, b) => (a.day > b.day ? a : b)),
     duel: joined(checked(file.duel), here.duel, (a, b) => a.seed === b.seed && a.perks === b.perks, (_, b) => b),
     tips: file.tips && here.tips,

@@ -404,3 +404,8 @@
 - **Piksele, nie `ImageBitmap`:** w Safari obraz z płótna wraca przez proces graficzny i wgranie go do WebGL też zatrzymuje stronę. Zwykła tablica bajtów, już odwrócona i przemnożona przez alfę, tylko się kopiuje.
 - **Cierpliwość wątku liczy tylko czas działania gry,** żeby noc w kieszeni nie wyłączyła go na stałe.
 - Przed samą wspinaczką (`finish`) gra dalej maluje sama, bo nie ma czasu czekać.
+
+## v0.9.14: postacie bez życia, wyższe wymogi (zasady 18)
+- **Dodatkowe życia tylko z Second Chance i CTRL+Z** (Damian, 31.12.2026). Premie „Na start” nie rosną w zamian: kolejność postaci zostaje i bez tego.
+- **Druga lista cen, `midHeroes`:** wydane Iskry liczą się z posiadanych rzeczy, więc sama zmiana cen zabrałaby je graczom. Zapis bez tej listy jest z v0.9.13 lub starszy: kto nie jest w `earlyHeroes`, trafia do niej. Przy łączeniu kopii liczy się najniższa cena.
+- Fossil ma combo 2000, bo skórka musi wymagać więcej niż jej postać (Draco: 1500).

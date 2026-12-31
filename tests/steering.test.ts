@@ -122,7 +122,7 @@ it('a save of v0.9.7 keeps everything but the climbs that would now go otherwise
   for (const s of [parseSave(SAVE_V097, 'pl'), once, loadSave(store, 'pl'), copy]) {
     expect(sparks(s)).toBe(SPARKS_V097);
     const { daily, duel, ...rest } = s, { daily: oldDaily, duel: oldDuel, ...oldRest } = old;
-    expect(rest).toEqual(oldRest);
+    expect(rest).toEqual({ ...oldRest, midHeroes: [] });
     // The best results of the day and of a challenge stay, only their ghosts are gone.
     expect([daily?.best, duel?.best]).toEqual([oldDaily.best, oldDuel.best]);
     expect([daily?.replay ?? null, duel?.replay ?? null]).toEqual([null, null]);

@@ -249,7 +249,7 @@ describe('save', () => {
     expect([old.daily.replay.rules, old.duel.replay.rules, JSON.parse(RUNS_V061).length]).toEqual([8, 8, 3]);
     // Everything but the two ghosts is exactly as it was, and the character that was owned keeps the abilities.
     const { boost: _switch, ...rest } = old;
-    const kept = { ...rest, clothes: 'night', outfits: [], dressed: {}, heroPerks: { paper: old.perks }, gifts: { paper: old.perks }, mastered: [], earlyHeroes: ['paper'], daily: { ...old.daily, replay: null }, duel: { ...old.duel, replay: null } };
+    const kept = { ...rest, clothes: 'night', outfits: [], dressed: {}, heroPerks: { paper: old.perks }, gifts: { paper: old.perks }, mastered: [], earlyHeroes: ['paper'], midHeroes: [], daily: { ...old.daily, replay: null }, duel: { ...old.duel, replay: null } };
     expect(save).toEqual(kept);
     expect(sparks(save)).toBe(SPARKS_V061 + added(save));
     const board = new LocalLeaderboard(store);

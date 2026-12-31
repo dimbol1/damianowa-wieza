@@ -24,10 +24,10 @@ function land(s: SimState, floor: number): void {
   Object.assign(p, { floor: AIR, x: (f.left + f.right) / 2 + offsetAt(f, s.tick), vx: 0, y: floorY(floor) + 0.02, vy: -3 });
   for (let i = 0; i < 5 && p.floor === AIR; i++) step(s);
 }
-const ROPE = packPerks({ rescue: 1 });
+const TWICE = packPerks({ rescue: 2 });
 
 describe('a rescue', () => {
-  it.each([['Second Chance again', packPerks({ rescue: 2 }), 0, null], ['CTRL+Z', 0, 1, null], ['Second Chance again, golem', ROPE, 0, 'golem'], ['CTRL+Z, golem', 0, 1, 'golem'], ['CTRL+Z, golem after a stumble', 0, 1, 'golem']] as [string, number, number, HeroId | null][])('%s ends the combo: the points stay, the landing begins nothing, the next jump does', (name, perks, undo, hero) => {
+  it.each([['Second Chance again', TWICE, 0, null], ['CTRL+Z', 0, 1, null], ['Second Chance again, golem', TWICE, 0, 'golem'], ['CTRL+Z, golem', 0, 1, 'golem'], ['CTRL+Z, golem after a stumble', 0, 1, 'golem']] as [string, number, number, HeroId | null][])('%s ends the combo: the points stay, the landing begins nothing, the next jump does', (name, perks, undo, hero) => {
     const { s, p } = falling(withHero(perks, hero), { undo, rescues: name.includes('again') ? 1 : 0, power: name.endsWith('stumble') ? 1 : 0 }), before = resultOf(p);
     step(s);
     expect([p.alive, p.floor, p.comboFloors, p.comboJumps, p.comboTicks, p.power]).toEqual([1, AIR, 0, 0, 0, 0]);
@@ -42,8 +42,8 @@ describe('a rescue', () => {
     expect(p.floor - from).toBeGreaterThanOrEqual(COMBO.minFloors);
     expect([p.comboFloors, p.comboJumps]).toEqual([p.floor - from, 1]);
   });
-  it.each([[null, ROPE], ['golem', 0], ['paper', 0], ['owl', 0], ['dragon', 0]] as [HeroId | null, number][])('the first Second Chance keeps the combo, the second does not (%s)', (hero, perks) => {
-    const { s, p } = falling(withHero(perks || ROPE, hero), { comboTicks: 5 }), before = resultOf(p), full = comboTicks(p.perks);
+  it.each([null, 'golem', 'paper', 'owl', 'dragon'] as (HeroId | null)[])('the first Second Chance keeps the combo, the second does not (%s)', (hero) => {
+    const { s, p } = falling(withHero(TWICE, hero), { comboTicks: 5 }), before = resultOf(p), full = comboTicks(p.perks);
     step(s);
     expect([p.alive, p.rescues, p.comboFloors, p.comboJumps, p.comboTicks, p.bonus]).toEqual([1, 1, 30, 8, full, 0]);
     expect(resultOf(p)).toEqual(before);
@@ -53,7 +53,6 @@ describe('a rescue', () => {
     expect([p.floor, p.comboFloors, p.comboJumps, p.comboTicks]).toEqual([70, 30, 8, full]);
     land(s, 73);
     expect([p.comboFloors, p.comboJumps]).toEqual([33, 9]);
-    if (hero === null) return;
     Object.assign(p, { floor: AIR, y: p.cameraY - 2, vy: -5 });
     step(s);
     expect([p.alive, p.rescues, p.comboFloors, p.bonus]).toEqual([1, 2, 0, 33 * 33]);
@@ -67,14 +66,14 @@ describe('a rescue', () => {
     }
   });
   it('a press remembered from an edge does not turn the throw into a usual jump', () => {
-    const { s, p } = falling(ROPE, { coyote: 8 });
+    const { s, p } = falling(packPerks({ rescue: 1 }), { coyote: 8 });
     step(s);
     const up = p.vy;
     step(s, 4);
     expect([p.coyote, p.vy < up, p.vy > up - 1]).toEqual([0, true, true]);
   });
   it('missions do not take the throw for a jump', () => {
-    for (const [perks, undo] of [[ROPE, 0], [0, 1]] as const) {
+    for (const [perks, undo] of [[packPerks({ rescue: 1 }), 0], [0, 1]] as const) {
       const { s, p } = falling(perks, { undo }), stats = new RunStats(s.seed, p);
       for (let i = 0; i < 200 && (i < 5 || p.floor === AIR); i++) { step(s); stats.step(p); }
       expect([p.floor === AIR, stats.jumps, stats.high]).toEqual([false, 0, 0]);

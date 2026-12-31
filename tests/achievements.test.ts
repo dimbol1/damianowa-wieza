@@ -9,7 +9,7 @@ import { freshMissions } from '../src/meta/missions';
 import { climbPlan } from '../src/meta/plans';
 import { settleRun } from '../src/meta/progress';
 import { freshSave, loadSave, parseSave, startOver, writeSave } from '../src/meta/save';
-import { buy, sparks, trialSave } from '../src/meta/shop';
+import { buy, HERO_TERMS, sparks, trialSave } from '../src/meta/shop';
 import { RunStats } from '../src/meta/stats';
 import { LocalLeaderboard } from '../src/services/leaderboard';
 import { achievementText } from '../src/view/missionsPanel';
@@ -45,11 +45,11 @@ describe('achievements', () => {
   });
   it('a character pays part of his price back at once, and only once', () => {
     const save = freshSave('pl');
-    save.gathered = 2000; save.total = 250000; save.records = { score: 0, floor: 120, combo: 100 };
+    save.gathered = HERO_TERMS.paper.price; save.total = HERO_TERMS.paper.points; save.records = { score: 0, floor: 120, combo: 100 };
     const had = reached(save), before = sparks(save);
     expect(buy(save, { kind: 'skin', id: 'paper' })).toBe('ok');
     expect(ids(reachedSince(had, save))).toEqual(['heroes-1']);
-    expect(sparks(save)).toBe(before - 2000 + 150);
+    expect(sparks(save)).toBe(before - HERO_TERMS.paper.price + 150);
     expect(sparks(parseSave(JSON.stringify(save), 'pl'))).toBe(sparks(save));
     expect(sparks(mergeSaves(save, save))).toBe(sparks(save));
   });

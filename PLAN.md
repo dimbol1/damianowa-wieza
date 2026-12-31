@@ -121,9 +121,16 @@ Więcej produktów dopiero wtedy, gdy będzie wiadomo, że ktoś kupuje. Pakiet�
   - wersja bez reklam (po zakupie): dodatkowe życia są do kupienia.
 - **Pytania do Damiana na początku Etapu 9:**
   1. Czym płaci się za życia w wersji bez reklam: Sparks czy prawdziwymi pieniędzmi? Zasada 1 mówi, że rzeczy wpływających na grę nie sprzedajemy za pieniądze.
-  2. Co z umiejętnością Second Chance (1-3 ratunki, 600, 2100 i 5500 Sparks): czy to te same życia, czy dodatkowe? Co z graczami, którzy już ją kupili? Od v0.9.9 każda kupiona postać ma też jedno życie na start.
+  2. Co z umiejętnością Second Chance (1-3 ratunki, 600, 2100 i 5500 Sparks): czy to te same życia, czy dodatkowe? Co z graczami, którzy już ją kupili?
   3. Kiedy ogląda się reklamę: przed grą czy po upadku? Zasada 3 zakazuje reklam w trakcie wspinaczki.
   4. Czy 3 życia są na jedną grę, czy na dzień? Czy gra z życiem z reklamy liczy się do rekordu?
+- **Mniej Iskier z gry, +100% po reklamie (pomysł Damiana, 31.12.2026).** Zasady do potwierdzenia przez Damiana na początku Etapu 9:
+  1. Podwajają się tylko Iskry z wysokości i combo, bez misji, osiągnięć i premii dnia.
+  2. Reklama zawsze z wyboru, na ekranie wyniku. No Ads daje to samo bez oglądania.
+  3. Limit dzienny: teraz 3 filmy, Damian może go zmienić.
+  4. Cel: kto nie ogląda reklam, zdobywa postacie w czasie z tabeli v0.9.14 w `PROGRESS.md`. Reklama przyspiesza, ale nie jest konieczna.
+  5. Wyższe ceny i niższe zarobki działają tak samo, więc cięcie zarobków dopiero po pomiarze graczy z reklamą i bez niej (`tools/economy.ts` z nową opcją).
+  6. Suma punktów i combo nigdy się nie podwajają.
 - **Pełnoekranowa:** dopiero od 6. gry, najwyżej co 5 minut i co 4 gry, tylko po wspinaczce dłuższej niż minuta. Nigdy po nowym rekordzie, po obejrzanym filmie ani między „Jeszcze raz” a startem gry.
 - Podczas reklamy gra i dźwięk są całkiem zatrzymane.
 

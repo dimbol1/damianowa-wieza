@@ -182,15 +182,15 @@ export const pl = {
   },
   /** What a character brings along before anything is bought. Run-up and jump in percent, then seconds. */
   talent: 'Na start',
-  talentText: 'rozbieg szybszy o #%, skok wyższy o @%, pasek combo dłuższy o $ s i dodatkowe życie',
+  talentText: 'rozbieg szybszy o #%, skok wyższy o @% i pasek combo dłuższy o $ s',
   mastery: 'Mistrzostwo',
   mastered: 'Opanowane',
   masterText: {
     night: 'Skacze tak, jakby combo było o próg wyższe.',
     paper: 'Rozłożenie skrzydeł unosi w górę, raz w każdym locie.',
-    golem: 'Combo wytrzymuje pięć potknięć zamiast trzech, a Mossy ma o jedno życie więcej.',
+    golem: 'Combo wytrzymuje pięć potknięć zamiast trzech.',
     owl: 'Zegar bije co 6. skok w combo zamiast co 12.',
-    dragon: 'Każde machnięcie skrzydeł jest mocniejsze o 30%, a Draco ma o jedno życie więcej.',
+    dragon: 'Każde machnięcie skrzydeł jest mocniejsze o 30%.',
   },
   clean: 'bez umiejętności',
   boosted: 'z umiejętnościami',
