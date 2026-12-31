@@ -55,7 +55,7 @@ export const REST_MS = 60 * 1000;
 export const mayReload = (m: Moment): boolean => m.menu && !m.covered && !m.graphicsLost && !m.testing && m.rested >= REST_MS;
 
 /** Between two questions to the server, ms. */
-const ASK_EVERY = 30 * 60 * 1000;
+const ASK_EVERY = 5 * 60 * 1000;
 
 /** Keeps the game in the phone and looks for new versions. Only in the built game: during development files change all the time. */
 export function goOffline(updates: Updates, idle: () => boolean): void {

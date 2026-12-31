@@ -4,6 +4,12 @@
 
 Gra: https://dimbol1.github.io/damianowa-wieza/ (publikuje się sama po `push` na `main`). Rekordy Damiana: 654 piętra, combo 632, z umiejętnościami 1684 piętra, combo 1443, wynik 2 096 679.
 
+## Nowe w v0.9.12: porównanie dotyku (zasady 17 bez zmian)
+- **Pomiar v0.9.11:** długie klatki 471 → 7, `painter on`, spóźnione obrazy 20 → 15 na 1000. Reszta wypada przy krótkiej własnej pracy (17 na 1000), najczęściej po lądowaniu (60), czyli tam, gdzie gracz stuka skok.
+- **Podejrzany: Safari.** Zgłoszenia WebKit 149578 i 273336: dotknięcie opóźnia `requestAnimationFrame`.
+- **Test w jednej grze, tylko z otwartym panelem:** co 15 s gra słucha dotyku inaczej (`light`: bez czekania telefonu na odpowiedź strony, `ScreenInput.listen`). Panel, `usual` i `light`: spóźnione z wszystkich klatek po stuknięciu, puszczeniu, przesunięciu i bez dotyku, suma od otwarcia gry. Jeśli `light` nie pomoże, wyrzucić.
+- Puszczenie palca w trakcie gry nie budzi już dźwięku, który gra. O nową wersję gra pyta po 5 minutach, a nie po 30.
+
 ## Nowe w v0.9.11: malowanie poza grą (zasady 17 bez zmian)
 Etap 8M, 31.12.2026, czeka na pomiar na iPhonie.
 - **Pomiar v0.9.10:** spóźnienia bez zmian (120 z 6006 obrazów, 20 na 1000), więc panel nie był przyczyną. Z 277 klatek z ponad 8 ms własnej pracy 275 wypadło przy `load`, a po takich klatkach spóźnia się 186 na 1000 (po krótkich 13). Każda porcja kosztowała ponad 8 ms niezależnie od wielkości paska: `getImageData` na iPhonie czeka na proces graficzny.

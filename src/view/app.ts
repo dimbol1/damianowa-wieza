@@ -38,7 +38,7 @@ import { goOffline, mayReload, REST_MS, Updates } from './updates';
 
 /** After such a break the times are taken as they are. */
 const LONG_MS = 60;
-const VERSION = 'v0.9.11 · Etap 8M';
+const VERSION = 'v0.9.12 · Etap 8M';
 const KEEP_RUN_MS = 5000;
 /** Longer than this, a frame is visibly late. */
 const LATE_MS = 25;
@@ -53,6 +53,8 @@ const REDRAW_AFTER_MS = 900;
 /** A long pause goes silent, and the sound of the phone may sleep. */
 const HUSH_MS = 10000;
 const TOP_FLOOR = 9999;
+/** So long each way to listen to fingers is tried in turn. */
+const LISTEN_MS = 15000;
 const store = () => window.localStorage;
 
 /** What the player wants to see. */
@@ -325,11 +327,12 @@ export class App implements Host {
       this.stepsThisFrame = session.frame(even, counted);
       if (counts && measured > 0) this.frameLog.add(measured, this.ownMs, this.stepsThisFrame, shown);
       this.lastFrame = now;
+      this.tryLight(now);
       // Phones may drop the page without any event, so a running game is also kept regularly.
       if (session.phase === 'running' && now - this.keptAt > KEEP_RUN_MS) { this.keptAt = now; this.runs.keep(Date.now()); this.frameLog.mark('save'); }
     });
     game.events.on('postrender', () => { this.ownMs = performance.now() - this.frameStart; });
-    this.input.onTouch = () => this.frameLog.mark('touch');
+    this.input.onTouch = (what) => { this.frameLog.mark('touch'); this.frameLog.finger(what); };
     this.audio.music.onWork = () => this.frameLog.mark('song');
     session.onChange = () => this.refresh();
 
@@ -527,12 +530,10 @@ export class App implements Host {
 
   /** Browser habits that would break a game: zoom, menus, sleeping sound, hidden tabs. */
   private guardPage(): void {
-    for (const type of ['gesturestart', 'gesturechange', 'contextmenu', 'dblclick', 'selectstart'])
-      document.addEventListener(type, (e) => e.preventDefault(), { passive: false });
-    // Only long lists in the menus may be moved with a finger.
-    document.addEventListener('touchmove', (e) => { if (!(e.target as Element).closest?.('.scroll')) e.preventDefault(); }, { passive: false });
+    for (const type of ['contextmenu', 'dblclick', 'selectstart']) document.addEventListener(type, (e) => e.preventDefault());
+    this.guardTouch(true);
     for (const type of ['touchend', 'mouseup', 'keydown'])
-      window.addEventListener(type, () => { if (this.session.phase !== 'paused') this.audio.unlock(); });
+      window.addEventListener(type, () => { if (this.session.phase !== 'paused' && !(this.session.phase === 'running' && this.audio.awake)) this.audio.unlock(); });
     const away = () => {
       if (this.session.phase !== 'running') void this.leaveCopy(); this.input.release(); this.session.pause(); this.runs.keep(Date.now()); this.audio.suspend(); };
     document.addEventListener('visibilitychange', () => { if (document.hidden) { away(); this.box.leave('asleep'); } else this.box.back(); });
@@ -542,6 +543,23 @@ export class App implements Host {
     window.addEventListener('unhandledrejection', (e) => this.box.note(`error ${(e.reason as Error | undefined)?.message ?? e.reason}`));
     window.addEventListener('blur', () => this.session.pause());
     window.addEventListener('pointerdown', () => { if (this.session.phase === 'menu') this.pace.wake(performance.now()); });
+  }
+
+  private readonly refuse = (e: Event): void => { if (e.type !== 'touchmove' || !(e.target as Element).closest?.('.scroll')) e.preventDefault(); };
+  /** Zoom and moving the page: only long lists in the menus may be moved with a finger. */
+  private guardTouch(on: boolean): void {
+    for (const type of ['gesturestart', 'gesturechange', 'touchmove']) {
+      document.removeEventListener(type, this.refuse);
+      if (on) document.addEventListener(type, this.refuse, { passive: false });
+    }
+  }
+  /** Only with the diagnostics open: every so often in a climb the other way to listen to fingers, so one climb compares both under the same conditions. */
+  private tryLight(now: number): void {
+    const light = this.session.phase === 'running' && !this.ui.diag.hidden && Math.floor(now / LISTEN_MS) % 2 === 1;
+    if (light === this.frameLog.light) return;
+    this.frameLog.light = light;
+    this.input.listen(light);
+    this.guardTouch(!light);
   }
 
   private guardGraphics(): void {

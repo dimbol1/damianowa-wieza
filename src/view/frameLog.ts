@@ -12,6 +12,9 @@ export const CAUSES = ['land', 'touch', 'load', 'save', 'gate', 'song'] as const
 export type Cause = (typeof CAUSES)[number];
 /** An event may delay the frame in which it happens and the next two. */
 const REACH = 3;
+interface Count { frames: number; late: number }
+/** Touches, the most telling first, and frames without any. */
+const FINGERS = ['tap', 'lift', 'move', 'rest'] as const;
 /** Longer than this a frame came later than the eye expects. */
 const LATE_MS = EDGES[1];
 /** A long evening is told in parts of five minutes of climbing: a phone that gets hot slows down from part to part. */
@@ -46,6 +49,11 @@ export class FrameLog {
   /** Usual frames that did not move the game by exactly one step: these would be our own stutter. */
   private uneven = 0;
 
+  /** The usual way to listen to fingers and the light one, compared in all climbs since the page was opened. */
+  light = false;
+  private readonly fingers = FINGERS.map(() => ({ at: -99, ways: [{ frames: 0, late: 0 }, { frames: 0, late: 0 }] as [Count, Count] }));
+  finger(what: 'tap' | 'lift' | 'move'): void { this.fingers[FINGERS.indexOf(what)]!.at = this.frames; }
+
   /** All climbs since the page was opened. The last part is still running. */
   private readonly parts = [{ ms: 0, frames: 0, late: 0, own: 0 }];
 
@@ -55,6 +63,7 @@ export class FrameLog {
     this.last = this.refreshed = -1;
     this.screen.fill(0);
     this.held.fill(0);
+    for (const f of this.fingers) f.at = -99;
     for (const n of this.near) { n.at = -99; n.frames = 0; n.late = n.busy = 0; }
   }
   /** `climbs`: only then it counts. */
@@ -98,6 +107,10 @@ export class FrameLog {
     if (late) w.late++;
     // `own` is the work of the frame before, and so are its marks.
     if (own >= WORK[1]) { this.busy++; for (const n of this.near) if (this.frames - n.at === 1) n.busy++; }
+    // A frame belongs to one kind only.
+    const way = (this.fingers.find((f) => this.frames - f.at <= REACH) ?? this.fingers[FINGERS.length - 1]!).ways[this.light ? 1 : 0];
+    way.frames++;
+    if (late) way.late++;
     for (const n of this.near) if (this.frames - n.at <= REACH) { n.frames++; if (late) n.late++; }
   }
 
@@ -106,12 +119,18 @@ export class FrameLog {
     return `5min fps/late/own ${this.parts.map(({ ms, frames, late, own }) => (frames ? `${Math.round((frames * 1000) / ms)}/${Math.round((late * 1000) / frames)}/${(own / frames).toFixed(1)}` : '-')).join(' ')}`;
   }
 
+  /** Late ones of all frames after each kind of touch. */
+  private fingersOf(way: 0 | 1): string {
+    return FINGERS.map((n, i) => { const { late, frames } = this.fingers[i]!.ways[way]; return `${n} ${late}/${frames}`; }).join(' ');
+  }
+
   /** Late frames per 1000 after every cause, next to the usual share: a much higher number points at the cause. */
   report(): string {
     const share = (late: number, frames: number): string => (frames ? ((late * 1000) / frames).toFixed(0) : '-');
     return `screen ${SCREEN_NAMES.map((n, i) => `${n}:${this.screen[i]}`).join(' ')}\nrefreshes 1:${this.held[0]} 2:${this.held[1]} 3:${this.held[2]} 4+:${this.held[3]}\nms ${NAMES.map((n, i) => `${n}:${this.groups[i]}`).join(' ')}\npairs 25+8: ${this.pairs} of ${this.groups[SHIFTED]}  8+25: ${this.turned}  uneven ${this.uneven}\n`
-      + `late/1000 all ${share(this.late, this.frames)}: ${CAUSES.map((c, i) => `${c} ${share(this.near[i]!.late, this.near[i]!.frames)}`).join(' ')}\n`
+      + `late ${share(this.late, this.frames)}: ${CAUSES.map((c, i) => `${c} ${share(this.near[i]!.late, this.near[i]!.frames)}`).join(' ')}\n`
       + `own ms: ${this.work.map((w, i) => `${WORK_NAMES[i]} ${w.late}/${w.frames}=${share(w.late, w.frames)}`).join('  ')}\n`
-      + `own 8+ ${this.busy}: ${CAUSES.map((c, i) => `${c} ${this.near[i]!.busy}`).join(' ')}`;
+      + `own 8+ ${this.busy}: ${CAUSES.map((c, i) => `${c} ${this.near[i]!.busy}`).join(' ')}\n`
+      + `usual ${this.fingersOf(0)}\nlight ${this.fingersOf(1)}`;
   }
 }

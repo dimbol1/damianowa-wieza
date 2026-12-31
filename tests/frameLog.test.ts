@@ -11,7 +11,7 @@ it('groups the frames and finds what happens before the late ones', () => {
   expect([...log.groups]).toEqual([20, 960, 20, 0, 0]);
   expect(log.late).toBe(20);
   // One of the three frames after a landing is late, none after a touch.
-  expect(log.report()).toContain('all 20: land 333 touch 0');
+  expect(log.report()).toContain('late 20: land 333 touch 0');
   expect(log.report()).toContain('pairs 25+8: 20 of 20  8+25: 0');
   log.reset();
   // Whether our own work makes frames late is counted in all runs together. A usual frame must move the game by one step.
@@ -21,7 +21,7 @@ it('groups the frames and finds what happens before the late ones', () => {
   expect(log.report()).toContain('own ms: <4 20/1000=20  4-8 0/1=0  8+ 1/2=500');
   expect(log.report()).toContain('uneven 2');
   log.reset();
-  expect(log.report()).toContain('all -');
+  expect(log.report()).toContain('late -');
 });
 it('counts a pair only when the two frames are neighbours, and every frame once', () => {
   const log = new FrameLog();
@@ -53,4 +53,17 @@ it('tells what much work of our own belongs to', () => {
   expect(log.report()).toContain('own 8+ 2: land 0 touch 0 load 0 save 0 gate 1');
   log.reset();
   expect(log.report()).toContain('own 8+ 0:');
+});
+it('compares two ways to listen to fingers, every frame once', () => {
+  const log = new FrameLog();
+  log.finger('tap'); log.finger('move');
+  log.add(25);
+  for (let i = 0; i < 9; i++) log.add(16.7);
+  log.light = true;
+  log.finger('lift');
+  log.add(16.7);
+  // All climbs together.
+  log.reset();
+  expect(log.report()).toContain('usual tap 1/3 lift 0/0 move 0/0 rest 0/7');
+  expect(log.report()).toContain('light tap 0/0 lift 0/1 move 0/0 rest 0/0');
 });

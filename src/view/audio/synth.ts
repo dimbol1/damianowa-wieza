@@ -37,6 +37,8 @@ export class Synth {
       this.ctx = null;
     }
   }
+  /** Heard right now: nothing to unlock. */
+  get awake(): boolean { return this.ctx?.state === 'running' && !this.hushed; }
   private build(ctx: AudioContext): void {
     // Many sounds at once must not crackle.
     const limiter = ctx.createDynamicsCompressor();
